@@ -1,9 +1,16 @@
-:root {
-  --font-display:
-    Spline Sans, Inter, ui-sans-serif, system-ui, sans-serif, Apple Color Emoji, Segoe UI Emoji,
-    Segoe UI Symbol, Noto Color Emoji;
-  --font-mono:
-    ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, Liberation Mono, Courier New, monospace;
-  --font-rounded: 'SF Pro Rounded', 'Hiragino Maru Gothic ProN', Meiryo, 'MS PGothic', sans-serif;
-  --font-serif: Georgia, 'Times New Roman', serif;
+/* Web-only surface details so browser defaults carry the notebook palette. */
+:root { color-scheme: light dark; }
+html, body, #root { height: 100%; background: #F7F4EE; }
+::selection { background: #BFE0DB; color: #22201C; }
+* { scrollbar-width: thin; scrollbar-color: #CFC7B8 transparent; }
+input, textarea { caret-color: #1F6F6B; }
+input:focus, textarea:focus { outline: none; }
+input:focus-visible, textarea:focus-visible { outline: 2px solid #1F6F6B; outline-offset: 1px; }
+[role="button"]:focus-visible, [role="tab"]:focus-visible, a:focus-visible { outline: 2px solid #1F6F6B; outline-offset: 2px; border-radius: 8px; }
+@media (prefers-color-scheme: dark) {
+  html, body, #root { background: #161513; }
+  ::selection { background: #2D5551; color: #EEE9E0; }
+  * { scrollbar-color: #4A443B transparent; }
+  input, textarea { caret-color: #5FB8B0; }
+  input:focus-visible, textarea:focus-visible, [role="button"]:focus-visible, [role="tab"]:focus-visible, a:focus-visible { outline-color: #5FB8B0; }
 }
