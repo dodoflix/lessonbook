@@ -38,8 +38,7 @@
     "monthly": "Ayda bir",
     "monthlyHint": "Okul veya kurum",
     "payday": "Ödeme günü",
-    "lastDay": "Ayın son günü",
-    "dayOfMonth": "Ayın {{day}}. günü"
+    "lastDay": "Son gün"
   },
   "students": {
     "title": "Öğrencilerinizi ekleyin",

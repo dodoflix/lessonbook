@@ -7,13 +7,14 @@ import { useSettings } from '@/db/settings';
 import type { Student } from '@/db/schema';
 import { useFormat } from '@/domain/format';
 import { ScheduleSection } from '@/features/calendar/ScheduleSection';
+import { useUpcoming } from '@/features/calendar/occurrences';
 import { useAccountBalance } from '@/features/money/balance';
 import { useT } from '@/i18n';
 import { Avatar, Button, Capped, IconButton, ListRow, Picker, Screen, Section, Text } from '@/ui/kit';
 import { resolveRate } from '@/domain/money';
 import { space, useTheme } from '@/ui/theme';
 
-import { useGroup, useGroupAttendance, useGroupLessons, useGroupMembers } from './data';
+import { useGroup, useGroupAttendance, useGroupLessons, useGroupMembers, useSyllabus } from './data';
 import { Action, ActionRow, BalanceSection, DetailHeader, Loading, NotFound } from './DetailBits';
 import { LessonsSection } from './LessonsSection';
 import { attendanceStats } from './logic';
@@ -28,10 +29,13 @@ export function GroupDetail({ id }: { id: string }) {
   const lessons = useGroupLessons(id);
   const members = useGroupMembers(id);
   const attendance = useGroupAttendance(id);
+  const next = useUpcoming(id, 3);
+  const syllabus = useSyllabus({ groupId: id });
   const balance = useAccountBalance({ groupId: id });
   const everyone = useQuery<Student>('SELECT * FROM students WHERE deleted = 0 AND archived = 0 ORDER BY name COLLATE NOCASE');
   const [adding, setAdding] = useState(false);
-  if (group === undefined || !lessons || !members || !attendance) return <Loading />;
+  // Every section's data is in before anything shows, so sections never pop in and push the rest down.
+  if (group === undefined || !lessons || !members || !attendance || !next || !syllabus) return <Loading />;
   if (group === null) return <NotFound />;
 
   const rateCents = resolveRate(null, group, defaultRateCents);
@@ -91,8 +95,8 @@ export function GroupDetail({ id }: { id: string }) {
         />
       </Section>
 
-      <ScheduleSection owner={{ groupId: id }} />
-      <SyllabusSection owner={{ groupId: id }} />
+      <ScheduleSection owner={{ groupId: id }} next={next} />
+      <SyllabusSection owner={{ groupId: id }} items={syllabus} />
       <LessonsSection lessons={lessons} />
 
       {group.billing === 'group' && balance && (balance.billedCents || balance.paidCents) ? <BalanceSection balance={balance} /> : null}

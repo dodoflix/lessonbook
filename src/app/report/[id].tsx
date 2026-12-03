@@ -11,7 +11,7 @@ import { Loading, NotFound } from '@/features/people/DetailBits';
 import { type PeriodKind, periodRange } from '@/features/people/logic';
 import { buildReport, reportHtml, reportText } from '@/features/people/report';
 import { useLanguage, useT } from '@/i18n';
-import { Button, Card, Chip, Field, IconButton, Screen, Text } from '@/ui/kit';
+import { Button, Card, Chip, ChipGrid, Field, IconButton, Screen, Text } from '@/ui/kit';
 import { fonts, space, useTheme } from '@/ui/theme';
 
 const PERIODS: PeriodKind[] = ['month', 'last', 'term', 'all'];
@@ -63,11 +63,11 @@ export default function ReportScreen() {
   return (
     <Screen title={t('people.report.screenTitle')} actions={<IconButton icon="x" label={t('common.actions.close')} onPress={close} />}>
       <View style={{ gap: space.lg, marginTop: space.md }}>
-        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.sm }}>
+        <ChipGrid>
           {PERIODS.map((k) => (
             <Chip key={k} label={label[k]} selected={k === kind} onPress={() => setKind(k)} />
           ))}
-        </View>
+        </ChipGrid>
         <Field value={note} onChangeText={setNote} placeholder={t('people.report.noteLabel')} accessibilityLabel={t('people.report.noteLabel')} multiline />
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.sm }}>
           <Button kind="primary" icon="share-2" label={t('common.actions.share')} onPress={share} />

@@ -6,12 +6,13 @@ import { useSettings } from '@/db/settings';
 import type { HomeworkStatus } from '@/db/schema';
 import { useFormat } from '@/domain/format';
 import { ScheduleSection } from '@/features/calendar/ScheduleSection';
+import { useUpcoming } from '@/features/calendar/occurrences';
 import { useAccountBalance } from '@/features/money/balance';
 import { useT } from '@/i18n';
 import { Avatar, Card, Chip, Screen, Section, Text } from '@/ui/kit';
 import { radius, space, useTheme } from '@/ui/theme';
 
-import { useStudent, useStudentLessons } from './data';
+import { useAssessments, useStudent, useStudentLessons, useSyllabus } from './data';
 import { Action, ActionRow, BalanceSection, ContactLink, DetailHeader, Loading, NotFound } from './DetailBits';
 import { LessonsSection } from './LessonsSection';
 import { attendanceStats, effectiveAttendance, homeworkRate } from './logic';
@@ -24,9 +25,13 @@ export function StudentDetail({ id }: { id: string }) {
   const { c, sections } = useTheme();
   const student = useStudent(id);
   const lessons = useStudentLessons(id);
+  const next = useUpcoming(id, 3);
+  const syllabus = useSyllabus({ studentId: id });
+  const assessments = useAssessments(id);
   const balance = useAccountBalance({ studentId: id });
   const { payMode } = useSettings();
-  if (student === undefined || lessons === undefined) return <Loading />;
+  // Every section's data is in before anything shows, so sections never pop in and push the rest down.
+  if (student === undefined || !lessons || !next || !syllabus || !assessments) return <Loading />;
   if (student === null) return <NotFound />;
 
   const att = attendanceStats(lessons.map(effectiveAttendance));
@@ -38,7 +43,6 @@ export function StudentDetail({ id }: { id: string }) {
     lessons.length ? t('people.stats.lessons', { count: lessons.length }) : null,
   ].filter(Boolean);
   const setHw = (status: HomeworkStatus | null) => save('lessons', { id: last!.id, homework_status: status });
-  const hwLabel: Record<HomeworkStatus, string> = { done: t('people.lessons.hwDone'), partial: t('people.lessons.hwPartial'), missed: t('people.lessons.hwMissed') };
 
   return (
     <Screen section="students">
@@ -85,7 +89,7 @@ export function StudentDetail({ id }: { id: string }) {
                 </Text>
                 <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.sm }}>
                   {(['done', 'partial', 'missed'] as const).map((s) => (
-                    <Chip key={s} label={hwLabel[s]} selected={last.homework_status === s} onPress={() => setHw(last.homework_status === s ? null : s)} />
+                    <Chip key={s} label={t(`capture.hw.${s}`)} selected={last.homework_status === s} onPress={() => setHw(last.homework_status === s ? null : s)} />
                   ))}
                 </View>
               </View>
@@ -94,10 +98,10 @@ export function StudentDetail({ id }: { id: string }) {
         </Section>
       ) : null}
 
-      <ScheduleSection owner={{ studentId: id }} />
-      <SyllabusSection owner={{ studentId: id }} />
+      <ScheduleSection owner={{ studentId: id }} next={next} />
+      <SyllabusSection owner={{ studentId: id }} items={syllabus} />
       <LessonsSection lessons={lessons.filter((l) => l !== last)} />
-      <ScoresSection studentId={id} />
+      <ScoresSection studentId={id} rows={assessments} />
 
       {balance && (balance.billedCents || balance.paidCents) ? <BalanceSection balance={balance} /> : null}
     </Screen>

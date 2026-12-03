@@ -236,7 +236,7 @@ export default function Earnings() {
             label={t("money.nav.prev", { period: periodName })}
             onPress={() => setAnchor(shift(period, anchor, -1))}
           />
-          <Text variant="heading" accessibilityRole="header" tabular>
+          <Text variant="heading" accessibilityRole="header" tabular style={{ flex: 1, textAlign: "center" }}>
             {label}
           </Text>
           <IconButton

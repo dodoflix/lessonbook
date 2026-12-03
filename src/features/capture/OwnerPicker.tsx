@@ -2,38 +2,16 @@ import { useState } from 'react';
 import { Pressable, View } from 'react-native';
 
 import { useT } from '@/i18n';
-import { Avatar, Button, ChipRow, Icon, IconButton, Picker, type SelectSection, Text, type PressState } from '@/ui/kit';
+import { Avatar, Button, Icon, ListRow, Picker, type SelectSection, Text } from '@/ui/kit';
 import { radius, space, useTheme } from '@/ui/theme';
 
 import type { Owner } from './data';
 
 const QUICK = 5;
-const ROW = 56; // same height before and after choosing, so the sheet below never moves
-
-function OwnerChip({ owner, onPress }: { owner: Owner; onPress: () => void }) {
-  const { c } = useTheme();
-  return (
-    <Pressable
-      accessibilityRole="button"
-      accessibilityLabel={owner.name}
-      onPress={onPress}
-      style={(s) => {
-        const { pressed, hovered } = s as PressState;
-        return [
-          { flexDirection: 'row', alignItems: 'center', gap: space.sm, minHeight: 44, paddingLeft: space.sm, paddingRight: space.md, borderRadius: radius.pill, backgroundColor: c.surfaceAlt, borderWidth: 1.5, borderColor: hovered ? c.borderStrong : 'transparent' },
-          pressed && { opacity: 0.75 },
-        ];
-      }}>
-      <Avatar name={owner.name} avatar={owner.avatar} seed={owner.id} color={owner.color} size={28} group={owner.kind === 'group'} />
-      <Text variant="label" numberOfLines={1} style={{ maxWidth: 160 }}>
-        {owner.name}
-      </Text>
-    </Pressable>
-  );
-}
+const ROW = 56; // the chosen-owner line and the new-student button
 
 /**
- * Student/group chooser: a row of recent people with search and new as icons, a searchable picker for the rest.
+ * Student/group chooser: the few most recent people as rows (never a wall: the rest is behind search), plus new.
  * Once chosen it collapses to one tappable line (unless `locked`).
  */
 function ownerOption(o: Owner, groupLabel: string) {
@@ -97,16 +75,18 @@ export function OwnerPicker({
   if (!active.length && onNew) return <Button kind="primary" icon="user-plus" label={t('capture.owner.newStudent')} onPress={onNew} style={{ minHeight: ROW }} />;
 
   return (
-    <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.xs, minHeight: ROW }}>
-      <View style={{ flex: 1, minWidth: 0 }}>
-        <ChipRow>
-          {quick.map((o) => (
-            <OwnerChip key={o.id} owner={o} onPress={() => onChange(o)} />
-          ))}
-        </ChipRow>
+    <View style={{ gap: space.xs }}>
+      {/* Negative margins: the rows' own padding must not indent them from the sheet's content edge. */}
+      <View style={{ marginHorizontal: -space.md }}>
+        {quick.map((o) => {
+          const opt = toOption(o);
+          return <ListRow key={o.id} title={opt.label} subtitle={opt.subtitle} leading={opt.leading} onPress={() => onChange(o)} />;
+        })}
       </View>
-      {active.length > QUICK ? <IconButton icon="search" label={t('capture.owner.search')} onPress={() => setOpen(true)} /> : null}
-      {onNew ? <IconButton icon="plus" label={t('capture.owner.newStudent')} onPress={onNew} /> : null}
+      <View style={{ flexDirection: 'row', gap: space.xs, marginLeft: -space.lg }}>
+        {active.length > QUICK ? <Button kind="ghost" icon="search" label={t('capture.owner.search')} onPress={() => setOpen(true)} /> : null}
+        {onNew ? <Button kind="ghost" icon="user-plus" label={t('capture.owner.newStudent')} onPress={onNew} /> : null}
+      </View>
       <Picker open={open} onClose={() => setOpen(false)} title={t('capture.owner.title')} sections={sections} selected={[]} onSelect={(id) => onChange(active.find((o) => o.id === id)!)} />
     </View>
   );

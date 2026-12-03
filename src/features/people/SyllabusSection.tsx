@@ -8,19 +8,18 @@ import { useT } from '@/i18n';
 import { Button, Capped, Field, Icon, IconButton, Section, Text } from '@/ui/kit';
 import { space, useTheme } from '@/ui/theme';
 
-import { type Owner, ownerColumn, ownerId, useSyllabus } from './data';
+import type { SyllabusItem } from '@/db/schema';
+import { type Owner, ownerColumn, ownerId } from './data';
 import { positionBetween, syllabusProgress } from './logic';
 import { ProgressBar } from './ui';
 
-/** Ordered topics for a student or group: tick off when covered, add inline, reorder in edit mode. */
-export function SyllabusSection({ owner }: { owner: Owner }) {
+/** Ordered topics for a student or group (loaded by the screen): tick off when covered, add inline, reorder in edit mode. */
+export function SyllabusSection({ owner, items }: { owner: Owner; items: SyllabusItem[] }) {
   const t = useT();
   const f = useFormat();
   const { c } = useTheme();
-  const items = useSyllabus(owner);
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState('');
-  if (!items) return null;
   const progress = syllabusProgress(items);
 
   const add = async () => {

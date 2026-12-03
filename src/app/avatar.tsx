@@ -16,7 +16,7 @@ export default function AvatarRoute() {
   const { studentId, teacher } = useLocalSearchParams<{ studentId?: string; teacher?: string }>();
   const student = useFirst<Student>('SELECT * FROM students WHERE id = ? AND deleted = 0', [studentId ?? '']);
   const setting = useFirst<{ value: string }>("SELECT value FROM settings WHERE id = 'teacherAvatar' AND deleted = 0");
-  if (student === undefined || setting === undefined) return <Sheet title="…" onClose={close}>{null}</Sheet>;
+  if (student === undefined || setting === undefined) return null; // the sheet appears once, fully formed
   if (teacher) return <Body seed="teacher" json={setting ? JSON.parse(setting.value) : null} onSave={(s) => setSetting('teacherAvatar', serializeAvatar(s))} />;
   if (!student) return <Sheet title="…" onClose={close}>{null}</Sheet>;
   return <Body seed={student.id} name={student.name} json={student.avatar} onSave={(s) => save('students', { id: student.id, avatar: serializeAvatar(s) })} />;

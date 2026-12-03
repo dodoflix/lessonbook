@@ -55,12 +55,7 @@ export default function PaymentSheet() {
         ? "money.payment.editTitle"
         : "money.payment.newTitle",
   );
-  if (!ledger)
-    return (
-      <Sheet title={title} onClose={close}>
-        {null}
-      </Sheet>
-    );
+  if (!ledger) return null; // the sheet appears once, fully formed
 
   const existing = params.id
     ? ledger.payments.find((p) => p.id === params.id)

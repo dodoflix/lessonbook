@@ -18,7 +18,6 @@ export interface Draft {
   pending?: string;
 }
 
-export const PAYDAYS = Array.from({ length: 31 }, (_, i) => i + 1); // 31 = last day of month
 
 export const saveYou = (d: Draft) =>
   transaction(async () => {

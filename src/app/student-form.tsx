@@ -22,7 +22,7 @@ export default function StudentForm() {
   const { id } = useLocalSearchParams<{ id?: string }>();
   const existing = useFirst<Student>('SELECT * FROM students WHERE id = ? AND deleted = 0', [id ?? '']);
   const count = useQuery<{ n: number }>('SELECT COUNT(*) AS n FROM students WHERE deleted = 0');
-  if (existing === undefined || !count) return <Sheet title="…" onClose={close}>{null}</Sheet>;
+  if (existing === undefined || !count) return null; // the sheet appears once, fully formed
   if (id && !existing) return <Sheet title={t('people.notFound.title')} onClose={close}>{null}</Sheet>;
   return <Body initial={existing} nextColor={count[0].n} />;
 }

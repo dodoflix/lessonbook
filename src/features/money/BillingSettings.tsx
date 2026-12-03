@@ -5,10 +5,9 @@ import { setSetting, useSettings } from '@/db/settings';
 import { parseMoney } from '@/domain/money';
 import { useT } from '@/i18n';
 import { changePaydayDay } from './payday';
-import { Field, Segmented, Select, Text } from '@/ui/kit';
+import { PaydayField } from './PaydayField';
+import { Field, Segmented, Text } from '@/ui/kit';
 import { space, useTheme } from '@/ui/theme';
-
-const DAYS = Array.from({ length: 31 }, (_, i) => i + 1);
 
 /** Settings rows for how the teacher charges and gets paid. Render inside the billing card. */
 export function BillingSettings() {
@@ -77,12 +76,7 @@ export function BillingSettings() {
           onChange={(v) => setSetting('payMode', v)}
         />
         {s.payMode === 'payday' ? (
-          <Select
-            label={t('money.billing.day')}
-            value={String(s.paydayDay)}
-            options={DAYS.map((d) => ({ value: String(d), label: d === 31 ? t('money.billing.lastDay') : String(d) }))}
-            onChange={(v) => changePaydayDay(Number(v))}
-          />
+          <PaydayField label={t('money.billing.day')} lastLabel={t('money.billing.lastDay')} value={s.paydayDay} onChange={changePaydayDay} />
         ) : null}
       </View>
     </>

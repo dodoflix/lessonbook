@@ -16,9 +16,9 @@ export function LessonCountField({ value, onChange }: { value: number; onChange:
   const typing = open || custom;
   return (
     <View style={{ gap: space.sm }}>
-      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.sm }}>
+      <View style={{ flexDirection: 'row', gap: space.sm }}>
         {QUICK.map((n) => (
-          <Chip key={n} label={t('money.lesson.n', { count: n })} selected={value === n && !open} onPress={() => { onChange(n); setOpen(false); setText(String(n)); }} />
+          <Chip key={n} label={String(n)} selected={value === n && !open} onPress={() => { onChange(n); setOpen(false); setText(String(n)); }} />
         ))}
         <Chip label={t('money.lesson.other')} selected={typing} onPress={() => setOpen(true)} />
       </View>

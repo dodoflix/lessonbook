@@ -4,15 +4,16 @@ import { ActivityIndicator, Pressable, View } from 'react-native';
 import { useQuery } from '@/db/db';
 import { useSettings } from '@/db/settings';
 import { AvatarCreator, avatarFromSeed, parseAvatar, randomAvatar, serializeAvatar } from '@/features/avatar';
+import { PaydayField } from '@/features/money/PaydayField';
 import { LANGUAGES, chooseLanguage, useLanguage, useT } from '@/i18n';
 import { connectGoogle, syncNow, useSyncStatus } from '@/sync';
 import { CurrencySelect } from '@/ui/currency';
-import { Avatar, Button, Chip, Field, Icon, type IconName, Select, Text } from '@/ui/kit';
+import { Avatar, Button, Chip, ChipGrid, Field, Icon, type IconName, Text } from '@/ui/kit';
 import { Pop, PressableScale } from '@/ui/motion';
-import { type SectionKey, radius, space, useTheme } from '@/ui/theme';
+import { type SectionKey, radius, space, useLayout, useTheme } from '@/ui/theme';
 
 import { Confetti } from './Confetti';
-import { addStudent, type Draft, localCounts, PAYDAYS, removeStudent } from './data';
+import { addStudent, type Draft, localCounts, removeStudent } from './data';
 import { isRestored, syncSettled } from './decide';
 import { ChoiceCard, Crew, Heading, Hero } from './parts';
 
@@ -61,6 +62,8 @@ export function WelcomeStep() {
 
 export function YouStep({ draft, set, next }: { draft: Draft; set: SetDraft; next: () => void }) {
   const t = useT();
+  const { c } = useTheme();
+  const { wide } = useLayout(); // wide: the step sits on a card, else on the page
   const saved = useSettings();
   const [customizing, setCustomizing] = useState(false);
   const name = draft.name ?? saved.teacherName;
@@ -74,7 +77,7 @@ export function YouStep({ draft, set, next }: { draft: Draft; set: SetDraft; nex
         <View style={{ gap: space.md, alignItems: 'center' }}>
           <Button icon="check" kind="primary" label={t('onboarding.profile.done')} onPress={() => setCustomizing(false)} />
           <View style={{ alignSelf: 'stretch' }}>
-            <AvatarCreator value={spec} onChange={(s) => set({ avatar: serializeAvatar(s) })} />
+            <AvatarCreator bg={wide ? c.surface : c.bg} value={spec} onChange={(s) => set({ avatar: serializeAvatar(s) })} />
           </View>
         </View>
       ) : (
@@ -122,12 +125,12 @@ export function BillingStep({ draft, set, next }: { draft: Draft; set: SetDraft;
       {unit === 'lesson' ? (
         <View style={{ gap: space.sm }}>
           <Text variant="label" color={c.muted}>{t('onboarding.billing.length')}</Text>
-          <View style={{ flexDirection: 'row', gap: space.sm, flexWrap: 'wrap' }}>
+          <ChipGrid columns={3}>
             {LESSON_MINUTES.map((m) => (
               <Chip key={m} label={t('onboarding.billing.minutes', { m })} selected={!custom && minutes === m} onPress={() => { setCustom(false); set({ lessonMin: m }); }} />
             ))}
             <Chip label={t('onboarding.billing.otherLength')} selected={custom} onPress={() => setCustom(true)} />
-          </View>
+          </ChipGrid>
           {custom ? (
             <Field
               accessibilityLabel={t('onboarding.billing.customMinutes')}
@@ -152,7 +155,7 @@ export function BillingStep({ draft, set, next }: { draft: Draft; set: SetDraft;
             onSubmitEditing={next}
           />
         </View>
-        <View style={{ width: 176 }}>
+        <View style={{ width: 192 }}>
           <CurrencySelect value={currency} onChange={(code) => set({ currency: code })} />
         </View>
       </View>
@@ -173,12 +176,7 @@ export function PayStep({ draft, set }: { draft: Draft; set: SetDraft }) {
         <ChoiceCard icon="calendar" tint="money" title={t('onboarding.pay.monthly')} hint={t('onboarding.pay.monthlyHint')} selected={mode === 'payday'} onPress={() => set({ payMode: 'payday' })} />
       </View>
       {mode === 'payday' ? (
-        <Select
-          label={t('onboarding.pay.payday')}
-          value={String(day)}
-          onChange={(v) => set({ payday: Number(v) })}
-          options={PAYDAYS.map((d) => ({ value: String(d), label: d === 31 ? t('onboarding.pay.lastDay') : t('onboarding.pay.dayOfMonth', { day: d }) }))}
-        />
+        <PaydayField label={t('onboarding.pay.payday')} lastLabel={t('onboarding.pay.lastDay')} value={day} onChange={(d) => set({ payday: d })} />
       ) : null}
     </View>
   );

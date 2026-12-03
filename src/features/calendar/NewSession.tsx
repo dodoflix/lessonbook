@@ -3,7 +3,7 @@ import { View } from 'react-native';
 
 import { useSettings } from '@/db/settings';
 import { isoWeekday, nowTime } from '@/domain/dates';
-import { type Owner, ownerCols, useOwners } from '@/features/capture/data';
+import { type Owner, ownerCols } from '@/features/capture/data';
 import { OwnerPicker } from '@/features/capture/OwnerPicker';
 import { isValidDate, parseTime } from '@/features/capture/schedule';
 import { closeSheet } from '@/features/capture/util';
@@ -16,10 +16,9 @@ import { ConflictNote, useDraftConflict, WeekdayChips, WhenFields, type WhenDraf
 import { hhmm, minutes } from './occurrences';
 
 /** Schedule a one-off session or a weekly series (several weekdays at once). */
-export function NewSession({ date, time, ownerId }: { date: string; time?: string; ownerId?: string }) {
+export function NewSession({ date, time, ownerId, owners }: { date: string; time?: string; ownerId?: string; owners: Owner[] }) {
   const t = useT();
   const { lessonMinutes } = useSettings();
-  const owners = useOwners() ?? [];
   const [owner, setOwner] = useState<Owner | null>(() => owners.find((o) => o.id === ownerId) ?? null);
   const [when, setWhen] = useState<WhenDraft>({ date, time: time ?? hhmm(Math.ceil((minutes(nowTime()) + 1) / 60) * 60), duration: null });
   const [weekly, setWeekly] = useState(false);

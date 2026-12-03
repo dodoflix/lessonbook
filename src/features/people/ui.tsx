@@ -69,6 +69,7 @@ export function SubjectField({ value, onChange }: { value: string; onChange: (v:
   return (
     <View style={{ gap: space.sm }}>
       <Field value={value} onChangeText={onChange} placeholder={t('people.form.subject')} accessibilityLabel={t('people.form.subject')} autoCapitalize="words" />
+      {rows === undefined ? <View style={{ height: 38 }} /> : null /* holds the chips' place while they load */}
       {subjects.length ? (
         // Always the same chips (selected one highlighted): typing never shifts the form.
         <ChipRow>

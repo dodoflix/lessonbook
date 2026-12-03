@@ -20,6 +20,9 @@ export function haptic() {
 /** Web pressables report hover/focus; native ignores them. */
 export type PressState = { pressed: boolean; hovered?: boolean; focused?: boolean };
 
+/** A tap on a touch screen leaves `hovered` stuck until the next tap elsewhere, so only pointer devices hover. */
+export const canHover = () => Platform.OS !== 'web' || typeof matchMedia !== 'function' || matchMedia('(hover: hover)').matches;
+
 export const AnimatedPressable = Animated.createAnimatedComponent(Pressable);
 
 type ScaleProps = Omit<PressableProps, 'style' | 'children'> & {
@@ -50,7 +53,7 @@ export function PressableScale({ style, scaleTo = 0.96, onPressIn, onPressOut, o
         onPressOut?.(e);
       }}
       onHoverIn={(e) => {
-        set({ hovered: true });
+        if (canHover()) set({ hovered: true });
         onHoverIn?.(e);
       }}
       onHoverOut={(e) => {

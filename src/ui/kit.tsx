@@ -3,7 +3,8 @@
  * Icons: Feather only (one stroke weight).
  */
 import Feather from '@expo/vector-icons/Feather';
-import { type ComponentProps, createContext, type ReactNode, use, useEffect, useRef, useState } from 'react';
+import { LinearGradient } from 'expo-linear-gradient';
+import { Children, type ComponentProps, createContext, type ReactNode, use, useEffect, useRef, useState } from 'react';
 import {
   ActivityIndicator,
   KeyboardAvoidingView,
@@ -312,19 +313,54 @@ export function Chip({ label, selected, onPress, icon, color, a11y }: { label: s
   );
 }
 
-/** Suggestions in one line that scrolls sideways instead of wrapping into a wall. */
-export function ChipRow({ children }: { children: ReactNode }) {
+/** Suggestions in one line that scrolls sideways instead of wrapping into a wall; the edge fades where more chips hide. `bg` = the surface behind it. */
+export function ChipRow({ children, bg }: { children: ReactNode; bg?: string }) {
+  const { c } = useTheme();
+  const base = bg ?? c.surface;
+  const [m, setM] = useState({ x: 0, w: 0, vw: 0 }); // scroll offset, content width, viewport width
+  const fade = (side: 'left' | 'right') => (
+    <LinearGradient
+      pointerEvents="none"
+      colors={side === 'left' ? [base, `${base}00`] : [`${base}00`, base]}
+      start={{ x: 0, y: 0 }}
+      end={{ x: 1, y: 0 }}
+      style={{ position: 'absolute', top: 0, bottom: 0, [side]: 0, width: 28 }}
+    />
+  );
   return (
-    <ScrollView horizontal showsHorizontalScrollIndicator={false} keyboardShouldPersistTaps="handled" contentContainerStyle={{ gap: space.sm }}>
-      {children}
-    </ScrollView>
+    <View>
+      <ScrollView
+        horizontal
+        showsHorizontalScrollIndicator={false}
+        keyboardShouldPersistTaps="handled"
+        scrollEventThrottle={32}
+        onScroll={(e) => setM((s) => ({ ...s, x: e.nativeEvent.contentOffset.x }))}
+        onContentSizeChange={(w) => setM((s) => ({ ...s, w }))}
+        onLayout={(e) => setM((s) => ({ ...s, vw: e.nativeEvent.layout.width }))}
+        contentContainerStyle={{ gap: space.sm }}>
+        {children}
+      </ScrollView>
+      {m.x > 1 ? fade('left') : null}
+      {m.w - m.vw - m.x > 1 ? fade('right') : null}
+    </View>
+  );
+}
+
+/** A few equal choices as a tidy grid (`columns` per row, two by default), instead of chips wrapping into a ragged last line. */
+export function ChipGrid({ children, columns = 2 }: { children: ReactNode; columns?: number }) {
+  return (
+    <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.sm }}>
+      {Children.map(children, (child) => (
+        <View style={{ flexBasis: `${Math.floor(100 / columns) - 5}%`, flexGrow: 1 }}>{child}</View>
+      ))}
+    </View>
   );
 }
 
 /**
  * One-of segmented control with a sliding thumb. Segments are equal-width flex children and the thumb is
  * sized and placed in percentages of the same track, so nothing is measured and nothing shifts: the
- * thumb is correct on the first frame and only its `left` animates. Padding is equal on all sides.
+ * thumb is correct on the first frame and only its transform animates. Padding is equal on all sides.
  */
 export function Segmented<T extends string>({ value, options, onChange }: { value: T; options: { value: T; label: string }[]; onChange: (v: T) => void }) {
   const { c, shadows, dark } = useTheme();
@@ -335,7 +371,8 @@ export function Segmented<T extends string>({ value, options, onChange }: { valu
   useEffect(() => {
     x.value = reduced ? index : withTiming(index, { duration: 240, easing: ease });
   }, [index, reduced, x]);
-  const thumb = useAnimatedStyle(() => ({ left: `${(x.value * 100) / n}%` }));
+  // transform, not `left`: the thumb is moved by the compositor and never triggers layout.
+  const thumb = useAnimatedStyle(() => ({ transform: [{ translateX: `${x.value * 100}%` }] }));
   return (
     <View accessibilityRole="tablist" style={[styles.segmented, { backgroundColor: c.surfaceAlt }]}>
       <View style={styles.segTrack}>
@@ -495,10 +532,10 @@ const styles = StyleSheet.create({
   header: { flexDirection: 'row', alignItems: 'flex-end', gap: space.md, paddingBottom: space.sm },
   button: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: space.sm, borderRadius: radius.pill },
   iconButton: { width: 44, height: 44, borderRadius: radius.pill, alignItems: 'center', justifyContent: 'center' },
-  chip: { flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: 38, paddingHorizontal: 16, borderRadius: radius.pill, borderWidth: 1.5 },
+  chip: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, minHeight: 38, paddingHorizontal: 16, borderRadius: radius.pill, borderWidth: 1.5 },
   segmented: { padding: 4, borderRadius: radius.pill },
   segTrack: { flexDirection: 'row', position: 'relative' },
-  thumb: { position: 'absolute', top: 0, bottom: 0, borderRadius: radius.pill },
+  thumb: { position: 'absolute', top: 0, bottom: 0, left: 0, borderRadius: radius.pill },
   segment: { flex: 1, height: 40, alignItems: 'center', justifyContent: 'center', borderRadius: radius.pill, paddingHorizontal: space.md },
   input: { minHeight: 48, borderRadius: radius.md, paddingHorizontal: space.lg, borderWidth: 2 },
   listRow: { flexDirection: 'row', alignItems: 'center', gap: space.md, minHeight: 60, paddingHorizontal: space.md, paddingVertical: space.sm, borderRadius: radius.md },
@@ -508,6 +545,8 @@ const styles = StyleSheet.create({
   sheetHeader: { flexDirection: 'row', alignItems: 'center', gap: space.sm, paddingHorizontal: space.md, paddingVertical: space.sm, minHeight: 60 },
   backdropWrap: { flex: 1, alignItems: 'center' },
 });
+
+const STABLE_MAX = 800;
 
 /**
  * Container for every modal route (log, forms, payment…). Pair with the `sheet` presentation in
@@ -529,7 +568,7 @@ export function Sheet({
   primary?: { label: string; onPress: () => void; disabled?: boolean; loading?: boolean };
   children: ReactNode;
   width?: number;
-  /** Always full height, so the sheet's edge never jumps as fields appear (forms that grow). */
+  /** Tall (capped) minimum height, so the sheet's edge never jumps as fields appear (forms that grow). */
   stable?: boolean;
 }) {
   const { c, shadows } = useTheme();
@@ -576,7 +615,8 @@ export function Sheet({
     : wide
       ? { width: '100%' as const, maxWidth: width, maxHeight: '88%' as const, borderRadius: radius.xl, ...shadows.float }
       : { width: '100%' as const, maxHeight: '94%' as const, borderTopLeftRadius: radius.xl, borderTopRightRadius: radius.xl, ...shadows.float };
-  const minHeight = stable && !native ? (wide ? '88%' : '94%') : undefined;
+  // Fixed share of the screen (capped on tall displays): a form growing inside never moves the top edge.
+  const minHeight = stable && !native ? Math.min(height * (wide ? 0.88 : 0.94), STABLE_MAX) : undefined;
 
   const panel = (
     <Animated.View style={[{ backgroundColor: c.surface, overflow: 'hidden', minHeight }, panelStyle, native ? null : panelAnim]}>

@@ -38,8 +38,7 @@
     "monthly": "Monthly",
     "monthlyHint": "School or centre",
     "payday": "Payday",
-    "lastDay": "Last day",
-    "dayOfMonth": "Day {{day}}"
+    "lastDay": "Last day"
   },
   "students": {
     "title": "Add your students",

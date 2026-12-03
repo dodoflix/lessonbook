@@ -1,10 +1,10 @@
 import { type ReactNode, useState } from 'react';
-import { ScrollView, View } from 'react-native';
+import { View } from 'react-native';
 import Animated, { Easing, useAnimatedStyle, useReducedMotion, useSharedValue, withSequence, withSpring, withTiming } from 'react-native-reanimated';
 import Svg, { Circle, Rect } from 'react-native-svg';
 
 import { useT } from '@/i18n';
-import { Chip, Text } from '@/ui/kit';
+import { Chip, ChipRow, Text } from '@/ui/kit';
 import { PressableScale } from '@/ui/motion';
 import { radius, space, useLayout, useTheme } from '@/ui/theme';
 
@@ -20,7 +20,8 @@ const COLORED_ACCESSORY = new Set([1, 2, 3, 6, 7]);
 const TILE = 64;
 
 /** Big live preview + randomize + category tabs. Controlled: `value` in, `onChange` out. */
-export function AvatarCreator({ value, onChange }: { value: AvatarSpec; onChange: (v: AvatarSpec) => void }) {
+/** `bg` = the surface it sits on (sheet surface by default), so scrolling rows fade into it. */
+export function AvatarCreator({ value, onChange, bg }: { value: AvatarSpec; onChange: (v: AvatarSpec) => void; bg?: string }) {
   const t = useT();
   const { wide } = useLayout();
   const { c } = useTheme();
@@ -51,7 +52,7 @@ export function AvatarCreator({ value, onChange }: { value: AvatarSpec; onChange
   const size = wide ? 176 : 160;
 
   const tiles = (key: AvatarKey, view: CharacterView) => (
-    <Row key={key}>
+    <Row key={key} bg={bg}>
       {Array.from({ length: COUNTS[key] }, (_, i) => (
         <Tile key={i} selected={value[key] === i} label={t('avatar.optionN', { n: i + 1 })} onPress={() => set({ [key]: i })}>
           <Character spec={{ ...value, [key]: i }} size={TILE - 6} view={view} />
@@ -60,7 +61,7 @@ export function AvatarCreator({ value, onChange }: { value: AvatarSpec; onChange
     </Row>
   );
   const swatches = (key: AvatarKey, colors: string[]) => (
-    <Row key={key}>
+    <Row key={key} bg={bg}>
       {colors.map((color, i) => (
         <Swatch key={i} color={color} selected={value[key] === i} label={t('avatar.colorN', { n: i + 1 })} onPress={() => set({ [key]: i })} />
       ))}
@@ -118,7 +119,7 @@ export function AvatarCreator({ value, onChange }: { value: AvatarSpec; onChange
         </Animated.View>
         <RandomizeButton label={t('avatar.randomize')} onPress={randomize} diceStyle={diceStyle} />
       </View>
-      <Row>
+      <Row bg={bg}>
         {TABS.map((id) => (
           <Chip key={id} label={tabLabels[id]} selected={tab === id} onPress={() => setTab(id)} />
         ))}
@@ -129,14 +130,10 @@ export function AvatarCreator({ value, onChange }: { value: AvatarSpec; onChange
 }
 
 /** Phones scroll rows sideways (thumb-friendly); wide layouts wrap them. */
-function Row({ children }: { children: ReactNode }) {
+function Row({ children, bg }: { children: ReactNode; bg?: string }) {
   const { wide } = useLayout();
   if (wide) return <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.sm }}>{children}</View>;
-  return (
-    <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: space.sm, paddingVertical: 2 }}>
-      {children}
-    </ScrollView>
-  );
+  return <ChipRow bg={bg}>{children}</ChipRow>;
 }
 
 function Tile({ selected, label, onPress, children }: { selected: boolean; label: string; onPress: () => void; children: ReactNode }) {

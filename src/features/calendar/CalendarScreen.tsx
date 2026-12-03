@@ -50,7 +50,8 @@ export function CalendarScreen() {
     if (y !== undefined && startOfWeek(date) === weekStart) scroller.current?.scrollTo({ y: Math.max(0, y - space.md), animated: true });
   };
 
-  const maxWidth = view === 'week' ? 1240 : 784;
+  const maxWidth = 1240; // one width for both views, so the header never jumps when the view toggles
+  const agendaWidth = 784; // readable column of the agenda, left-aligned under the same header
   const pad = wide ? space.xxl : space.lg;
   const hue = sections.calendar;
   const byOwner = new Map<string, Owner>((owners ?? []).map((o) => [o.id, o]));
@@ -89,7 +90,7 @@ export function CalendarScreen() {
         ) : null}
       </View>
       {view === 'agenda' ? (
-        <View style={{ flexDirection: 'row', gap: space.xs }}>
+        <View style={{ flexDirection: 'row', gap: space.xs, width: '100%', maxWidth: agendaWidth - 2 * pad }}>
           {days.map((d) => {
             const mine = items.filter((o) => o.date === d && o.status === 'scheduled');
             const on = d === anchor;
@@ -131,42 +132,44 @@ export function CalendarScreen() {
       ) : (
         <ScrollView ref={scroller} style={{ flex: 1 }} contentContainerStyle={{ paddingBottom: space.xxxl + bottom + insets.bottom }} keyboardShouldPersistTaps="handled">
           <View style={{ width: '100%', maxWidth, alignSelf: 'center', paddingHorizontal: pad }}>
-            {owners.length === 0 ? <EmptyState icon="calendar" title={t('calendar.empty.title')} body={t('calendar.empty.body')} /> : null}
-            {days.map((d, di) => {
-              const mine = items.filter((o) => o.date === d);
-              return (
-                <View
-                  key={d}
-                  style={{ marginTop: space.lg, gap: space.sm }}
-                  onLayout={(e) => {
-                    ys.current.set(d, e.nativeEvent.layout.y);
-                    if (pending.current === d) {
-                      pending.current = null;
-                      scroller.current?.scrollTo({ y: Math.max(0, e.nativeEvent.layout.y - space.md), animated: false });
-                    }
-                  }}>
-                  <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.sm, minHeight: 36 }}>
-                    <Text variant="heading" color={d === today() ? hue.fg : c.text} style={{ flex: 1 }}>
-                      {f.relativeDay(d)}
-                    </Text>
-                    <IconButton icon="plus" label={t('calendar.addOn', { date: f.relativeDay(d) })} onPress={() => schedule(d)} />
+            <View style={{ maxWidth: agendaWidth - 2 * pad }}>
+              {owners.length === 0 ? <EmptyState icon="calendar" title={t('calendar.empty.title')} body={t('calendar.empty.body')} /> : null}
+              {days.map((d, di) => {
+                const mine = items.filter((o) => o.date === d);
+                return (
+                  <View
+                    key={d}
+                    style={{ marginTop: space.lg, gap: space.sm }}
+                    onLayout={(e) => {
+                      ys.current.set(d, e.nativeEvent.layout.y);
+                      if (pending.current === d) {
+                        pending.current = null;
+                        scroller.current?.scrollTo({ y: Math.max(0, e.nativeEvent.layout.y - space.md), animated: false });
+                      }
+                    }}>
+                    <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.sm, minHeight: 36 }}>
+                      <Text variant="heading" color={d === today() ? hue.fg : c.text} style={{ flex: 1 }}>
+                        {f.relativeDay(d)}
+                      </Text>
+                      <IconButton icon="plus" label={t('calendar.addOn', { date: f.relativeDay(d) })} onPress={() => schedule(d)} />
+                    </View>
+                    {mine.map((o, i) => (
+                      <OccurrenceCard
+                        key={o.key}
+                        occ={o}
+                        owner={owner(o)}
+                        now={now}
+                        conflict={conflicts.has(o.key)}
+                        index={di + i}
+                        onPress={() => openSession(o)}
+                        onComplete={() => complete(o)}
+                        onRestore={() => void restoreOccurrence(o)}
+                      />
+                    ))}
                   </View>
-                  {mine.map((o, i) => (
-                    <OccurrenceCard
-                      key={o.key}
-                      occ={o}
-                      owner={owner(o)}
-                      now={now}
-                      conflict={conflicts.has(o.key)}
-                      index={di + i}
-                      onPress={() => openSession(o)}
-                      onComplete={() => complete(o)}
-                      onRestore={() => void restoreOccurrence(o)}
-                    />
-                  ))}
-                </View>
-              );
-            })}
+                );
+              })}
+            </View>
           </View>
         </ScrollView>
       )}

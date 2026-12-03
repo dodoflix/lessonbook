@@ -12,7 +12,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useT } from '@/i18n';
 
 import { Button, Field, Icon, IconButton, Text } from './kit';
-import { ease, easeIn, PressableScale, type PressState } from './motion';
+import { canHover, ease, easeIn, PressableScale, type PressState } from './motion';
 import { radius, space, useLayout, useTheme } from './theme';
 
 export interface SelectOption {
@@ -331,7 +331,7 @@ function Trigger({ label, text, subtitle, leading, open, onPress }: { label?: st
             styles.trigger,
             {
               backgroundColor: c.surfaceAlt,
-              borderColor: open ? c.accent : hovered ? c.borderStrong : 'transparent',
+              borderColor: open ? c.accent : hovered && canHover() ? c.borderStrong : 'transparent',
             },
             pressed && { opacity: 0.75 },
           ];

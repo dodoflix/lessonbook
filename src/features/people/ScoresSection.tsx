@@ -9,20 +9,17 @@ import { useT } from '@/i18n';
 import { Button, Capped, Card, Field, ListRow, Section, Text } from '@/ui/kit';
 import { space, useTheme } from '@/ui/theme';
 
-import { useAssessments } from './data';
 import { num, scorePct, scoreTrend } from './logic';
 
 const parse = (s: string) => Number(s.trim().replace(',', '.'));
 const BAR = 40;
 
-/** Assessments with inline add/edit, a percentage per score and a minimal bar trend. */
-export function ScoresSection({ studentId }: { studentId: string }) {
+/** Assessments (loaded by the screen) with inline add/edit, a percentage per score and a minimal bar trend. */
+export function ScoresSection({ studentId, rows }: { studentId: string; rows: Assessment[] }) {
   const t = useT();
   const f = useFormat();
   const { c, sections } = useTheme();
-  const rows = useAssessments(studentId);
   const [editing, setEditing] = useState<'new' | string | null>(null);
-  if (!rows) return null;
 
   const chrono = [...rows].reverse().slice(-8);
   const pcts = chrono.map(scorePct);

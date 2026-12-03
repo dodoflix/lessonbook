@@ -90,6 +90,8 @@ export function OnboardingFlow() {
 
   if (step === null) return <View style={{ flex: 1, backgroundColor: c.bg }} />;
 
+  // Steps whose content grows as choices are made start from a fixed top; centered, they would re-center (jump) on every addition.
+  const grows = step === YOU || step === BILLING || step === PAY || step === STUDENTS;
   const body = (
     <>
       <View style={styles.header}>
@@ -103,7 +105,7 @@ export function OnboardingFlow() {
       </View>
       <ScrollView
         style={{ flex: 1 }}
-        contentContainerStyle={{ padding: space.xl, paddingTop: step === WELCOME || step >= SYNC ? space.xl : space.xxxl, paddingBottom: space.lg, flexGrow: 1, justifyContent: step === WELCOME || step >= SYNC ? 'center' : 'flex-start' }}
+        contentContainerStyle={{ padding: space.xl, paddingTop: grows ? space.xxxl * 2 : space.xl, paddingBottom: space.lg, flexGrow: 1, justifyContent: grows ? 'flex-start' : 'center' }}
         keyboardShouldPersistTaps="handled"
         showsVerticalScrollIndicator={false}>
         <SlideIn key={step} from={back ? -48 : 48} style={styles.content}>

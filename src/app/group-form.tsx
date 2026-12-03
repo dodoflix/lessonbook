@@ -22,7 +22,7 @@ export default function GroupForm() {
   const count = useQuery<{ n: number }>('SELECT COUNT(*) AS n FROM groups WHERE deleted = 0');
   const students = useQuery<Student>('SELECT * FROM students WHERE deleted = 0 AND archived = 0 ORDER BY name COLLATE NOCASE');
   const members = useQuery<{ student_id: string }>('SELECT student_id FROM group_members WHERE group_id = ? AND deleted = 0', [id ?? '']);
-  if (existing === undefined || !count || !students || !members) return <Sheet title="…" onClose={close}>{null}</Sheet>;
+  if (existing === undefined || !count || !students || !members) return null; // the sheet appears once, fully formed
   if (id && !existing) return <Sheet title={t('people.notFound.title')} onClose={close}>{null}</Sheet>;
   return <Body initial={existing} nextColor={count[0].n} students={students} memberIds={members.map((m) => m.student_id)} />;
 }
