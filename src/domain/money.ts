@@ -22,16 +22,36 @@ export function formatMoney(cents: number, currency: string): string {
   const key = `${localeTag()}|${currency}`;
   let f = formatters.get(key);
   if (!f) {
-    f = new Intl.NumberFormat(localeTag(), { style: 'currency', currency });
+    try {
+      // narrowSymbol: "₺" / "$" / "€" in every locale instead of "TRY 12.00" in en-US.
+      f = new Intl.NumberFormat(localeTag(), { style: 'currency', currency, currencyDisplay: 'narrowSymbol' });
+    } catch {
+      f = new Intl.NumberFormat(localeTag(), { style: 'currency', currency }); // engines without narrowSymbol
+    }
     formatters.set(key, f);
   }
   return f.format(cents / 100);
 }
 
-/** Parse user input like "45", "45.5", "45,50" into cents; null when not a number. */
+/**
+ * Parse typed amounts into cents using the active locale's decimal mark: en "1,500.50", tr "1.500,50".
+ * The other mark counts as a thousands separator only when followed by groups of exactly three digits,
+ * so habits like "45.5" in Turkish or "45,5" in English still read as decimals. null when not a number.
+ */
 export function parseMoney(input: string): number | null {
-  const n = Number(input.replace(/[^\d.,-]/g, '').replace(',', '.'));
-  return input.trim() === '' || !Number.isFinite(n) ? null : Math.round(n * 100);
+  let s = input.replace(/[^\d.,-]/g, '');
+  if (!/\d/.test(s)) return null;
+  const dec = new Intl.NumberFormat(localeTag()).formatToParts(1.1).find((p) => p.type === 'decimal')?.value ?? '.';
+  const other = dec === ',' ? '.' : ',';
+  if (s.includes(dec)) {
+    s = s.split(other).join('');
+  } else if (s.includes(other)) {
+    const parts = s.split(other);
+    const grouped = parts.slice(1).every((p) => p.length === 3);
+    s = grouped ? parts.join('') : `${parts.slice(0, -1).join('')}.${parts.at(-1)}`;
+  }
+  const n = Number(s.replace(dec, '.'));
+  return Number.isFinite(n) ? Math.round(n * 100) : null;
 }
 
 /** "1h 30m", "45m", "2h" (en) / "1 sa 30 dk" (tr). */

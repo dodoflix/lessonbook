@@ -1,4 +1,6 @@
 import { type Store, syncRound } from '../engine';
+import { completionLessonId } from '@/features/capture/schedule';
+
 import { merge } from '../merge';
 import type { RemoteFile, Row, SyncTarget, Tables } from '../types';
 
@@ -101,4 +103,24 @@ test('"conflicted copy" files are merged like any other', async () => {
   const b = new Device('bbbbbbbb');
   await syncRound(folder, b);
   expect(b.view()).toEqual({ s1: 'Ada' });
+});
+
+test('completing the same session on two devices before syncing yields one lesson', async () => {
+  const drive = new MemoryTarget();
+  const a = new Device('aaaaaaaa');
+  const b = new Device('bbbbbbbb');
+  const id = completionLessonId('slot1:2026-12-08');
+  const complete = (d: Device, topic: string) =>
+    (d.tables.lessons ??= []).push({ id, updated_at: d.stamp(), deleted: 0, date: '2026-12-08', student_id: 's1', topic, duration_min: 60, rate_cents: 4000, status: 'done', billable: 1, event_key: 'slot1:2026-12-08' });
+
+  complete(a, 'Fractions');
+  complete(b, 'Fractions & decimals'); // later stamp wins
+  await syncRound(drive, a);
+  await syncRound(drive, b);
+  await syncRound(drive, a);
+
+  for (const d of [a, b]) {
+    expect(d.tables.lessons).toHaveLength(1);
+    expect(d.tables.lessons![0].topic).toBe('Fractions & decimals');
+  }
 });

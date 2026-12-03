@@ -4,7 +4,7 @@
     "title": "Sizin hakkınızda",
     "name": "Adınız",
     "nameHint": "İlerleme raporlarında ve hesap özetlerinde görünür.",
-    "namePlaceholder": "ör. Ayşe Öğretmen",
+    "namePlaceholder": "örn. Ayşe Öğretmen",
     "customize": "Karakteri özelleştir"
   },
   "language": {
@@ -12,20 +12,20 @@
   },
   "billing": {
     "title": "Dersler ve ücretlendirme",
-    "currency": "Para birimi (ör. {{example}})",
+    "currency": "Para birimi (örn. {{example}})",
     "rate": "Varsayılan saatlik ücret",
     "rateHint": "Öğrencinin ya da grubun kendi ücreti yoksa bu kullanılır. Ücret almıyorsanız boş bırakın.",
     "duration": "Varsayılan ders süresi",
     "durations": "Hızlı süreler (dakika)",
-    "durationsHint": "Virgülle ayırın, ör. 30, 45, 60, 90."
+    "durationsHint": "Virgülle ayırın, örn. 30, 45, 60, 90."
   },
   "sync": {
     "title": "Cihazlar arası eşitleme",
     "syncing": "Eşitleniyor…",
     "lastSynced": "Son eşitleme: {{ago}}",
     "notYet": "İlk eşitleme bekleniyor…",
-    "skipped_one": "Başka bir cihazdan gelen {{count}} dosya henüz okunamadı. Yeniden denenecek.",
-    "skipped_other": "Diğer cihazlardan gelen {{count}} dosya henüz okunamadı. Yeniden denenecek.",
+    "skipped_one": "Başka cihazlardan gelen {{count}} dosya henüz okunamadı. Yeniden denenecek.",
+    "skipped_other": "Başka cihazlardan gelen {{count}} dosya henüz okunamadı. Yeniden denenecek.",
     "syncNow": "Şimdi eşitle",
     "badge": {
       "local": "Yalnızca bu cihazda",
@@ -33,7 +33,7 @@
       "synced": "Eşitlendi: {{ago}} · Google Drive",
       "waiting": "Google Drive bağlı",
       "offline": "Çevrimdışı · sonra eşitlenecek",
-      "attention": "Eşitleme ilginizi bekliyor"
+      "attention": "Eşitlemede sorun var"
     },
     "ago": {
       "now": "az önce",
@@ -63,9 +63,9 @@
       }
     },
     "pitch": "Derslerinizi, öğrencilerinizi ve ödemelerinizi tüm cihazlarınızda tutun. Google ile bir kez giriş yapın, gerisini Lessonbook halleder.",
-    "connect": "Google Hesabını bağla",
+    "connect": "Google hesabını bağla",
     "connectFailed": "Google'a bağlanılamadı. Bağlantınızı kontrol edip tekrar deneyin.",
-    "local": "Bağlı değil mi? Her şey yalnızca bu cihazda kalır.",
+    "local": "Bağlanmazsanız her şey yalnızca bu cihazda kalır.",
     "advanced": "Gelişmiş",
     "clientId": "Google istemci kimliği",
     "clientIdOptional": "Kendi Google istemci kimliğiniz (isteğe bağlı)",
@@ -85,8 +85,8 @@
     "exportFailed": "Yedek oluşturulamadı. Lütfen tekrar deneyin.",
     "notBackup": "Bu dosya bir Lessonbook yedeği değil.",
     "restoreFailed": "Yedek geri yüklenemedi. Hiçbir şey değişmedi.",
-    "confirm_one": "{{device}} cihazından alınan bu yedek burada {{count}} kaydı ekler veya günceller.",
-    "confirm_other": "{{device}} cihazından alınan bu yedek burada {{count}} kaydı ekler veya günceller.",
+    "confirm_one": "{{device}} cihazından alınan yedek bu cihaza {{count}} kayıt ekler veya günceller.",
+    "confirm_other": "{{device}} cihazından alınan yedek bu cihaza {{count}} kayıt ekler veya günceller.",
     "safe": "Bu cihazdaki daha yeni her şey korunur.",
     "merge": "Bu cihazla birleştir",
     "nothing": "Bu cihazda o yedekteki her şey zaten var.",
@@ -97,7 +97,7 @@
     "title": "Örnek veriler",
     "body": "Uygulamayı gerçekçi bir ayın dersleri, öğrencileri, ödemeleri ve ödevleriyle doldurun, rahatça keşfedin. Mevcut verilerinize eklenir.",
     "load": "Örnek veri ekle",
-    "done": "Örnek veriler eklendi. Bugün veya Öğrenciler sayfasına göz atın.",
+    "done": "Örnek veriler eklendi. Bugün veya Öğrenciler sekmesine göz atın.",
     "subjects": {
       "maths": "Matematik",
       "physics": "Fizik",
@@ -112,7 +112,7 @@
     "topics": {
       "maths": "Kesirler ve ondalık sayılar|Yüzdeler|Oran ve orantı|Cebire giriş|Doğrusal denklemler|Doğru grafikleri",
       "physics": "Hareket ve hız|Kuvvetler|İş ve enerji|Elektrik devreleri|Dalgalar|Işık ve aynalar",
-      "english": "Zamanlar tekrarı|Okuduğunu anlama|Kompozisyon yapısı|Phrasal verbs|Dinleme çalışması|Konuşma: fikir belirtme",
+      "english": "Zamanların tekrarı|Okuduğunu anlama|Kompozisyon yapısı|Phrasal verbs|Dinleme çalışması|Konuşma: fikir belirtme",
       "chemistry": "Atom ve periyodik tablo|Kimyasal bağlar|Denklem denkleştirme|Asitler ve bazlar|Tepkime hızı|Mol kavramı",
       "music": "Gamlar ve duruş|Ritim okuma|Sol el kalıpları|Basit akorlar|Do majör parçalar|Dinamik ve cümleleme"
     },

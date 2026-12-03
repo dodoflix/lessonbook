@@ -1,12 +1,12 @@
 import { useState } from 'react';
 import { ActivityIndicator, Pressable, View } from 'react-native';
-import Animated, { useReducedMotion, ZoomIn } from 'react-native-reanimated';
 
 import { useSettings } from '@/db/settings';
 import { AvatarCreator, avatarFromSeed, parseAvatar, randomAvatar, serializeAvatar } from '@/features/avatar';
 import { LANGUAGES, chooseLanguage, useLanguage, useT } from '@/i18n';
 import { connectGoogle, useSyncStatus } from '@/sync';
 import { Avatar, Button, Chip, Field, Icon, type IconName, Text } from '@/ui/kit';
+import { Pop } from '@/ui/motion';
 import { radius, space, useTheme } from '@/ui/theme';
 
 import { Confetti } from './Confetti';
@@ -22,21 +22,14 @@ type SetDraft = (patch: Draft) => void;
 
 const CURRENCIES = ['TRY', 'USD', 'EUR', 'GBP'];
 
-/** Entrance pop for hero elements; instant under reduced motion. */
-function usePop(delay = 0) {
-  const reduced = useReducedMotion();
-  return reduced ? undefined : ZoomIn.springify().damping(12).delay(delay);
-}
-
 function Hero({ icon, delay }: { icon: IconName; delay?: number }) {
   const { c } = useTheme();
-  const entering = usePop(delay);
   return (
-    <Animated.View
-      entering={entering}
+    <Pop
+      delay={delay}
       style={{ width: 88, height: 88, borderRadius: 28, backgroundColor: c.accent, alignItems: 'center', justifyContent: 'center', alignSelf: 'center' }}>
       <Icon name={icon} size={42} color={c.accentText} />
-    </Animated.View>
+    </Pop>
   );
 }
 
@@ -253,15 +246,14 @@ export function SyncStep({ next }: { next: () => void }) {
 export function FinishStep() {
   const t = useT();
   const saved = useSettings();
-  const bounce = usePop(120);
   const shown = saved.teacherName.trim();
   return (
     <View style={{ gap: space.xl, alignItems: 'center', paddingTop: space.xl }}>
       <View style={{ alignItems: 'center', justifyContent: 'center', width: 180, height: 180 }}>
         <Confetti />
-        <Animated.View entering={bounce}>
+        <Pop delay={120}>
           <Avatar name={shown} seed="teacher" avatar={saved.teacherAvatar} size={120} />
-        </Animated.View>
+        </Pop>
       </View>
       <Heading
         title={shown ? t('onboarding.finish.titleNamed', { name: shown }) : t('onboarding.finish.title')}

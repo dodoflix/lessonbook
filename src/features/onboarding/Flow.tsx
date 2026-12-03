@@ -1,6 +1,6 @@
+import { router } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { Platform, ScrollView, StyleSheet, View } from 'react-native';
-import Animated, { Easing, FadeIn, Keyframe, useReducedMotion } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { getMeta, setMeta, transaction } from '@/db/db';
@@ -10,6 +10,7 @@ import { parseMoney } from '@/domain/money';
 import { useT } from '@/i18n';
 import { useSyncStatus } from '@/sync';
 import { Button, Card, IconButton } from '@/ui/kit';
+import { SlideIn } from '@/ui/motion';
 import { radius, space, useLayout, useTheme } from '@/ui/theme';
 
 import { Dots } from './Dots';
@@ -19,13 +20,6 @@ import { finishOnboarding } from './state';
 const STEPS = 4;
 const [WELCOME, PROFILE, SYNC, FINISH] = [0, 1, 2, 3];
 
-const slide = (from: number) =>
-  new Keyframe({
-    0: { opacity: 0, transform: [{ translateX: from }] },
-    100: { opacity: 1, transform: [{ translateX: 0 }], easing: Easing.out(Easing.cubic) },
-  }).duration(320);
-const forward = slide(48);
-const backward = slide(-48);
 
 /** Persist whatever the teacher entered on the profile step. Blank fields never overwrite saved values. */
 function saveProfile(d: Draft) {
@@ -44,7 +38,6 @@ export function OnboardingFlow() {
   const { c, palette } = useTheme();
   const { wide, height } = useLayout();
   const insets = useSafeAreaInsets();
-  const reduced = useReducedMotion();
   const [step, setStep] = useState<number | null>(null);
   const [back, setBack] = useState(false);
   const [draft, setDraft] = useState<Draft>({});
@@ -71,6 +64,7 @@ export function OnboardingFlow() {
     try {
       if (sample) await loadSampleData();
       await finishOnboarding();
+      router.replace('/'); // the guard swaps screens; also fix the URL on web
     } finally {
       setBusy(false);
     }
@@ -107,12 +101,12 @@ export function OnboardingFlow() {
         contentContainerStyle={{ padding: space.xl, paddingBottom: space.lg, flexGrow: 1, justifyContent: 'center' }}
         keyboardShouldPersistTaps="handled"
         showsVerticalScrollIndicator={false}>
-        <Animated.View key={step} entering={reduced ? FadeIn.duration(150) : back ? backward : forward} style={styles.content}>
+        <SlideIn key={step} from={back ? -48 : 48} style={styles.content}>
           {step === WELCOME ? <WelcomeStep /> : null}
           {step === PROFILE ? <ProfileStep draft={draft} set={(p) => setDraft((d) => ({ ...d, ...p }))} next={next} /> : null}
           {step === SYNC ? <SyncStep next={next} /> : null}
           {step === FINISH ? <FinishStep /> : null}
-        </Animated.View>
+        </SlideIn>
       </ScrollView>
       <View style={[styles.footer, { paddingBottom: space.xl }]}>
         {step === FINISH ? (
@@ -132,11 +126,7 @@ export function OnboardingFlow() {
       {/* Own clipped layer: off-screen blobs must not make the root scrollable. */}
       <View pointerEvents="none" style={[StyleSheet.absoluteFill, { overflow: 'hidden' }]}>
         {[0, 1, 2].map((i) => (
-          <Animated.View
-            key={i}
-            entering={reduced ? undefined : FadeIn.duration(600).delay(i * 120)}
-            style={[styles.blob, blobs[i], { backgroundColor: palette[(i * 2 + 1) % palette.length].bg }]}
-          />
+          <View key={i} style={[styles.blob, blobs[i], { backgroundColor: palette[(i * 2 + 1) % palette.length].bg }]} />
         ))}
       </View>
       {wide ? (

@@ -78,7 +78,7 @@ export function planReminders(occurrences: Occurrence[], prefs: Prefs, now: numb
         start + o.durationMin * MIN,
         ctx.t('reminders.checkin.title', { name }),
         ctx.t('reminders.checkin.body'),
-        `/log?eventKey=${encodeURIComponent(o.key)}`,
+        `/log?eventKey=${encodeURIComponent(o.key)}&date=${o.date}`, // date: one-off keys aren't dates; tapped tomorrow it must still resolve
       );
     }
   }

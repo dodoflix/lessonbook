@@ -29,7 +29,8 @@
     "tomorrow": "Tomorrow"
   },
   "errors": {
-    "dbOpen": "Lessonbook could not open its local database: {{error}}"
+    "dbOpenTitle": "We couldn't open your lessons",
+    "dbOpenHint": "If Lessonbook is open in another tab or window, close it and try again. Your data is safe on this device."
   },
   "duration": {
     "h": "{{h}}h",

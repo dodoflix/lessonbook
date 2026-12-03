@@ -74,7 +74,7 @@ export function HeaderGlow({ section }: { section: SectionKey }) {
   const { sections, dark } = useTheme();
   const h = sections[section];
   return (
-    <View pointerEvents="none" style={StyleSheet.absoluteFill}>
+    <View pointerEvents="none" style={[StyleSheet.absoluteFill, { overflow: 'hidden' }]}>
       <View style={{ position: 'absolute', top: -150, right: -90, width: 340, height: 340, borderRadius: 170, backgroundColor: h.bg, opacity: dark ? 0.4 : 0.6 }} />
       <View style={{ position: 'absolute', top: 40, right: 120, width: 44, height: 44, borderRadius: 22, backgroundColor: h.bg, opacity: 0.7 }} />
     </View>

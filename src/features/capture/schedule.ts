@@ -86,3 +86,11 @@ export function rateFromText(text: string, parse: (s: string) => number | null, 
 }
 
 export const clip = (s: string, max = 34) => (s.length > max ? `${s.slice(0, max - 1)}…` : s);
+
+/**
+ * Lesson id for completing a scheduled occurrence. Deterministic, so completing the same session on
+ * two devices before they sync yields one lesson (and one charge) instead of a duplicate.
+ */
+export function completionLessonId(eventKey: string): string {
+  return `occ:${eventKey}`;
+}

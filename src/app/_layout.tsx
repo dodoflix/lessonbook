@@ -6,7 +6,7 @@ import { DarkTheme, DefaultTheme, Stack, ThemeProvider } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect, useState } from 'react';
-import { Platform } from 'react-native';
+import { Platform, View } from 'react-native';
 
 import { openDb } from '@/db/db';
 import { restoreOnboarded, useOnboarded } from '@/features/onboarding/state';
@@ -14,7 +14,7 @@ import { ReminderHost } from '@/features/reminders';
 import { restoreLanguage, t } from '@/i18n';
 import { startSync } from '@/sync/manager';
 import { CelebrationHost } from '@/ui/celebrate';
-import { Loading, Text } from '@/ui/kit';
+import { Button, EmptyState, Loading, Text } from '@/ui/kit';
 import { useTheme } from '@/ui/theme';
 
 SplashScreen.preventAutoHideAsync();
@@ -32,13 +32,21 @@ export default function RootLayout() {
   const [dbError, setDbError] = useState<string>();
   const onboarded = useOnboarded();
 
-  useEffect(() => {
+  const open = () =>
     openDb()
       .then(() => Promise.all([restoreLanguage(), restoreOnboarded()]))
       .then(() => {
         void startSync();
         setDbReady(true);
       }, (e) => setDbError(String(e)));
+  const retryOpen = () => {
+    setDbError(undefined);
+    void open();
+  };
+
+  useEffect(() => {
+    void open();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   const ready = (fontsLoaded || !!fontError) && dbReady;
@@ -48,9 +56,17 @@ export default function RootLayout() {
 
   if (dbError) {
     return (
-      <Text style={{ padding: 24 }} color={c.danger}>
-        {t('common.errors.dbOpen', { error: dbError })}
-      </Text>
+      <View style={{ flex: 1, justifyContent: 'center', backgroundColor: c.bg }}>
+        <EmptyState
+          icon="alert-circle"
+          title={t('common.errors.dbOpenTitle')}
+          body={t('common.errors.dbOpenHint')}
+          action={<Button kind="primary" label={t('common.actions.retry')} onPress={retryOpen} />}
+        />
+        <Text variant="small" color={c.muted} style={{ textAlign: 'center', paddingHorizontal: 24 }}>
+          {dbError}
+        </Text>
+      </View>
     );
   }
   if (!ready) return <Loading />;

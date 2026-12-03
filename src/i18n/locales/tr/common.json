@@ -29,7 +29,8 @@
     "tomorrow": "Yarın"
   },
   "errors": {
-    "dbOpen": "Lessonbook yerel veritabanını açamadı: {{error}}"
+    "dbOpenTitle": "Derslerinizi açamadık",
+    "dbOpenHint": "Lessonbook başka bir sekmede ya da pencerede açıksa onu kapatıp tekrar deneyin. Verileriniz bu cihazda güvende."
   },
   "duration": {
     "h": "{{h}} sa",

@@ -87,7 +87,7 @@ export function SessionDetail({ occKey, date, mode: first = 'view' }: { occKey: 
 
   async function end() {
     if (await confirmDestructive(t('calendar.end.title'), t('calendar.end.body', { date: f.date(endFrom, 'long') }), t('calendar.end.action'), t('common.actions.cancel'))) {
-      await endSeriesFrom(occ!.slotId!, from);
+      await endSeriesFrom(occ!.slotId!, endFrom);
       closeSheet();
     }
   }

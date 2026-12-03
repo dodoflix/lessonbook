@@ -10,9 +10,10 @@
   "summary": {
     "earned": "Kazanç",
     "received": "Tahsil edilen",
-    "outstanding": "Size borçlu olunan",
+    "outstanding": "Tahsil edilecek",
     "outstandingHint": "tüm zamanlar",
     "hours": "Ders süresi",
+    "lessons_one": "{{count}} ders",
     "lessons_other": "{{count}} ders"
   },
   "chart": {
@@ -21,7 +22,7 @@
   },
   "owes": {
     "title": "Ödeme bekleyenler",
-    "none": "Kimsenin borcu yok. Hesaplar kapalı.",
+    "none": "Kimsenin borcu yok. Tüm hesaplar denk.",
     "record": "Ödeme kaydet"
   },
   "breakdown": {
@@ -44,7 +45,7 @@
     "who": "Öğrenci/Grup",
     "topic": "Konu",
     "duration": "Süre (dk)",
-    "rate": "Saat ücreti",
+    "rate": "Saatlik ücret",
     "amount": "Tutar",
     "status": "Durum",
     "notBilled": "{{status}}, ücretlendirilmedi",

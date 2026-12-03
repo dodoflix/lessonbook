@@ -1,11 +1,9 @@
 /** Writes behind the calendar UI. Plain overrides/one-offs go to `events`, series to `slots`; nothing is hard-deleted. */
 import { query, remove, save, transaction } from '@/db/db';
 import type { CalendarEvent, Slot } from '@/db/schema';
-import { isoWeekday } from '@/domain/dates';
 
 import type { Occurrence } from './occurrences';
-import { originalDate } from './occurrences';
-import { planSeriesChange, type SeriesSpec, siblingsOf } from './series';
+import { carryOverrides, planSeriesChange, type SeriesSpec, siblingsOf } from './series';
 
 const ownerOf = (o: Pick<Occurrence, 'studentId' | 'groupId'>) => ({ student_id: o.studentId, group_id: o.groupId });
 
@@ -42,26 +40,15 @@ async function applyPlan(slotId: string, from: string, next?: SeriesSpec) {
   if (!slot) return;
   const series = siblingsOf(slot, all);
   const plan = planSeriesChange(series, from, next);
-  const cancelled = next
-    ? await query<CalendarEvent>(
-        `SELECT * FROM events WHERE deleted = 0 AND status = 'cancelled' AND slot_id IN (${series.map(() => '?').join(',')})`,
-        series.map((s) => s.id),
-      )
+  const overrides = next
+    ? await query<CalendarEvent>(`SELECT * FROM events WHERE deleted = 0 AND slot_id IN (${series.map(() => '?').join(',')})`, series.map((s) => s.id))
     : [];
   await transaction(async () => {
     for (const e of plan.end) await save('slots', e);
     for (const id of plan.drop) await remove('slots', id);
     const created = new Map<number, string>();
     for (const s of plan.create) created.set(s.weekday, await save('slots', s));
-    // Keep cancelled sessions cancelled under the new series (same weekday, still in its span).
-    for (const e of cancelled) {
-      const orig = originalDate(e.id);
-      const target = created.get(isoWeekday(orig));
-      const until = plan.create[0]?.ends_on;
-      if (target && orig >= from && (!until || orig <= until)) {
-        await save('events', { id: `${target}:${orig}`, slot_id: target, date: orig, start_time: next!.startTime, duration_min: next!.durationMin, ...ownerOf({ studentId: next!.student_id, groupId: next!.group_id }), status: 'cancelled', note: '' });
-      }
-    }
+    if (next) for (const row of carryOverrides(overrides, series, created, from, next, plan.create[0]?.ends_on ?? null)) await save('events', row);
   });
 }
 

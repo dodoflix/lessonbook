@@ -111,11 +111,18 @@ describe('completion link', () => {
     expect(expandOccurrences(slots, [], ls, '2026-12-01', '2026-12-01').map((o) => [o.slotId, o.lessonId])).toEqual([['a1', 'y'], ['a2', 'x'], ['b', null]]);
   });
 
-  it('a keyed lesson is never adopted by another session; cancelled sessions adopt nothing', () => {
-    const keyed = lesson({ id: 'k', event_key: 'elsewhere:2026-11-01' });
-    expect(expandOccurrences([slot({})], [], [keyed], '2026-12-01', '2026-12-01')[0].lessonId).toBeNull();
+  it('a lesson keyed to another live session is never adopted; cancelled sessions adopt nothing', () => {
+    const keyed = lesson({ id: 'k', event_key: 'one' });
+    const occs = expandOccurrences([slot({})], [event({ id: 'one', date: '2026-12-02' })], [keyed], '2026-12-01', '2026-12-02');
+    expect(occs.map((o) => [o.key, o.lessonId])).toEqual([['s:2026-12-01', null], ['one', 'k']]);
     const c = event({ id: 's:2026-12-01', slot_id: 's', date: '2026-12-01', status: 'cancelled' });
     expect(expandOccurrences([slot({})], [c], [lesson({})], '2026-12-01', '2026-12-01')[0].lessonId).toBeNull();
+  });
+
+  it('a stale key (series edited since) falls back to owner + date, so the session stays completed', () => {
+    const l = lesson({ id: 'x', event_key: 'oldslot:2026-12-08', date: '2026-12-08' });
+    const occs = expandOccurrences([slot({ id: 'newslot', starts_on: '2026-12-08' })], [], [l], '2026-12-01', '2026-12-15');
+    expect(occs.map((o) => [o.key, o.lessonId])).toEqual([['newslot:2026-12-08', 'x'], ['newslot:2026-12-15', null]]);
   });
 
   it('ignores deleted lessons', () => {

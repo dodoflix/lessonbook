@@ -16,7 +16,7 @@ import { radius, space, useTheme } from '@/ui/theme';
 import { type Owner, ownerCols, useOwners } from './data';
 import { celebrationFor } from './milestones';
 import { OwnerPicker } from './OwnerPicker';
-import { attended, clip, isValidDate, lessonCents, nextAttendance, parseTime, rateFromText } from './schedule';
+import { attended, clip, completionLessonId, isValidDate, lessonCents, nextAttendance, parseTime, rateFromText } from './schedule';
 import { closeSheet, confirmDestructive, tapHaptic } from './util';
 
 export interface Draft {
@@ -125,7 +125,7 @@ export function LogForm({ init, lesson, eventKey }: { init: Draft; lesson?: Less
     try {
       await transaction(async () => {
         const id = await save('lessons', {
-          id: lesson?.id,
+          id: lesson?.id ?? (eventKey ? completionLessonId(eventKey) : undefined),
           ...ownerCols(owner),
           date: d.date,
           start_time: parseTime(d.time),

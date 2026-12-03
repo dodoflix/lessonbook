@@ -31,7 +31,7 @@ test('before reminder N minutes ahead and check-in at the end, with deterministi
   const [a, b] = planReminders([occ({ key: 'slot:2026-03-02' })], on, NOW, ctx);
   expect([a.id, a.kind, a.fireAt]).toEqual(['before:slot:2026-03-02', 'before', at('2026-03-02', '13:50')]);
   expect([b.id, b.kind, b.fireAt]).toEqual(['checkin:slot:2026-03-02', 'checkin', at('2026-03-02', '15:00')]);
-  expect(b.data.url).toBe('/log?eventKey=slot%3A2026-03-02');
+  expect(b.data.url).toBe('/log?eventKey=slot%3A2026-03-02&date=2026-03-02');
   expect(a.data.url).toBe('/calendar');
   expect(planReminders([occ({ key: 'slot:2026-03-02' })], on, NOW, ctx).map((p) => p.id)).toEqual([a.id, b.id]);
 });

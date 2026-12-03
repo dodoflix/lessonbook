@@ -5,7 +5,7 @@
   "progress": "Adım {{step}} / {{total}}",
   "welcome": {
     "title": "Lessonbook'a hoş geldiniz",
-    "subtitle": "Derslerin, öğrencilerin ve kazancın — tek bir mutlu yerde. İnternetsiz de çalışır.",
+    "subtitle": "Dersleriniz, öğrencileriniz ve kazancınız — tek bir mutlu yerde. İnternetsiz de çalışır.",
     "language": "Dilinizi seçin"
   },
   "profile": {
@@ -22,9 +22,9 @@
     "done": "Bitti"
   },
   "sync": {
-    "title": "Derslerin güvende kalsın",
+    "title": "Dersleriniz güvende kalsın",
     "subtitle": "Yedekleyip eşitleyin ya da her şeyi bu cihazda tutun. Seçim sizin.",
-    "googleTitle": "Google Hesabını bağla",
+    "googleTitle": "Google hesabını bağla",
     "googleBody": "Cihazlarınız arasında otomatik yedekleme ve eşitleme. Verileriniz yalnızca kendi Google Drive'ınızdaki gizli uygulama klasörüne gider.",
     "localTitle": "Çevrimdışı kullan (yalnızca bu cihaz)",
     "localBody": "Her şey bu cihazda kalır. Hesap gerekmez.",

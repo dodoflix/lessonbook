@@ -2,7 +2,7 @@ import { router, useLocalSearchParams } from "expo-router";
 import { useState } from "react";
 import { View } from "react-native";
 
-import { remove, save } from "@/db/db";
+import { newId, remove, save } from "@/db/db";
 import { useSettings } from "@/db/settings";
 import { type Account, accountKey, summarize } from "@/domain/charges";
 import { addDays, fromISODate, toISODate, today } from "@/domain/dates";
@@ -45,6 +45,8 @@ export default function PaymentSheet() {
   const [draft, setDraft] = useState<Draft>({});
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [filter, setFilter] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [draftId] = useState(newId); // one id per sheet: a repeated save upserts instead of duplicating
 
   const title = t(
     params.id ? "money.payment.editTitle" : "money.payment.newTitle",
@@ -116,17 +118,22 @@ export default function PaymentSheet() {
   const pick = !existing && !fromParams;
 
   const onSave = async () => {
-    if (!account || !amountOk) return;
-    await save("payments", {
-      id: existing?.id,
-      student_id: account.studentId ?? null,
-      group_id: account.groupId ?? null,
-      date,
-      amount_cents: cents,
-      method,
-      note: note.trim(),
-    });
-    close();
+    if (busy || !account || !amountOk) return; // guards double tap / Ctrl+Enter repeat → duplicate payment
+    setBusy(true);
+    try {
+      await save("payments", {
+        id: existing?.id ?? draftId,
+        student_id: account.studentId ?? null,
+        group_id: account.groupId ?? null,
+        date,
+        amount_cents: cents,
+        method,
+        note: note.trim(),
+      });
+      close();
+    } finally {
+      setBusy(false);
+    }
   };
 
   return (
@@ -136,6 +143,7 @@ export default function PaymentSheet() {
       primary={{
         label: t("common.actions.save"),
         onPress: onSave,
+        loading: busy,
         disabled: !account || !amountOk || !dateOk,
       }}
     >

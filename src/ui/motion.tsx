@@ -84,3 +84,29 @@ export function Reveal({ index = 0, style, children }: { index?: number; style?:
   const anim = useAnimatedStyle(() => (reduced ? { opacity: p.value } : { opacity: p.value, transform: [{ translateY: (1 - p.value) * 12 }] }));
   return <Animated.View style={[style, anim]}>{children}</Animated.View>;
 }
+
+/**
+ * Enter by sliding `from` px horizontally (negative = from the left) while fading in. Re-key the
+ * element to replay. Shared values instead of Reanimated `entering`: on web, layout animations on a
+ * re-keyed view can leave the previous view painted.
+ */
+export function SlideIn({ from = 48, style, children }: { from?: number; style?: StyleProp<ViewStyle>; children: ReactNode }) {
+  const reduced = useReducedMotion();
+  const p = useSharedValue(0);
+  useEffect(() => {
+    p.value = withTiming(1, { duration: reduced ? 150 : 320, easing: ease });
+  }, [reduced, p]);
+  const anim = useAnimatedStyle(() => (reduced ? { opacity: p.value } : { opacity: p.value, transform: [{ translateX: (1 - p.value) * from }] }));
+  return <Animated.View style={[style, anim]}>{children}</Animated.View>;
+}
+
+/** Springy pop-in for hero elements; appears instantly under reduced motion. */
+export function Pop({ delay = 0, style, children }: { delay?: number; style?: StyleProp<ViewStyle>; children: ReactNode }) {
+  const reduced = useReducedMotion();
+  const p = useSharedValue(reduced ? 1 : 0);
+  useEffect(() => {
+    if (!reduced) p.value = withDelay(delay, withSpring(1, { damping: 12, stiffness: 180 }));
+  }, [delay, reduced, p]);
+  const anim = useAnimatedStyle(() => ({ opacity: Math.min(1, p.value * 2), transform: [{ scale: 0.6 + 0.4 * p.value }] }));
+  return <Animated.View style={[style, anim]}>{children}</Animated.View>;
+}

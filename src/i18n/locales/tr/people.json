@@ -33,7 +33,7 @@
     "members_one": "{{count}} öğrenci",
     "members_other": "{{count}} öğrenci",
     "noStudents": "Henüz öğrenci yok",
-    "noStudentsBody": "İlk öğrencinizi ekleyin. Yalnızca adı yeterli.",
+    "noStudentsBody": "İlk öğrencinizi ekleyin. Adı yeterli.",
     "noGroups": "Henüz grup yok",
     "noGroupsBody": "Sınıf, kurs ya da küçük bir grup oluşturun; derslerini ve ücretini birlikte takip edin.",
     "noMatches": "Aramanızla eşleşen kayıt yok",
@@ -41,7 +41,7 @@
     "hideArchived": "Arşivlenenleri gizle"
   },
   "leftOff": {
-    "title": "Kaldığımız yer",
+    "title": "Kaldığınız yer",
     "empty": "Henüz ders kaydı yok. Son ders burada görünecek.",
     "homework": "Ödev"
   },
@@ -71,9 +71,9 @@
     "hwMissed": "Ödev yapılmadı"
   },
   "scores": {
-    "title": "Notlar",
-    "add": "Not ekle",
-    "empty": "Henüz not yok. İlerlemeyi görmek için sınav ya da quiz sonuçlarını ekleyin.",
+    "title": "Sınav notları",
+    "add": "Sınav notu ekle",
+    "empty": "Henüz sınav notu yok. İlerlemeyi görmek için sınav ya da quiz sonuçlarını ekleyin.",
     "titleLabel": "Başlık",
     "titlePlaceholder": "Quiz, sınav, kompozisyon…",
     "untitled": "Değerlendirme",
@@ -89,7 +89,7 @@
   },
   "balance": {
     "title": "Bakiye",
-    "line": "Tahakkuk {{billed}} · Ödenen {{paid}}",
+    "line": "Ücretlendirilen {{billed}} · Ödenen {{paid}}",
     "owed": "Borç {{amount}}",
     "credit": "{{amount}} fazla ödeme",
     "settled": "Hesap denk"
@@ -164,7 +164,7 @@
     "syllabus": "Müfredat ilerlemesi",
     "syllabusLine": "{{total}} konunun {{covered}} tanesi işlendi ({{pct}}).",
     "next": "Sıradaki konu: {{title}}.",
-    "scores": "Notlar",
+    "scores": "Sınav notları",
     "scoreLine": "{{title}}: {{score}}/{{max}} ({{pct}}), {{date}}",
     "untitled": "Değerlendirme",
     "note": "Öğretmen notu"

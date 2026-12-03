@@ -7,19 +7,19 @@
   },
   "checkin": {
     "title": "{{name}} dersi nasıl geçti?",
-    "body": "Tek dokunuşla kaydet ya da iptal edildiyse işaretle."
+    "body": "Tek dokunuşla kaydedin ya da iptal edildiyse işaretleyin."
   },
   "test": {
     "title": "Deneme hatırlatıcısı",
-    "body": "Hatırlatıcıların böyle görünecek."
+    "body": "Hatırlatıcılarınız böyle görünecek."
   },
   "actions": {
     "completed": "Yapıldı",
     "cancelled": "İptal edildi"
   },
   "prompt": {
-    "title": "Derslerin için hatırlatıcı ister misin?",
-    "body": "Lessonbook her dersten önce seni uyarabilir, ders bitince de yapılıp yapılmadığını sorabilir. Her şey cihazında kalır.",
+    "title": "Dersleriniz için hatırlatıcı ister misiniz?",
+    "body": "Lessonbook her dersten önce sizi uyarabilir, ders bitince de yapılıp yapılmadığını sorabilir. Her şey cihazınızda kalır.",
     "later": "Şimdi değil",
     "allow": "Bildirimlere izin ver"
   },
@@ -32,16 +32,16 @@
     "off": "Kapalı",
     "on": "Açık",
     "checkIn": "Dersten sonra",
-    "checkInHint": "Dersin yapılıp yapılmadığını sorar; tek dokunuşla ders ve kazancın kaydedilir.",
+    "checkInHint": "Dersin yapılıp yapılmadığını sorar; tek dokunuşla ders ve kazancınız kaydedilir.",
     "granted": "Bildirimlere izin verildi.",
-    "undetermined": "Hatırlatıcı almak için bildirimlere izin ver.",
-    "denied": "Lessonbook için bildirimler kapalı. Hatırlatıcı almak için cihazının ayarlarından bildirimleri aç.",
-    "deniedWeb": "Bu site için bildirimler engellendi. Tarayıcının site ayarlarından izin ver; Lessonbook açıkken hatırlatıcılar yine uygulamanın içinde görünür.",
+    "undetermined": "Hatırlatıcı almak için bildirimlere izin verin.",
+    "denied": "Lessonbook için bildirimler kapalı. Hatırlatıcı almak için cihazınızın ayarlarından bildirimleri açın.",
+    "deniedWeb": "Bu site için bildirimler engellendi. Tarayıcınızın site ayarlarından izin verin; Lessonbook açıkken hatırlatıcılar yine uygulamanın içinde görünür.",
     "unsupported": "Bu tarayıcı sistem bildirimi gösteremiyor. Lessonbook açıkken hatırlatıcılar uygulamanın içinde görünür.",
     "webNote": "Masaüstünde hatırlatıcılar Lessonbook açıkken görünür.",
     "allow": "Bildirimlere izin ver",
     "openSettings": "Ayarları aç",
     "test": "Deneme hatırlatıcısı gönder",
-    "testSent": "Deneme hatırlatıcın 5 saniye içinde gelecek."
+    "testSent": "Deneme hatırlatıcınız 5 saniye içinde gelecek."
   }
 }

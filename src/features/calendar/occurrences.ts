@@ -75,11 +75,14 @@ export function expandOccurrences(slots: Slot[], events: CalendarEvent[], lesson
     }
   }
 
-  // Link lessons: by key first, then unkeyed lessons by owner + date (same start time preferred).
+  // Link lessons: by key first, then unkeyed or stale-keyed lessons by owner + date (same start time preferred).
   const live = lessons.filter((l) => !l.deleted);
+  // A key that matches no session in range is stale (its series was edited since): such a lesson
+  // is matched by owner + date like an unkeyed one, so the session it completed stays completed.
+  const keys = new Set(out.map((o) => o.key));
   const byKey = new Map<string, Lesson>();
-  for (const l of live) if (l.event_key && !byKey.has(l.event_key)) byKey.set(l.event_key, l);
-  const loose = live.filter((l) => !l.event_key);
+  for (const l of live) if (l.event_key && keys.has(l.event_key) && !byKey.has(l.event_key)) byKey.set(l.event_key, l);
+  const loose = live.filter((l) => !l.event_key || !keys.has(l.event_key));
   for (const o of out) {
     let l = byKey.get(o.key) ?? null;
     if (!l && o.status === 'scheduled') {

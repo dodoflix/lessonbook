@@ -40,7 +40,8 @@ export async function pickBackup(): Promise<RestorePreview | null> {
   const res = await DocumentPicker.getDocumentAsync({ type: '*/*', copyToCacheDirectory: true });
   if (res.canceled) return null;
   const asset = res.assets[0];
-  const text = asset.file ? await asset.file.text() : await (await fetch(asset.uri)).text();
+  // fetch() of file:// URIs fails on Android; native reads through expo-file-system.
+  const text = asset.file ? await asset.file.text() : await new (await import('expo-file-system')).File(asset.uri).text();
   const snapshot = parseSnapshot(text);
   return { snapshot, count: merge(await dbStore().readAll(), snapshot.tables).count };
 }
