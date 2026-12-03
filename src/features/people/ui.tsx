@@ -5,6 +5,7 @@ import Animated, { useAnimatedStyle, useSharedValue, withTiming } from 'react-na
 
 import { useQuery } from '@/db/db';
 import { useT } from '@/i18n';
+import { fold } from '@/i18n/search';
 import { Button, Chip, ChipRow, Field, Icon, Text } from '@/ui/kit';
 import { ease } from '@/ui/motion';
 import { radius, space, useTheme } from '@/ui/theme';
@@ -74,7 +75,7 @@ export function SubjectField({ value, onChange }: { value: string; onChange: (v:
         // Always the same chips (selected one highlighted): typing never shifts the form.
         <ChipRow>
           {subjects.map((s) => (
-            <Chip key={s} label={s} selected={s.toLowerCase() === value.trim().toLowerCase()} onPress={() => onChange(s)} />
+            <Chip key={s} label={s} selected={fold(s) === fold(value.trim())} onPress={() => onChange(s)} />
           ))}
         </ChipRow>
       ) : null}

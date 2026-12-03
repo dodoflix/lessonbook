@@ -10,6 +10,7 @@ import Animated, { useAnimatedStyle, useReducedMotion, useSharedValue, withTimin
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useT } from '@/i18n';
+import { fold } from '@/i18n/search';
 
 import { Button, Field, Icon, IconButton, Text } from './kit';
 import { canHover, ease, easeIn, PressableScale, type PressState } from './motion';
@@ -31,9 +32,6 @@ export interface SelectSection {
 
 const ROW_H = 56;
 const HEAD_H = 36;
-
-/** Case/diacritic-insensitive: "irmak" finds "Irmak", "ırmak" and "İrmak"; "sule" finds "Şule". */
-const fold = (s: string) => s.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase().replace(/ı/g, 'i');
 
 type Row = { key: string; h: number } & ({ kind: 'header'; title: string } | { kind: 'option'; option: SelectOption; index: number });
 

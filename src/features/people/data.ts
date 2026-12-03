@@ -2,6 +2,7 @@
 import { getDb, remove, transaction, useFirst, useQuery } from '@/db/db';
 import { now } from '@/db/hlc';
 import type { Assessment, AttendanceStatus, Group, Lesson, Student, SyllabusItem, TableName } from '@/db/schema';
+import { compareNames } from '@/i18n/search';
 
 /** Student or group account/owner. */
 export type Owner = { studentId: string } | { groupId: string };
@@ -28,12 +29,14 @@ export const useStudentLessons = (studentId: string) =>
 export const useGroupLessons = (groupId: string) =>
   useQuery<Lesson>(`SELECT l.* FROM lessons l WHERE l.deleted = 0 AND l.group_id = ? ${ORDER}`, [groupId]);
 
-export const useGroupMembers = (groupId: string) =>
-  useQuery<Student>(
+export const useGroupMembers = (groupId: string) => {
+  const rows = useQuery<Student>(
     `SELECT s.* FROM group_members m JOIN students s ON s.id = m.student_id AND s.deleted = 0
-     WHERE m.group_id = ? AND m.deleted = 0 ORDER BY s.name COLLATE NOCASE`,
+     WHERE m.group_id = ? AND m.deleted = 0`,
     [groupId],
   );
+  return rows && [...rows].sort((a, b) => compareNames(a.name, b.name));
+};
 
 export const useGroupAttendance = (groupId: string) =>
   useQuery<{ student_id: string; status: AttendanceStatus }>(

@@ -19,9 +19,18 @@ export const getDeviceId = () => deviceId;
 export const newId = () => Crypto.randomUUID();
 export const nowIso = () => new Date().toISOString();
 
-/** Open (and migrate) the local database. Idempotent. */
-export async function openDb(name = 'lessonbook.db'): Promise<void> {
-  if (db) return;
+let opening: Promise<void> | null = null;
+
+/** Open (and migrate) the local database. Idempotent and safe to call concurrently; a failed open can be retried. */
+export function openDb(name = 'lessonbook.db'): Promise<void> {
+  opening ??= doOpen(name).catch((e) => {
+    opening = null;
+    throw e;
+  });
+  return opening;
+}
+
+async function doOpen(name: string): Promise<void> {
   const d = await openWithRetry(name);
   await d.execAsync('PRAGMA journal_mode = WAL;');
   const { user_version } = (await d.getFirstAsync<{ user_version: number }>('PRAGMA user_version'))!;

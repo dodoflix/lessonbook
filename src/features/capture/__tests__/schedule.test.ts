@@ -1,4 +1,5 @@
 import type { Lesson, Slot } from '@/db/schema';
+import { type Charge, lessonCharges, summarize } from '@/domain/charges';
 import { expandOccurrences } from '@/features/calendar/occurrences';
 
 import { agendaFor, dateParam, isValidDate, nextAttendance, parseTime, weekSummary } from '../schedule';
@@ -45,15 +46,32 @@ describe('agendaFor', () => {
 });
 
 describe('weekSummary', () => {
-  it('skips cancelled, charges billable no-shows, multiplies per-student groups', () => {
-    const ls = [
-      lesson({ id: '1', duration_min: 90 }), // 60.00
-      lesson({ id: '2', status: 'cancelled' }),
-      lesson({ id: '3', status: 'no_show' }), // 40.00, not counted as taught
-      lesson({ id: '4', status: 'no_show', billable: 0 }),
-      lesson({ id: '5', student_id: null, group_id: 'g', rate_cents: 1500 }), // 15.00 × 3
-    ];
-    expect(weekSummary(ls, (l) => (l.group_id ? 3 : 1))).toEqual({ count: 2, minutes: 150, cents: 6000 + 4000 + 4500 });
+  const ls = [
+    lesson({ id: '1', duration_min: 90 }), // 60.00
+    lesson({ id: '2', status: 'cancelled' }),
+    lesson({ id: '3', status: 'no_show' }), // 40.00, not counted as taught
+    lesson({ id: '4', status: 'no_show', billable: 0 }),
+    lesson({ id: '5', student_id: null, group_id: 'g', rate_cents: 1500 }), // 15.00 × 3 attending
+    lesson({ id: '6', student_id: 'b', rate_cents: 2500, lesson_count: 2, duration_min: 80 }), // 50.00, lesson billing
+    lesson({ id: '7', student_id: null, group_id: 'h', rate_cents: 2000, lesson_count: 1 }), // group billing: 20.00 once
+  ];
+  const attendance = [
+    { student_id: 'x', status: 'present' as const },
+    { student_id: 'y', status: 'late' as const },
+    { student_id: 'z', status: 'present' as const },
+    { student_id: 'w', status: 'absent' as const },
+  ];
+  const charges: Record<string, Charge[]> = Object.fromEntries(
+    ls.map((l) => [l.id, lessonCharges(l, { billing: l.group_id === 'g' ? 'per_student' : 'group', attendance: l.group_id === 'g' ? attendance : undefined })]),
+  );
+
+  it('skips cancelled, charges billable no-shows, counts taught lessons', () => {
+    expect(weekSummary(ls, charges)).toEqual({ count: 4, minutes: 90 + 60 + 80 + 60, cents: 6000 + 4000 + 4500 + 5000 + 2000 });
+  });
+
+  it('totals exactly what Earnings summarize() bills for the same lessons', () => {
+    const all = summarize(ls, charges, [], { from: '0000-01-01', to: '9999-12-31' });
+    expect(weekSummary(ls, charges).cents).toBe(all.billedCents);
   });
 });
 

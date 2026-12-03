@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Pressable, View } from 'react-native';
 
 import { useT } from '@/i18n';
+import { compareNames } from '@/i18n/search';
 import { Avatar, Button, Icon, ListRow, Picker, type SelectSection, Text } from '@/ui/kit';
 import { radius, space, useTheme } from '@/ui/theme';
 
@@ -69,7 +70,7 @@ export function OwnerPicker({
   const toOption = (o: Owner) => ownerOption(o, t('capture.owner.group'));
   const sections: SelectSection[] = [
     { title: t('capture.owner.recent'), options: quick.filter((o) => o.last).map(toOption) },
-    { title: t('capture.owner.all'), options: [...active].sort((a, b) => a.name.localeCompare(b.name)).map(toOption) },
+    { title: t('capture.owner.all'), options: [...active].sort((a, b) => compareNames(a.name, b.name)).map(toOption) },
   ];
 
   if (!active.length && onNew) return <Button kind="primary" icon="user-plus" label={t('capture.owner.newStudent')} onPress={onNew} style={{ minHeight: ROW }} />;

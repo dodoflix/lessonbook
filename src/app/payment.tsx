@@ -12,6 +12,7 @@ import { parseMoney } from "@/domain/money";
 import { accountInfo, useLedger } from "@/features/money/balance";
 import { METHODS, methodLabel } from "@/features/money/report";
 import { useT } from "@/i18n";
+import { compareNames } from "@/i18n/search";
 import { Avatar, Button, Chip, Field, Icon, Select, Sheet, Text } from "@/ui/kit";
 import { space, useTheme } from "@/ui/theme";
 
@@ -128,7 +129,7 @@ export default function PaymentSheet() {
       (a, b) =>
         (balances.get(accountKey(b.account)) ?? 0) -
           (balances.get(accountKey(a.account)) ?? 0) ||
-        a.name.localeCompare(b.name),
+        compareNames(a.name, b.name),
     )
     .map((a) => {
       const owedCents = balances.get(accountKey(a.account)) ?? 0;
@@ -154,7 +155,7 @@ export default function PaymentSheet() {
         group_id: account?.groupId ?? null,
         date,
         amount_cents: cents,
-        method,
+        method: payday ? "payday" : method, // saving an auto payday confirms it: the amount is now fixed
         note: note.trim(),
       });
       close();

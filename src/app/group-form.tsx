@@ -10,6 +10,7 @@ import { parseMoney } from '@/domain/money';
 import { deleteGroup } from '@/features/people/data';
 import { ConfirmDelete, SubjectField, Swatches } from '@/features/people/ui';
 import { useT } from '@/i18n';
+import { compareNames } from '@/i18n/search';
 import { Avatar, Button, Field, MultiSelect, Segmented, Sheet, Text } from '@/ui/kit';
 import { space, useTheme } from '@/ui/theme';
 
@@ -20,7 +21,8 @@ export default function GroupForm() {
   const { id } = useLocalSearchParams<{ id?: string }>();
   const existing = useFirst<Group>('SELECT * FROM groups WHERE id = ? AND deleted = 0', [id ?? '']);
   const count = useQuery<{ n: number }>('SELECT COUNT(*) AS n FROM groups WHERE deleted = 0');
-  const students = useQuery<Student>('SELECT * FROM students WHERE deleted = 0 AND archived = 0 ORDER BY name COLLATE NOCASE');
+  const studentRows = useQuery<Student>('SELECT * FROM students WHERE deleted = 0 AND archived = 0');
+  const students = studentRows && [...studentRows].sort((a, b) => compareNames(a.name, b.name));
   const members = useQuery<{ student_id: string }>('SELECT student_id FROM group_members WHERE group_id = ? AND deleted = 0', [id ?? '']);
   if (existing === undefined || !count || !students || !members) return null; // the sheet appears once, fully formed
   if (id && !existing) return <Sheet title={t('people.notFound.title')} onClose={close}>{null}</Sheet>;

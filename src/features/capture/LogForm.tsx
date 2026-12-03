@@ -5,10 +5,12 @@ import { Pressable, View } from 'react-native';
 import { remove, save, transaction, useFirst, useQuery } from '@/db/db';
 import type { Attendance, AttendanceStatus, HomeworkStatus, Lesson, LessonStatus, Student, SyllabusItem } from '@/db/schema';
 import { useSettings } from '@/db/settings';
+import { type Charge, lessonCharges } from '@/domain/charges';
 import { addDays, today } from '@/domain/dates';
 import { useFormat } from '@/domain/format';
-import { durationChips, lessonAmountCents, lessonCountFor, parseMoney, resolveRate } from '@/domain/money';
+import { durationChips, lessonCountFor, parseMoney, resolveRate } from '@/domain/money';
 import { useT } from '@/i18n';
+import { fold } from '@/i18n/search';
 import { celebrate } from '@/ui/celebrate';
 import { Avatar, Button, Chip, ChipRow, Field, Icon, Segmented, Sheet, Text } from '@/ui/kit';
 import { radius, space, useTheme } from '@/ui/theme';
@@ -17,7 +19,7 @@ import { LessonCountField } from '@/features/money/LessonCount';
 import { type Owner, ownerCols, useOwners } from './data';
 import { celebrationFor } from './milestones';
 import { OwnerPicker } from './OwnerPicker';
-import { attended, clip, completionLessonId, isValidDate, nextAttendance, parseTime, rateFromText } from './schedule';
+import { clip, completionLessonId, isValidDate, nextAttendance, parseTime, rateFromText } from './schedule';
 import { closeSheet, confirmDestructive, tapHaptic } from './util';
 
 export interface Draft {
@@ -38,7 +40,7 @@ export interface Draft {
 
 const HW: HomeworkStatus[] = ['done', 'partial', 'missed'];
 const ATT_ICON = { present: 'check', late: 'clock', absent: 'x', excused: 'minus-circle' } as const;
-const lc = (s: string) => s.trim().toLowerCase();
+const lc = (s: string) => fold(s.trim());
 
 /** `eventKey` = scheduled session this new lesson completes (stored as `event_key`; the owner is then fixed). */
 export function LogForm({ init, lesson, eventKey }: { init: Draft; lesson?: Lesson; eventKey?: string }) {
@@ -111,8 +113,15 @@ export function LogForm({ init, lesson, eventKey }: { init: Draft; lesson?: Less
   const resolved = owner ? resolveRate(owner.kind === 'student' ? owner : null, group ? owner : null, settings.defaultRateCents) : 0;
   const rate = d.rate === null ? resolved : rateFromText(d.rate, parseMoney, resolved);
   const perStudent = group && owner.billing === 'per_student';
-  const headcount = perStudent ? (people ?? []).filter((p) => attended(attStatus(p.id))).length : 1;
-  const total = lessonAmountCents({ rate_cents: rate, duration_min: dur, lesson_count: byLesson ? count : null }) * headcount;
+  // The preview is the same engine that bills the saved lesson: charge the would-be lesson with its attendance.
+  const charges: Charge[] = owner
+    ? lessonCharges(
+        { student_id: group ? null : owner.id, group_id: group ? owner.id : null, duration_min: dur, lesson_count: byLesson ? count : null, status: d.status, billable: d.billable ? 1 : 0, rate_cents: rate },
+        { billing: owner.billing ?? undefined, attendance: (people ?? []).map((p) => ({ student_id: p.id, status: attStatus(p.id) })) },
+      )
+    : [];
+  const headcount = charges.length;
+  const total = charges.reduce((sum, c) => sum + c.cents, 0);
   const amount = byLesson ? t('money.lesson.n', { count }) : f.duration(dur);
 
   const typed = lc(d.topic);

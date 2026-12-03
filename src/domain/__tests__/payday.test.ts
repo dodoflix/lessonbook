@@ -1,4 +1,5 @@
-import { duePaydays, nextPeriod, openPeriod, payPeriods, startingSince } from "../payday";
+import { earnedIn } from "../charges";
+import { duePaydays, nextPeriod, openPeriod, PAYDAY_AUTO, payPeriods, resolvePaydays, startingSince } from "../payday";
 
 describe("payPeriods", () => {
   it("is (previous payday, payday] for each payday in the range", () => {
@@ -92,5 +93,38 @@ describe("duePaydays", () => {
 
   it("treats a period before a recorded payday as covered", () => {
     expect(duePaydays(15, "2026-01-01", "2026-03-20", [], ["2026-03-01"], earned).map((p) => p.date)).toEqual(["2026-03-15"]);
+  });
+});
+
+describe("resolvePaydays", () => {
+  const row = (date: string, method = PAYDAY_AUTO, amount_cents = 0) => ({ id: `payday:${date}`, date, method, amount_cents });
+  const lessons = [
+    { id: "a", date: "2026-02-10" },
+    { id: "b", date: "2026-02-20" },
+    { id: "c", date: "2026-03-10" },
+    { id: "late", date: "2026-02-12" }, // logged (or synced) after the payday was recorded
+  ];
+  const charges = { a: [{ studentId: "s", cents: 1000 }], b: [{ studentId: "s", cents: 2000 }], c: [{ studentId: "s", cents: 400 }], late: [{ studentId: "s", cents: 50 }] };
+  const earned = (r: { from: string; to: string }) => earnedIn(lessons, charges, r);
+
+  it("derives an auto payday from its period's charges, late lessons included", () => {
+    const [p] = resolvePaydays([row("2026-02-15")], 15, earned);
+    expect(p.amount_cents).toBe(1000 + 50); // (Jan 15, Feb 15]; Feb 20 belongs to the next period
+  });
+
+  it("derives each period separately", () => {
+    const out = resolvePaydays([row("2026-03-15"), row("2026-02-15")], 15, earned);
+    expect(out.map((p) => p.amount_cents)).toEqual([2000 + 400, 1050]);
+  });
+
+  it("leaves confirmed (fixed) paydays and normal payments alone", () => {
+    const fixed = row("2026-02-15", "payday", 777);
+    const cash = { id: "x", date: "2026-02-15", method: "cash", amount_cents: 5 };
+    expect(resolvePaydays([fixed, cash], 15, earned)).toEqual([fixed, cash]);
+  });
+
+  it("starts after an earlier payday row when the schedule changed, never double counting", () => {
+    const out = resolvePaydays([row("2026-02-15", "payday", 1), row("2026-03-10")], 10, earned);
+    expect(out[1].amount_cents).toBe(2000 + 400); // Feb 16 .. Mar 10
   });
 });

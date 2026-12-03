@@ -1,7 +1,7 @@
 import type { AttendanceStatus, Lesson } from '@/db/schema';
 import { addDays, fromISODate, toISODate, today } from '@/domain/dates';
 import type { Occurrence } from '@/features/calendar/occurrences';
-import { lessonAmountCents } from '@/domain/money';
+import type { Charge } from '@/domain/charges';
 
 const p2 = (n: number) => String(n).padStart(2, '0');
 
@@ -57,25 +57,23 @@ export function agendaFor(occurrences: Occurrence[], lessons: Lesson[], date: st
   return items.sort((a, b) => (a.time ?? '99:99').localeCompare(b.time ?? '99:99'));
 }
 
-/** Taught lessons, minutes and earnings; cancelled lessons are ignored, no-shows only earn when billable. */
-export function weekSummary(lessons: Lesson[], headcount: (l: Lesson) => number) {
+/** Taught lessons, minutes and earnings of `lessons`; `charges` (lesson id → lessonCharges) says what each earned, so Today and Earnings bill identically. */
+export function weekSummary(lessons: Lesson[], charges: Record<string, Charge[]>) {
   let count = 0;
   let minutes = 0;
   let cents = 0;
   for (const l of lessons) {
-    if (l.status === 'cancelled') continue;
     if (l.status === 'done') {
       count++;
       minutes += l.duration_min;
     }
-    if (l.billable) cents += lessonAmountCents(l) * headcount(l);
+    for (const c of charges[l.id] ?? []) cents += c.cents;
   }
   return { count, minutes, cents };
 }
 
 const ATTENDANCE_ORDER: AttendanceStatus[] = ['present', 'late', 'absent', 'excused'];
 export const nextAttendance = (s: AttendanceStatus): AttendanceStatus => ATTENDANCE_ORDER[(ATTENDANCE_ORDER.indexOf(s) + 1) % ATTENDANCE_ORDER.length];
-export const attended = (s: AttendanceStatus) => s === 'present' || s === 'late';
 
 /** Rate field text → cents; empty means unpaid, junk keeps `fallback`. */
 export function rateFromText(text: string, parse: (s: string) => number | null, fallback: number): number {

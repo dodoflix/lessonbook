@@ -10,6 +10,7 @@ import { ScheduleSection } from '@/features/calendar/ScheduleSection';
 import { useUpcoming } from '@/features/calendar/occurrences';
 import { useAccountBalance } from '@/features/money/balance';
 import { useT } from '@/i18n';
+import { compareNames } from '@/i18n/search';
 import { Avatar, Button, Capped, IconButton, ListRow, Picker, Screen, Section, Text } from '@/ui/kit';
 import { resolveRate } from '@/domain/money';
 import { space, useTheme } from '@/ui/theme';
@@ -32,7 +33,8 @@ export function GroupDetail({ id }: { id: string }) {
   const next = useUpcoming(id, 3);
   const syllabus = useSyllabus({ groupId: id });
   const balance = useAccountBalance({ groupId: id });
-  const everyone = useQuery<Student>('SELECT * FROM students WHERE deleted = 0 AND archived = 0 ORDER BY name COLLATE NOCASE');
+  const everyoneRows = useQuery<Student>('SELECT * FROM students WHERE deleted = 0 AND archived = 0');
+  const everyone = everyoneRows && [...everyoneRows].sort((a, b) => compareNames(a.name, b.name));
   const [adding, setAdding] = useState(false);
   // Every section's data is in before anything shows, so sections never pop in and push the rest down.
   if (group === undefined || !lessons || !members || !attendance || !next || !syllabus) return <Loading />;

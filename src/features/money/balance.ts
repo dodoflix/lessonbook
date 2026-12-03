@@ -9,9 +9,11 @@ import {
   type AccountSummary,
   type Charge,
   accountKey,
+  earnedIn,
   lessonCharges,
   summarize,
 } from "@/domain/charges";
+import { resolvePaydays } from "@/domain/payday";
 
 /** Everything the money screens derive from: lessons with their charges, payments, and who is who. */
 export interface Ledger {
@@ -52,6 +54,7 @@ function buildLedger(
   payments: Payment[],
   students: Student[],
   groups: Group[],
+  paydayDay: number,
 ): Ledger {
   const groupMap = new Map(groups.map((g) => [g.id, g]));
   const attendanceBy = groupBy(attendance, (a) => a.lesson_id);
@@ -67,7 +70,7 @@ function buildLedger(
   return {
     lessons,
     charges,
-    payments,
+    payments: resolvePaydays(payments, paydayDay, (range) => earnedIn(lessons, charges, range)),
     students: new Map(students.map((s) => [s.id, s])),
     groups: groupMap,
   };
@@ -75,6 +78,7 @@ function buildLedger(
 
 /** Live ledger; undefined while loading. Small data (one teacher), so we load it whole and charge in memory. */
 export function useLedger(): Ledger | undefined {
+  const { paydayDay } = useSettings();
   const lessons = useQuery<Lesson>(SQL.lessons);
   const attendance = useQuery<Attendance>(SQL.attendance);
   const members = useQuery<{ group_id: string; student_id: string }>(SQL.members);
@@ -85,14 +89,14 @@ export function useLedger(): Ledger | undefined {
   return useMemo(
     () =>
       lessons && attendance && members && payments && students && groups
-        ? buildLedger(lessons, attendance, members, payments, students, groups)
+        ? buildLedger(lessons, attendance, members, payments, students, groups, paydayDay)
         : undefined,
-    [lessons, attendance, members, payments, students, groups],
+    [lessons, attendance, members, payments, students, groups, paydayDay],
   );
 }
 
 /** The same ledger once, for work outside React (settling paydays). */
-export async function loadLedger(): Promise<Ledger> {
+export async function loadLedger(paydayDay: number): Promise<Ledger> {
   const [lessons, attendance, members, payments, students, groups] = await Promise.all([
     query<Lesson>(SQL.lessons),
     query<Attendance>(SQL.attendance),
@@ -101,7 +105,7 @@ export async function loadLedger(): Promise<Ledger> {
     query<Student>(SQL.students),
     query<Group>(SQL.groups),
   ]);
-  return buildLedger(lessons, attendance, members, payments, students, groups);
+  return buildLedger(lessons, attendance, members, payments, students, groups, paydayDay);
 }
 
 /** Display facts for an account; a deleted student/group falls back to a neutral label. */

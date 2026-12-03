@@ -4,7 +4,6 @@ import { View } from 'react-native';
 import { setSetting, useSettings } from '@/db/settings';
 import { parseMoney } from '@/domain/money';
 import { useT } from '@/i18n';
-import { changePaydayDay } from './payday';
 import { PaydayField } from './PaydayField';
 import { Field, Segmented, Text } from '@/ui/kit';
 import { space, useTheme } from '@/ui/theme';
@@ -76,7 +75,7 @@ export function BillingSettings() {
           onChange={(v) => setSetting('payMode', v)}
         />
         {s.payMode === 'payday' ? (
-          <PaydayField label={t('money.billing.day')} lastLabel={t('money.billing.lastDay')} value={s.paydayDay} onChange={changePaydayDay} />
+          <PaydayField label={t('money.billing.day')} lastLabel={t('money.billing.lastDay')} value={s.paydayDay} onChange={(day) => setSetting('paydayDay', day)} />
         ) : null}
       </View>
     </>

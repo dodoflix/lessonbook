@@ -77,3 +77,22 @@ export function openPeriod(paydayDay: number, today: string, done: string[]): Ra
   const before = [...done].sort().filter((d) => d <= today).at(-1);
   return before && addDays(before, 1) > next.from ? { from: addDays(before, 1), to: next.to } : next;
 }
+
+/**
+ * Method of an auto-recorded payday. Its `amount_cents` is NOT meaningful (stored as 0): the amount is the
+ * sum of its period's charges, computed live (`resolvePaydays`), so lessons that sync or are logged late are
+ * counted. Editing the payday in the payment sheet stores a fixed amount and method 'payday' instead.
+ */
+export const PAYDAY_AUTO = 'payday_auto';
+
+/** `payments` with every auto payday's amount replaced by what its period earned (`earned` sums charges in a date range). */
+export function resolvePaydays<P extends { id: string; date: string; method: string; amount_cents: number }>(payments: P[], paydayDay: number, earned: (period: Range) => number): P[] {
+  const dates = payments.filter((p) => isPaydayId(p.id)).map((p) => p.date).sort();
+  return payments.map((p) => {
+    if (!isPaydayId(p.id) || p.method !== PAYDAY_AUTO) return p;
+    const before = dates.filter((d) => d < p.date).at(-1);
+    const scheduled = nextPeriod(paydayDay, addDays(p.date, -1)).from;
+    const from = before && addDays(before, 1) > scheduled ? addDays(before, 1) : scheduled;
+    return { ...p, amount_cents: earned({ from, to: p.date }) };
+  });
+}

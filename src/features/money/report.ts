@@ -2,6 +2,7 @@
 import type { Lesson } from "@/db/schema";
 import { type Account, type Range, accountKey } from "@/domain/charges";
 import { formatDuration, formatMoney } from "@/domain/money";
+import { PAYDAY_AUTO } from "@/domain/payday";
 import { formatDate, formatTime } from "@/domain/dates";
 import { getLanguage, t } from "@/i18n";
 import { type Ledger, accountInfo } from "./balance";
@@ -11,7 +12,7 @@ type Cell = string | number;
 export const METHODS = ["cash", "transfer", "card", "other"] as const;
 /** Stored method is free text; the four standard ones are shown translated. */
 export const methodLabel = (m: string) =>
-  m === "payday" ? t("money.payday.title") : (METHODS as readonly string[]).includes(m) ? t(`money.methods.${m}`) : m;
+  m === "payday" || m === PAYDAY_AUTO ? t("money.payday.title") : (METHODS as readonly string[]).includes(m) ? t(`money.methods.${m}`) : m;
 
 /** RFC 4180 quoting; text starting with = + - @ gets a leading apostrophe so spreadsheets don't run it as a formula. */
 export function toCsv(rows: Cell[][]): string {
@@ -136,6 +137,7 @@ export function statementHtml(
   }
   for (const p of ledger.payments) {
     if (
+      (!p.student_id && !p.group_id) || // payday payments belong to no account
       accountKey(
         p.student_id ? { studentId: p.student_id } : { groupId: p.group_id! },
       ) !== key

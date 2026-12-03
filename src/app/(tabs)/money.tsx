@@ -2,14 +2,14 @@ import { type Href, router } from "expo-router";
 import { type ReactNode, useState } from "react";
 import { View } from "react-native";
 
-import { type Account, accountKey } from "@/domain/charges";
+import { type Account, accountKey, earnedIn } from "@/domain/charges";
 import { today } from "@/domain/dates";
 import { isPaydayId, openPeriod } from "@/domain/payday";
 import { summarize } from "@/domain/charges";
 import { useFormat } from "@/domain/format";
 import { useSettings } from "@/db/settings";
 import { accountInfo, useLedger } from "@/features/money/balance";
-import { earnedIn, paydayDates } from "@/features/money/payday";
+import { paydayDates } from "@/features/money/payday";
 import {
   type Period,
   buckets,
@@ -115,7 +115,7 @@ export default function Earnings() {
   );
   const paydayMode = payMode === "payday";
   const open = openPeriod(paydayDay, today(), paydayDates(ledger.payments));
-  const soFar = earnedIn(ledger, { from: open.from, to: today() });
+  const soFar = earnedIn(ledger.lessons, ledger.charges, { from: open.from, to: today() });
   const paydays = ledger.payments.filter((p) => isPaydayId(p.id));
 
   const bars = buckets(period, range, f).map((b) => ({

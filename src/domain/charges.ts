@@ -158,3 +158,13 @@ export function summarize(
   s.accounts = [...byKey.values()];
   return s;
 }
+
+/** Sum of all charges of lessons dated within `range`. */
+export function earnedIn(lessons: Pick<Lesson, "id" | "date">[], charges: Record<string, Charge[]>, range: Range): number {
+  let cents = 0;
+  for (const l of lessons) {
+    if (l.date < range.from || l.date > range.to) continue;
+    for (const c of charges[l.id] ?? []) cents += c.cents;
+  }
+  return cents;
+}

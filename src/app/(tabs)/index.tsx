@@ -5,11 +5,12 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useQuery } from '@/db/db';
 import { loadSampleData } from '@/db/sample';
-import type { GroupBilling, Lesson } from '@/db/schema';
+import type { Lesson } from '@/db/schema';
 import { useSettings } from '@/db/settings';
 import { addDays, isoWeekday, startOfWeek, today } from '@/domain/dates';
 import { useFormat } from '@/domain/format';
 import { type Owner, ownerId, useOwners } from '@/features/capture/data';
+import { useLedger } from '@/features/money/balance';
 import { AgendaRow, LessonRow } from '@/features/capture/rows';
 import { useOccurrences, pickUpNext } from '@/features/calendar/occurrences';
 import { UpNext } from '@/features/calendar/UpNext';
@@ -73,15 +74,6 @@ export default function Today() {
        FROM lessons WHERE deleted = 0 AND status = 'done' AND topic <> '' AND date <= ?) WHERE rn = 1`,
     [now],
   );
-  const attendance = useQuery<{ lesson_id: string; n: number }>(
-    `SELECT a.lesson_id, SUM(a.status IN ('present', 'late')) AS n FROM attendance a JOIN lessons l ON l.id = a.lesson_id
-     WHERE a.deleted = 0 AND l.deleted = 0 AND l.date >= ? GROUP BY a.lesson_id`,
-    [since],
-  );
-  const members = useQuery<{ group_id: string; n: number }>(
-    `SELECT gm.group_id, COUNT(*) AS n FROM group_members gm JOIN students s ON s.id = gm.student_id
-     WHERE gm.deleted = 0 AND s.deleted = 0 AND s.archived = 0 GROUP BY gm.group_id`,
-  );
 
   const hour = new Date().getHours();
   const greeting = t(hour < 12 ? 'capture.greeting.morning' : hour < 18 ? 'capture.greeting.afternoon' : 'capture.greeting.evening');
@@ -89,7 +81,8 @@ export default function Today() {
   const title = name ? t('capture.greeting.withName', { greeting, name }) : greeting;
   const subtitle = `${f.weekday(isoWeekday(now))}, ${f.date(now, 'long')}`;
 
-  if (!owners || !occs || !lessons || !lastTopics || !attendance || !members) return <Loading />;
+  const ledger = useLedger();
+  if (!owners || !occs || !lessons || !lastTopics || !ledger) return <Loading />;
 
   if (owners.length === 0) {
     return (
@@ -110,9 +103,6 @@ export default function Today() {
   }
 
   const byId = new Map<string, Owner>(owners.map((o) => [o.id, o]));
-  const heads = new Map(attendance.map((a) => [a.lesson_id, a.n]));
-  const size = new Map(members.map((m) => [m.group_id, m.n]));
-  const perStudent = (l: Lesson) => (l.group_id && byId.get(l.group_id)?.billing === ('per_student' satisfies GroupBilling) ? (heads.get(l.id) ?? size.get(l.group_id) ?? 0) : 1);
 
   const last = new Map(lastTopics.map((r) => [r.oid, r.topic]));
   const agenda = agendaFor(
@@ -122,7 +112,7 @@ export default function Today() {
   );
   const upNext = pickUpNext(occs, clock.date, clock.time);
   const weekEnd = addDays(startOfWeek(now), 6);
-  const week = weekSummary(lessons.filter((l) => l.date >= startOfWeek(now) && l.date <= weekEnd && byId.has(ownerId(l))), perStudent);
+  const week = weekSummary(lessons.filter((l) => l.date >= startOfWeek(now) && l.date <= weekEnd && byId.has(ownerId(l))), ledger.charges);
   const earlier = lessons.filter((l) => l.date < now && l.date >= addDays(now, -6) && byId.has(ownerId(l)));
   const summary = [t('capture.today.lessonCount', { count: week.count }), week.cents > 0 ? f.money(week.cents, settings.currency) : null].filter(Boolean).join(' · ');
 

@@ -1,5 +1,6 @@
 import type { GroupBilling } from '@/db/schema';
 import { useQuery } from '@/db/db';
+import { compareNames } from '@/i18n/search';
 
 /** A student or a group: whoever a lesson or slot belongs to. Ids are UUIDs, so unique across both. */
 export interface Owner {
@@ -29,5 +30,5 @@ export function useOwners(): Owner[] | undefined {
        SELECT COALESCE(student_id, group_id) AS owner_id, MAX(date) AS last FROM lessons WHERE deleted = 0 GROUP BY owner_id
      ) ll ON ll.owner_id = o.id`,
   );
-  return rows && [...rows].sort((a, b) => (b.last ?? '').localeCompare(a.last ?? '') || a.name.localeCompare(b.name));
+  return rows && [...rows].sort((a, b) => (b.last ?? '').localeCompare(a.last ?? '') || compareNames(a.name, b.name));
 }

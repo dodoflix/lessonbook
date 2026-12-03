@@ -9,6 +9,7 @@ import type { Group, Student } from '@/db/schema';
 import { useFormat } from '@/domain/format';
 import { useAccountBalance } from '@/features/money/balance';
 import { useT } from '@/i18n';
+import { compareNames, matchesSearch } from '@/i18n/search';
 import { Avatar, Button, Capped, Card, EmptyState, HeaderGlow, Icon, IconButton, ListRow, Segmented, TabBarInset, Text } from '@/ui/kit';
 import { radius, space, type, useLayout, useTheme } from '@/ui/theme';
 
@@ -48,9 +49,9 @@ export function PeopleList() {
     return () => window.removeEventListener('keydown', onKey);
   }, []);
 
-  const q = search.trim().toLowerCase();
+  const q = search.trim();
   const matches = <T extends { name: string; subject: string; archived: 0 | 1 }>(rows: T[] | undefined) =>
-    (rows ?? []).filter((r) => (!q || `${r.name} ${r.subject}`.toLowerCase().includes(q)) && (archived || !r.archived || !!q));
+    (rows ?? []).filter((r) => matchesSearch(`${r.name} ${r.subject}`, q) && (archived || !r.archived || !!q)).sort((a, b) => compareNames(a.name, b.name));
   const rows = tab === 'students' ? matches(students) : matches(groups);
   const archivedCount = ((tab === 'students' ? students : groups) ?? []).filter((r) => r.archived).length;
   const add = () => router.push(tab === 'students' ? '/student-form' : '/group-form');
