@@ -1,7 +1,8 @@
 import { useLocalSearchParams } from 'expo-router';
 
 import { useFirst } from '@/db/db';
-import type { Lesson, Slot } from '@/db/schema';
+import type { Lesson } from '@/db/schema';
+import { useOccurrence } from '@/features/calendar/occurrences';
 import { type Draft, LogForm } from '@/features/capture/LogForm';
 import { ownerId, useOwners } from '@/features/capture/data';
 import { dateParam } from '@/features/capture/schedule';
@@ -9,36 +10,39 @@ import { closeSheet } from '@/features/capture/util';
 import { useT } from '@/i18n';
 import { Sheet, Text } from '@/ui/kit';
 
-/** Quick-log sheet. Params: studentId | groupId | slotId (prefill) | lessonId (edit) | date. */
+/**
+ * Quick-log sheet. Params: studentId | groupId (preselect), lessonId (edit), date, and
+ * `eventKey` (+ `date` it is shown on) to complete a scheduled session: owner, date, time and duration
+ * come from the session and the lesson is saved with `event_key`. `status` preselects no_show / cancelled.
+ */
 export default function Log() {
   const t = useT();
-  const p = useLocalSearchParams<{ studentId?: string; groupId?: string; slotId?: string; lessonId?: string; date?: string }>();
+  const p = useLocalSearchParams<{ studentId?: string; groupId?: string; eventKey?: string; lessonId?: string; date?: string; status?: string }>();
   const owners = useOwners();
+  const occ = useOccurrence(p.eventKey, p.date);
   const lesson = useFirst<Lesson>('SELECT * FROM lessons WHERE id = ? AND deleted = 0', [p.lessonId ?? '']);
-  const slot = useFirst<Slot>('SELECT * FROM slots WHERE id = ? AND deleted = 0', [p.slotId ?? '']);
-  if (!owners || lesson === undefined || slot === undefined) return null;
-  if (p.lessonId && !lesson) {
+  if (!owners || lesson === undefined || occ === undefined) return null;
+  if ((p.lessonId && !lesson) || (p.eventKey && !occ)) {
     return (
-      <Sheet title={t('capture.log.titleEdit')} onClose={closeSheet}>
-        <Text>{t('capture.log.notFound')}</Text>
+      <Sheet title={t(lesson ? 'capture.log.titleEdit' : 'capture.log.titleNew')} onClose={closeSheet}>
+        <Text>{t(p.lessonId ? 'capture.log.notFound' : 'calendar.session.gone')}</Text>
       </Sheet>
     );
   }
 
-  const source = lesson ?? slot;
-  const id = source ? ownerId(source) : (p.studentId ?? p.groupId);
+  const id = lesson ? ownerId(lesson) : occ ? (occ.studentId ?? occ.groupId) : (p.studentId ?? p.groupId);
   const init: Draft = {
     owner: owners.find((o) => o.id === id) ?? null,
-    date: lesson?.date ?? dateParam(p.date),
-    time: lesson?.start_time ?? slot?.start_time ?? '',
-    duration: lesson?.duration_min ?? slot?.duration_min ?? null,
+    date: lesson?.date ?? occ?.date ?? dateParam(p.date),
+    time: lesson?.start_time ?? occ?.startTime ?? '',
+    duration: lesson?.duration_min ?? occ?.durationMin ?? null,
     topic: lesson?.topic ?? '',
     notes: lesson?.notes ?? '',
     homework: lesson?.homework ?? '',
-    status: lesson?.status ?? 'done',
+    status: lesson?.status ?? (p.status === 'no_show' || p.status === 'cancelled' ? p.status : 'done'),
     billable: lesson ? lesson.billable === 1 : true,
     rate: lesson ? String(lesson.rate_cents / 100) : null,
     att: {},
   };
-  return <LogForm key={lesson?.id ?? 'new'} init={init} lesson={lesson ?? undefined} />;
+  return <LogForm key={lesson?.id ?? 'new'} init={init} lesson={lesson ?? undefined} eventKey={occ?.key} />;
 }

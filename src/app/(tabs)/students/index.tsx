@@ -15,6 +15,7 @@ export default function Page() {
     <View style={{ flex: 1, justifyContent: 'center' }}>
     <EmptyState
       icon="users"
+      tint="students"
       title={t('people.pick.title')}
       body={t('people.pick.body')}
       action={<Button kind="primary" icon="plus" label={t('people.list.addStudent')} onPress={() => router.push('/student-form')} />}

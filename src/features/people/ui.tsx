@@ -1,10 +1,12 @@
 /** Small presentational pieces shared by the people screens. */
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Pressable, View } from 'react-native';
+import Animated, { useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 
 import { useQuery } from '@/db/db';
 import { useT } from '@/i18n';
 import { Button, Chip, Field, Icon, Text } from '@/ui/kit';
+import { ease } from '@/ui/motion';
 import { radius, space, useTheme } from '@/ui/theme';
 
 type Tone = 'success' | 'warning' | 'danger' | 'neutral';
@@ -21,11 +23,17 @@ export function Badge({ label, tone = 'neutral' }: { label: string; tone?: Tone 
   );
 }
 
+/** Rounded progress bar that eases to its value. */
 export function ProgressBar({ ratio }: { ratio: number }) {
-  const { c } = useTheme();
+  const { c, sections } = useTheme();
+  const w = useSharedValue(ratio);
+  useEffect(() => {
+    w.value = withTiming(ratio, { duration: 320, easing: ease });
+  }, [ratio, w]);
+  const fill = useAnimatedStyle(() => ({ width: `${Math.round(w.value * 100)}%` }));
   return (
-    <View style={{ height: 6, borderRadius: 3, backgroundColor: c.surfaceAlt, overflow: 'hidden' }}>
-      <View style={{ width: `${Math.round(ratio * 100)}%`, height: 6, backgroundColor: c.accent }} />
+    <View style={{ height: 8, borderRadius: 4, backgroundColor: c.surfaceAlt, overflow: 'hidden' }}>
+      <Animated.View style={[{ height: 8, borderRadius: 4, backgroundColor: sections.students.solid }, fill]} />
     </View>
   );
 }

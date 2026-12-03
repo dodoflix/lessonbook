@@ -1,0 +1,19 @@
+{
+  "celebrate": {
+    "lesson": {
+      "title": "Lesson logged!"
+    },
+    "milestone": {
+      "title": "Lesson #{{count}} logged!",
+      "body": "What a milestone. Keep it up!"
+    },
+    "syllabus": {
+      "title": "Syllabus complete!",
+      "body": "{{name}} has covered every topic."
+    }
+  },
+  "nav": {
+    "calendar": "Calendar",
+    "settings": "Settings"
+  }
+}

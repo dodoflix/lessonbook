@@ -1,4 +1,5 @@
 import Constants from 'expo-constants';
+import { router } from 'expo-router';
 import { useState } from 'react';
 import { Linking, View } from 'react-native';
 
@@ -7,8 +8,9 @@ import { setSetting, useSettings } from '@/db/settings';
 import { useFormat } from '@/domain/format';
 import { parseMoney } from '@/domain/money';
 import { chooseLanguage, LANGUAGES, type Language, useLanguage, useT } from '@/i18n';
+import { ReminderSettings } from '@/features/reminders';
 import { BackupSection, REPO_URL, SyncSection } from '@/sync/SyncSettings';
-import { Button, Card, Chip, Field, Icon, ListRow, Screen, Section, Segmented, Text } from '@/ui/kit';
+import { Avatar, Button, Card, Chip, Field, Icon, ListRow, Screen, Section, Segmented, Text } from '@/ui/kit';
 import { space, useTheme } from '@/ui/theme';
 
 const CURRENCIES = ['USD', 'EUR', 'GBP', 'TRY', 'CAD', 'AUD', 'NZD', 'CHF', 'JPY', 'CNY', 'INR', 'BRL', 'MXN', 'ZAR', 'SEK', 'NOK', 'DKK', 'PLN', 'CZK', 'HUF', 'RON', 'AED', 'SAR', 'EGP', 'SGD', 'KRW'];
@@ -53,6 +55,10 @@ export default function SettingsScreen() {
     <Screen title={t('settings.title')}>
       <Section title={t('settings.profile.title')}>
         <Card style={{ gap: space.lg }}>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.lg }}>
+            <Avatar name={s.teacherName} avatar={s.teacherAvatar} seed="teacher" size={56} />
+            <Button icon="smile" label={t('settings.profile.customize')} onPress={() => router.push('/avatar?teacher=1' as never)} />
+          </View>
           <Field label={t('settings.profile.name')} hint={t('settings.profile.nameHint')} placeholder={t('settings.profile.namePlaceholder')} autoComplete="name" {...name} />
           <View style={{ gap: space.xs }}>
             <Text variant="label" color={c.muted}>
@@ -90,6 +96,7 @@ export default function SettingsScreen() {
         </Card>
       </Section>
 
+      <ReminderSettings />
       <SyncSection />
       <BackupSection />
 

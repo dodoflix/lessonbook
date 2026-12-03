@@ -45,6 +45,8 @@ export function SyllabusSection({ owner }: { owner: Owner }) {
   return (
     <Section
       title={t('people.syllabus.title')}
+      icon="check-square"
+      tint="students"
       action={items.length ? <Button kind="ghost" size="md" label={editing ? t('common.actions.done') : t('common.actions.edit')} onPress={() => setEditing(!editing)} /> : undefined}>
       {items.length ? (
         <View style={{ gap: space.sm, marginBottom: space.sm }}>

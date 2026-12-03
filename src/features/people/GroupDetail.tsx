@@ -6,6 +6,7 @@ import { save, remove, useQuery } from '@/db/db';
 import { useSettings } from '@/db/settings';
 import type { Student } from '@/db/schema';
 import { useFormat } from '@/domain/format';
+import { ScheduleSection } from '@/features/calendar/ScheduleSection';
 import { useAccountBalance } from '@/features/money/balance';
 import { useT } from '@/i18n';
 import { Avatar, Button, IconButton, ListRow, Screen, Section, Text } from '@/ui/kit';
@@ -39,7 +40,7 @@ export function GroupDetail({ id }: { id: string }) {
   const open = (sid: string) => router.push({ pathname: '/students/[id]', params: { id: sid } });
 
   return (
-    <Screen>
+    <Screen section="students">
       <DetailHeader
         avatar={<Avatar name={group.name} color={group.color} size={56} group />}
         title={group.name}
@@ -56,6 +57,8 @@ export function GroupDetail({ id }: { id: string }) {
 
       <Section
         title={t('people.group.members')}
+        icon="users"
+        tint="students"
         action={<Button kind="ghost" icon={adding ? 'check' : 'user-plus'} label={adding ? t('common.actions.done') : t('people.group.addStudent')} onPress={() => setAdding(!adding)} />}>
         {members.length ? null : <Text color={c.muted}>{t('people.group.noMembers')}</Text>}
         {members.map((m) => {
@@ -66,7 +69,7 @@ export function GroupDetail({ id }: { id: string }) {
                 <ListRow
                   title={m.name}
                   subtitle={s.rate !== null ? t('people.group.attendance', { attended: s.attended, total: s.total, pct: t('people.percent', { value: Math.round(s.rate * 100) }) }) : undefined}
-                  leading={<Avatar name={m.name} color={m.color} />}
+                  leading={<Avatar name={m.name} avatar={m.avatar} seed={m.id} color={m.color} />}
                   onPress={() => open(m.id)}
                 />
               </View>
@@ -82,7 +85,7 @@ export function GroupDetail({ id }: { id: string }) {
                 key={s.id}
                 title={s.name}
                 subtitle={s.subject || undefined}
-                leading={<Avatar name={s.name} color={s.color} />}
+                leading={<Avatar name={s.name} avatar={s.avatar} seed={s.id} color={s.color} />}
                 trailing={<Text color={c.accent}>{t('common.actions.add')}</Text>}
                 onPress={() => save('group_members', { id: `${id}:${s.id}`, group_id: id, student_id: s.id })}
               />
@@ -91,6 +94,7 @@ export function GroupDetail({ id }: { id: string }) {
         ) : null}
       </Section>
 
+      <ScheduleSection owner={{ groupId: id }} />
       <SyllabusSection owner={{ groupId: id }} />
       <LessonsSection lessons={lessons} />
 

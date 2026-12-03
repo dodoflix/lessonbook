@@ -3,7 +3,7 @@
  * Icons: Feather only (one stroke weight).
  */
 import Feather from '@expo/vector-icons/Feather';
-import { type ComponentProps, createContext, type ReactNode, use, useEffect } from 'react';
+import { type ComponentProps, createContext, type ReactNode, use, useEffect, useRef, useState } from 'react';
 import {
   ActivityIndicator,
   KeyboardAvoidingView,
@@ -20,6 +20,7 @@ import {
   View,
   type ViewStyle,
 } from 'react-native';
+import Animated, { useAnimatedStyle, useReducedMotion, useSharedValue, withSpring, withTiming } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useFormat } from '@/domain/format';
@@ -27,12 +28,13 @@ import { useT } from '@/i18n';
 
 export { Avatar } from './Avatar';
 
-import { MAX_READABLE, radius, space, type, type TypeVariant, useLayout, useTheme } from './theme';
+import { ease, easeIn, haptic, PressableScale, type PressState, Reveal } from './motion';
+import { MAX_READABLE, radius, type SectionKey, space, type, type TypeVariant, useLayout, useTheme } from './theme';
+
+export { Reveal } from './motion';
+export type { PressState } from './motion';
 
 export type IconName = ComponentProps<typeof Feather>['name'];
-
-/** Web pressables report hover/focus; native ignores them. */
-export type PressState = { pressed: boolean; hovered?: boolean; focused?: boolean };
 
 export function Icon({ name, size = 20, color }: { name: IconName; size?: number; color?: string }) {
   const { c } = useTheme();
@@ -67,9 +69,32 @@ export function Money({ cents, currency, ...rest }: { cents: number; currency: s
 /** Height of the phone bottom tab bar, provided by the tabs layout (0 elsewhere). */
 export const TabBarInset = createContext(0);
 
+/** Soft section-colored glow behind a page header: a playful color cue that stays out of the way. */
+export function HeaderGlow({ section }: { section: SectionKey }) {
+  const { sections, dark } = useTheme();
+  const h = sections[section];
+  return (
+    <View pointerEvents="none" style={StyleSheet.absoluteFill}>
+      <View style={{ position: 'absolute', top: -150, right: -90, width: 340, height: 340, borderRadius: 170, backgroundColor: h.bg, opacity: dark ? 0.4 : 0.6 }} />
+      <View style={{ position: 'absolute', top: 40, right: 120, width: 44, height: 44, borderRadius: 22, backgroundColor: h.bg, opacity: 0.7 }} />
+    </View>
+  );
+}
+
+/** Rounded tile with an icon in a section hue (or the brand accent). */
+export function IconBadge({ icon, tint, size = 40 }: { icon: IconName; tint?: SectionKey; size?: number }) {
+  const { c, sections } = useTheme();
+  const h = tint ? sections[tint] : { bg: c.accentSoft, fg: c.accent };
+  return (
+    <View style={{ width: size, height: size, borderRadius: size * 0.36, backgroundColor: h.bg, alignItems: 'center', justifyContent: 'center' }}>
+      <Icon name={icon} size={size * 0.5} color={h.fg} />
+    </View>
+  );
+}
+
 /**
  * Page scaffold: safe-area aware, scrolls, centers content to a readable width on wide screens.
- * `title` renders the serif page heading; `actions` sit at its right.
+ * `title` renders the display heading; `actions` sit at its right; `section` adds that section's color cue.
  */
 export function Screen({
   title,
@@ -78,6 +103,7 @@ export function Screen({
   children,
   scroll = true,
   padded = true,
+  section,
 }: {
   title?: string;
   subtitle?: string;
@@ -85,8 +111,9 @@ export function Screen({
   children: ReactNode;
   scroll?: boolean;
   padded?: boolean;
+  section?: SectionKey;
 }) {
-  const { c } = useTheme();
+  const { c, sections } = useTheme();
   const insets = useSafeAreaInsets();
   const bottomInset = use(TabBarInset);
   const { wide } = useLayout();
@@ -99,7 +126,7 @@ export function Screen({
               {title}
             </Text>
             {subtitle ? (
-              <Text variant="small" color={c.muted} style={{ marginTop: 2 }}>
+              <Text variant="small" color={section ? sections[section].fg : c.muted} style={{ marginTop: 2 }}>
                 {subtitle}
               </Text>
             ) : null}
@@ -110,24 +137,54 @@ export function Screen({
       {children}
     </View>
   );
-  if (!scroll) return <View style={{ flex: 1, backgroundColor: c.bg }}>{body}</View>;
   return (
-    <ScrollView
-      style={{ flex: 1, backgroundColor: c.bg }}
-      contentContainerStyle={{ paddingBottom: space.xxxl + bottomInset + insets.bottom }}
-      keyboardShouldPersistTaps="handled">
-      {body}
-    </ScrollView>
+    <View style={{ flex: 1, backgroundColor: c.bg }}>
+      {section ? <HeaderGlow section={section} /> : null}
+      {scroll ? (
+        <ScrollView
+          style={{ flex: 1 }}
+          contentContainerStyle={{ paddingBottom: space.xxxl + bottomInset + insets.bottom }}
+          keyboardShouldPersistTaps="handled">
+          {body}
+        </ScrollView>
+      ) : (
+        body
+      )}
+    </View>
   );
 }
 
 /** Titled group of content. Space above > space below the heading. */
-export function Section({ title, action, children, style }: { title?: string; action?: ReactNode; children: ReactNode; style?: StyleProp<ViewStyle> }) {
+export function Section({
+  title,
+  action,
+  children,
+  style,
+  icon,
+  tint,
+}: {
+  title?: string;
+  action?: ReactNode;
+  children: ReactNode;
+  style?: StyleProp<ViewStyle>;
+  /** Optional badge before the title, in the section's hue. */
+  icon?: IconName;
+  tint?: SectionKey;
+}) {
   return (
     <View style={[{ marginTop: space.xl }, style]}>
       {title || action ? (
-        <View style={[styles.row, { justifyContent: 'space-between', marginBottom: space.sm, minHeight: 28 }]}>
-          {title ? <Text variant="heading">{title}</Text> : <View />}
+        <View style={[styles.row, { justifyContent: 'space-between', marginBottom: space.sm, minHeight: 32 }]}>
+          {title ? (
+            <View style={[styles.row, { flex: 1, minWidth: 0 }]}>
+              {icon ? <IconBadge icon={icon} tint={tint} size={28} /> : null}
+              <Text variant="heading" numberOfLines={1} style={{ flexShrink: 1 }}>
+                {title}
+              </Text>
+            </View>
+          ) : (
+            <View />
+          )}
           {action}
         </View>
       ) : null}
@@ -136,11 +193,11 @@ export function Section({ title, action, children, style }: { title?: string; ac
   );
 }
 
-/** A single paper sheet. Do not nest cards. */
+/** A single soft card. Do not nest cards. */
 export function Card({ children, style, padded = true }: { children: ReactNode; style?: StyleProp<ViewStyle>; padded?: boolean }) {
-  const { c } = useTheme();
+  const { c, shadows } = useTheme();
   return (
-    <View style={[{ backgroundColor: c.surface, borderRadius: radius.lg, borderWidth: StyleSheet.hairlineWidth, borderColor: c.border }, padded && { padding: space.lg }, style]}>
+    <View style={[{ backgroundColor: c.surface, borderRadius: radius.lg, borderWidth: StyleSheet.hairlineWidth, borderColor: c.border }, shadows.card, padded && { padding: space.lg }, style]}>
       {children}
     </View>
   );
@@ -156,6 +213,7 @@ export function Button({
   loading,
   disabled,
   style,
+  onPress,
   ...rest
 }: Omit<PressableProps, 'style' | 'children'> & {
   label: string;
@@ -165,34 +223,35 @@ export function Button({
   loading?: boolean;
   style?: StyleProp<ViewStyle>;
 }) {
-  const { c } = useTheme();
+  const { c, shadows } = useTheme();
   const bg = { primary: c.accent, secondary: c.surfaceAlt, ghost: 'transparent', danger: c.dangerSoft }[kind];
   const fg = { primary: c.accentText, secondary: c.text, ghost: c.accent, danger: c.danger }[kind];
   const off = disabled || loading;
   return (
-    <Pressable
+    <PressableScale
       accessibilityRole="button"
       accessibilityLabel={label}
       accessibilityState={{ disabled: !!off, busy: !!loading }}
       disabled={off}
       {...rest}
-      style={(s) => {
-        const { pressed, hovered, focused } = s as PressState;
-        return [
-          styles.button,
-          { backgroundColor: bg, minHeight: size === 'lg' ? 52 : 44, paddingHorizontal: size === 'lg' ? space.xl : space.lg },
-          hovered && !off && { opacity: 0.92 },
-          pressed && { opacity: 0.75, transform: [{ scale: 0.98 }] },
-          focused && { outlineColor: c.accent, outlineWidth: 2, outlineStyle: 'solid', outlineOffset: 2 } as ViewStyle,
-          off && { opacity: 0.45 },
-          style,
-        ];
-      }}>
+      onPress={(e) => {
+        if (kind === 'primary') haptic();
+        onPress?.(e);
+      }}
+      style={({ hovered }) => [
+        styles.button,
+        { backgroundColor: bg, minHeight: size === 'lg' ? 54 : 44, paddingHorizontal: size === 'lg' ? space.xl : space.lg },
+        kind === 'primary' && !off && shadows.card,
+        kind === 'ghost' && hovered && { backgroundColor: c.accentSoft },
+        kind !== 'ghost' && hovered && !off && { opacity: 0.92 },
+        off && { opacity: 0.45 },
+        style,
+      ]}>
       {loading ? <ActivityIndicator color={fg} /> : icon ? <Icon name={icon} size={18} color={fg} /> : null}
       <Text variant={size === 'lg' ? 'bodyStrong' : 'label'} color={fg}>
         {label}
       </Text>
-    </Pressable>
+    </PressableScale>
   );
 }
 
@@ -206,17 +265,15 @@ export function IconButton({
 }: Omit<PressableProps, 'style' | 'children'> & { icon: IconName; label: string; color?: string; size?: number; style?: StyleProp<ViewStyle> }) {
   const { c } = useTheme();
   return (
-    <Pressable
+    <PressableScale
       accessibilityRole="button"
       accessibilityLabel={label}
       hitSlop={6}
+      scaleTo={0.88}
       {...rest}
-      style={(s) => {
-        const { pressed, hovered } = s as PressState;
-        return [styles.iconButton, (hovered || pressed) && { backgroundColor: c.surfaceAlt }, pressed && { opacity: 0.7 }, style];
-      }}>
+      style={({ hovered, pressed }) => [styles.iconButton, (hovered || pressed) && { backgroundColor: c.surfaceAlt }, style]}>
       <Icon name={icon} size={size} color={color ?? c.muted} />
-    </Pressable>
+    </PressableScale>
   );
 }
 
@@ -224,41 +281,46 @@ export function IconButton({
 export function Chip({ label, selected, onPress, icon, color }: { label: string; selected?: boolean; onPress?: () => void; icon?: IconName; color?: string }) {
   const { c } = useTheme();
   return (
-    <Pressable
+    <PressableScale
       accessibilityRole="button"
       accessibilityState={{ selected: !!selected }}
       onPress={onPress}
-      style={(s) => {
-        const { pressed, hovered } = s as PressState;
-        return [
-          styles.chip,
-          { backgroundColor: selected ? c.accentSoft : c.surfaceAlt, borderColor: selected ? c.accent : 'transparent' },
-          hovered && !selected && { borderColor: c.borderStrong },
-          pressed && { opacity: 0.75 },
-        ];
-      }}>
+      scaleTo={0.93}
+      style={({ hovered }) => [
+        styles.chip,
+        { backgroundColor: selected ? c.accentSoft : c.surfaceAlt, borderColor: selected ? c.accent : 'transparent' },
+        hovered && !selected && { borderColor: c.borderStrong },
+      ]}>
       {icon ? <Icon name={icon} size={15} color={selected ? c.accent : (color ?? c.muted)} /> : null}
       <Text variant="label" tabular color={selected ? c.accent : (color ?? c.text)}>
         {label}
       </Text>
-    </Pressable>
+    </PressableScale>
   );
 }
 
-/** One-of segmented control. */
+/** One-of segmented control with a sliding thumb. */
 export function Segmented<T extends string>({ value, options, onChange }: { value: T; options: { value: T; label: string }[]; onChange: (v: T) => void }) {
-  const { c } = useTheme();
+  const { c, shadows } = useTheme();
+  const reduced = useReducedMotion();
+  const [w, setW] = useState(0);
+  const index = Math.max(0, options.findIndex((o) => o.value === value));
+  const seg = w ? (w - 6) / options.length : 0;
+  const x = useSharedValue(index * seg);
+  const first = useRef(true);
+  useEffect(() => {
+    // Jump to the right place on first measure; slide afterwards.
+    x.value = first.current || reduced ? index * seg : withTiming(index * seg, { duration: 240, easing: ease });
+    if (seg) first.current = false;
+  }, [index, seg, reduced, x]);
+  const thumb = useAnimatedStyle(() => ({ transform: [{ translateX: x.value }] }));
   return (
-    <View accessibilityRole="tablist" style={[styles.segmented, { backgroundColor: c.surfaceAlt }]}>
+    <View accessibilityRole="tablist" onLayout={(e) => setW(e.nativeEvent.layout.width)} style={[styles.segmented, { backgroundColor: c.surfaceAlt }]}>
+      {seg ? <Animated.View pointerEvents="none" style={[styles.thumb, shadows.card, { width: seg, backgroundColor: c.surface }, thumb]} /> : null}
       {options.map((o) => {
         const on = o.value === value;
         return (
-          <Pressable
-            key={o.value}
-            accessibilityRole="tab"
-            accessibilityState={{ selected: on }}
-            onPress={() => onChange(o.value)}
-            style={[styles.segment, on && { backgroundColor: c.surface, shadowColor: c.shadow, shadowOpacity: 1, shadowRadius: 3, shadowOffset: { width: 0, height: 1 } }]}>
+          <Pressable key={o.value} accessibilityRole="tab" accessibilityState={{ selected: on }} onPress={() => onChange(o.value)} style={styles.segment}>
             <Text variant="label" color={on ? c.text : c.muted}>
               {o.label}
             </Text>
@@ -270,8 +332,9 @@ export function Segmented<T extends string>({ value, options, onChange }: { valu
 }
 
 /** Labeled text input. */
-export function Field({ label, hint, error, style, ...rest }: TextInputProps & { label?: string; hint?: string; error?: string }) {
+export function Field({ label, hint, error, style, onFocus, onBlur, ...rest }: TextInputProps & { label?: string; hint?: string; error?: string }) {
   const { c } = useTheme();
+  const [focused, setFocused] = useState(false);
   return (
     <View style={{ gap: space.xs }}>
       {label ? <Text variant="label" color={c.muted}>{label}</Text> : null}
@@ -281,10 +344,18 @@ export function Field({ label, hint, error, style, ...rest }: TextInputProps & {
         cursorColor={c.accent}
         accessibilityLabel={label}
         {...rest}
+        onFocus={(e) => {
+          setFocused(true);
+          onFocus?.(e);
+        }}
+        onBlur={(e) => {
+          setFocused(false);
+          onBlur?.(e);
+        }}
         style={[
           type.body,
           styles.input,
-          { color: c.text, backgroundColor: c.surfaceAlt, borderColor: error ? c.danger : 'transparent' },
+          { color: c.text, backgroundColor: focused ? c.surface : c.surfaceAlt, borderColor: error ? c.danger : focused ? c.accent : 'transparent' },
           rest.multiline && { minHeight: 88, textAlignVertical: 'top', paddingTop: space.md },
           style,
         ]}
@@ -294,7 +365,10 @@ export function Field({ label, hint, error, style, ...rest }: TextInputProps & {
   );
 }
 
-/** Tappable list row: leading element, title + subtitle, trailing element. */
+/**
+ * Tappable list row: leading element, title + subtitle, trailing element.
+ * Pass `index` inside lists to ease rows in (staggered) and animate layout shifts.
+ */
 export function ListRow({
   title,
   subtitle,
@@ -303,6 +377,7 @@ export function ListRow({
   onPress,
   selected,
   chevron,
+  index,
 }: {
   title: string;
   subtitle?: string;
@@ -311,18 +386,17 @@ export function ListRow({
   onPress?: () => void;
   selected?: boolean;
   chevron?: boolean;
+  index?: number;
 }) {
   const { c } = useTheme();
-  return (
-    <Pressable
+  const row = (
+    <PressableScale
       accessibilityRole={onPress ? 'button' : undefined}
       accessibilityState={{ selected: !!selected }}
       disabled={!onPress}
       onPress={onPress}
-      style={(s) => {
-        const { pressed, hovered } = s as PressState;
-        return [styles.listRow, selected && { backgroundColor: c.accentSoft }, !selected && (hovered || pressed) && { backgroundColor: c.surfaceAlt }];
-      }}>
+      scaleTo={0.985}
+      style={({ pressed, hovered }) => [styles.listRow, selected && { backgroundColor: c.accentSoft }, !selected && (hovered || pressed) && { backgroundColor: c.surfaceAlt }]}>
       {leading}
       <View style={{ flex: 1, minWidth: 0 }}>
         <Text variant="bodyStrong" numberOfLines={1}>
@@ -336,18 +410,35 @@ export function ListRow({
       </View>
       {trailing}
       {chevron ? <Icon name="chevron-right" size={18} color={c.faint} /> : null}
-    </Pressable>
+    </PressableScale>
   );
+  return index === undefined ? row : <Reveal index={index}>{row}</Reveal>;
 }
 
-/** Friendly empty state that names the next action. */
-export function EmptyState({ icon, title, body, action }: { icon: IconName; title: string; body?: string; action?: ReactNode }) {
-  const { c } = useTheme();
+/** Friendly empty state that names the next action; the icon sits in a playful section-colored blob. */
+export function EmptyState({ icon, title, body, action, tint }: { icon: IconName; title: string; body?: string; action?: ReactNode; tint?: SectionKey }) {
+  const { c, sections } = useTheme();
+  const reduced = useReducedMotion();
+  const h = tint ? sections[tint] : { bg: c.accentSoft, fg: c.accent, solid: c.accent };
+  const pop = useSharedValue(reduced ? 1 : 0.7);
+  const fade = useSharedValue(reduced ? 1 : 0);
+  useEffect(() => {
+    if (reduced) return;
+    pop.value = withSpring(1, { damping: 11, stiffness: 160, mass: 0.7 });
+    fade.value = withTiming(1, { duration: 220, easing: ease });
+  }, [reduced, pop, fade]);
+  const blob = useAnimatedStyle(() => ({ transform: [{ scale: pop.value }] }));
+  const wrap = useAnimatedStyle(() => ({ opacity: fade.value }));
   return (
-    <View style={styles.empty}>
-      <View style={[styles.emptyIcon, { backgroundColor: c.surfaceAlt }]}>
-        <Icon name={icon} size={24} color={c.muted} />
-      </View>
+    <Animated.View style={[styles.empty, wrap]}>
+      <Animated.View style={[styles.emptyArt, blob]}>
+        <View style={[styles.emptyBlob, { backgroundColor: h.bg }]}>
+          <Icon name={icon} size={38} color={h.fg} />
+        </View>
+        <View style={{ position: 'absolute', top: 6, right: 4, width: 16, height: 16, borderRadius: 8, backgroundColor: h.solid }} />
+        <View style={{ position: 'absolute', bottom: 10, left: 0, width: 10, height: 10, borderRadius: 5, backgroundColor: c.sun }} />
+        <View style={{ position: 'absolute', top: 24, left: -6, width: 7, height: 7, borderRadius: 4, backgroundColor: h.solid, opacity: 0.6 }} />
+      </Animated.View>
       <Text variant="heading" style={{ textAlign: 'center' }}>
         {title}
       </Text>
@@ -357,13 +448,13 @@ export function EmptyState({ icon, title, body, action }: { icon: IconName; titl
         </Text>
       ) : null}
       {action ? <View style={{ marginTop: space.sm }}>{action}</View> : null}
-    </View>
+    </Animated.View>
   );
 }
 
 export function Divider() {
   const { c } = useTheme();
-  return <View style={{ height: StyleSheet.hairlineWidth, backgroundColor: c.border, marginVertical: space.xs }} />;
+  return <View style={{ height: StyleSheet.hairlineWidth, backgroundColor: c.border, marginVertical: space.xs, marginHorizontal: space.md }} />;
 }
 
 export function Loading() {
@@ -378,23 +469,26 @@ export function Loading() {
 const styles = StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'center', gap: space.sm },
   header: { flexDirection: 'row', alignItems: 'flex-end', gap: space.md, paddingBottom: space.sm },
-  button: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: space.sm, borderRadius: radius.md },
-  iconButton: { width: 40, height: 40, borderRadius: radius.md, alignItems: 'center', justifyContent: 'center' },
-  chip: { flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: 36, paddingHorizontal: 14, borderRadius: radius.pill, borderWidth: 1.5 },
-  segmented: { flexDirection: 'row', padding: 3, borderRadius: radius.md, gap: 2 },
-  segment: { flex: 1, minHeight: 36, alignItems: 'center', justifyContent: 'center', borderRadius: radius.sm, paddingHorizontal: space.md },
-  input: { minHeight: 46, borderRadius: radius.md, paddingHorizontal: space.md, borderWidth: 1.5 },
-  listRow: { flexDirection: 'row', alignItems: 'center', gap: space.md, minHeight: 56, paddingHorizontal: space.md, paddingVertical: space.sm, borderRadius: radius.md },
+  button: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: space.sm, borderRadius: radius.pill },
+  iconButton: { width: 44, height: 44, borderRadius: radius.pill, alignItems: 'center', justifyContent: 'center' },
+  chip: { flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: 38, paddingHorizontal: 16, borderRadius: radius.pill, borderWidth: 1.5 },
+  segmented: { flexDirection: 'row', padding: 3, borderRadius: radius.pill },
+  thumb: { position: 'absolute', top: 3, bottom: 3, left: 3, borderRadius: radius.pill },
+  segment: { flex: 1, minHeight: 40, alignItems: 'center', justifyContent: 'center', borderRadius: radius.pill, paddingHorizontal: space.md },
+  input: { minHeight: 48, borderRadius: radius.md, paddingHorizontal: space.lg, borderWidth: 2 },
+  listRow: { flexDirection: 'row', alignItems: 'center', gap: space.md, minHeight: 60, paddingHorizontal: space.md, paddingVertical: space.sm, borderRadius: radius.md },
   empty: { alignItems: 'center', gap: space.sm, paddingVertical: space.xxxl, paddingHorizontal: space.xl },
-  sheetHeader: { flexDirection: 'row', alignItems: 'center', gap: space.sm, paddingHorizontal: space.sm, paddingVertical: space.sm, borderBottomWidth: StyleSheet.hairlineWidth },
+  emptyArt: { width: 108, height: 108, alignItems: 'center', justifyContent: 'center', marginBottom: space.sm },
+  emptyBlob: { width: 96, height: 96, borderRadius: 36, alignItems: 'center', justifyContent: 'center' },
+  sheetHeader: { flexDirection: 'row', alignItems: 'center', gap: space.sm, paddingHorizontal: space.md, paddingVertical: space.sm, minHeight: 60 },
   backdropWrap: { flex: 1, alignItems: 'center' },
-  emptyIcon: { width: 56, height: 56, borderRadius: 28, alignItems: 'center', justifyContent: 'center', marginBottom: space.xs },
 });
 
 /**
  * Container for every modal route (log, forms, payment…). Pair with the `sheet` presentation in
- * app/_layout.tsx: iOS shows a native form sheet; web/Android get a backdrop with a bottom sheet
- * on phones and a centered card on wide screens. Esc closes, Ctrl/⌘+Enter submits (web).
+ * app/_layout.tsx: iOS shows a native form sheet; web/Android get an animated backdrop with a bottom sheet
+ * on phones (slides up) and a centered card on wide screens (scales in). Esc closes, Ctrl/⌘+Enter submits (web).
+ * Closing through the header/backdrop/Esc plays a short exit before navigating away.
  */
 export function Sheet({
   title,
@@ -410,54 +504,77 @@ export function Sheet({
   children: ReactNode;
   width?: number;
 }) {
-  const { c } = useTheme();
+  const { c, shadows } = useTheme();
   const t = useT();
-  const { wide } = useLayout();
+  const { wide, height } = useLayout();
   const insets = useSafeAreaInsets();
+  const reduced = useReducedMotion();
   const native = Platform.OS === 'ios';
+  const p = useSharedValue(native ? 1 : 0);
+  const closing = useRef(false);
+
+  useEffect(() => {
+    if (!native) p.value = withTiming(1, { duration: reduced ? 150 : 300, easing: ease });
+  }, [native, reduced, p]);
+
+  const close = () => {
+    if (native || closing.current) return onClose();
+    closing.current = true;
+    p.value = withTiming(0, { duration: 170, easing: easeIn });
+    setTimeout(onClose, 170);
+  };
 
   useEffect(() => {
     if (Platform.OS !== 'web') return;
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onClose();
+      if (e.key === 'Escape') close();
       else if (e.key === 'Enter' && (e.metaKey || e.ctrlKey) && primary && !primary.disabled) primary.onPress();
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [onClose, primary]);
+  });
+
+  const backdrop = useAnimatedStyle(() => ({ opacity: p.value }));
+  const panelAnim = useAnimatedStyle(() =>
+    reduced
+      ? { opacity: p.value }
+      : wide
+        ? { opacity: p.value, transform: [{ scale: 0.95 + 0.05 * p.value }, { translateY: (1 - p.value) * 16 }] }
+        : { transform: [{ translateY: (1 - p.value) * height }] },
+  );
+
+  const panelStyle = native
+    ? { flex: 1 }
+    : wide
+      ? { width: '100%' as const, maxWidth: width, maxHeight: '88%' as const, borderRadius: radius.xl, ...shadows.float }
+      : { width: '100%' as const, maxHeight: '94%' as const, borderTopLeftRadius: radius.xl, borderTopRightRadius: radius.xl, ...shadows.float };
 
   const panel = (
-    <View
-      style={[
-        { backgroundColor: c.surface, overflow: 'hidden' },
-        native
-          ? { flex: 1 }
-          : wide
-            ? { width: '100%', maxWidth: width, maxHeight: '88%', borderRadius: radius.lg, shadowColor: c.shadow, shadowOpacity: 1, shadowRadius: 24, shadowOffset: { width: 0, height: 8 } }
-            : { width: '100%', maxHeight: '94%', borderTopLeftRadius: radius.lg, borderTopRightRadius: radius.lg },
-      ]}>
-      <View style={[styles.sheetHeader, { borderBottomColor: c.border }]}>
-        <IconButton icon="x" label={t('common.actions.close')} onPress={onClose} />
+    <Animated.View style={[{ backgroundColor: c.surface, overflow: 'hidden' }, panelStyle, native ? null : panelAnim]}>
+      <View style={styles.sheetHeader}>
+        <IconButton icon="x" label={t('common.actions.close')} onPress={close} />
         <Text variant="heading" numberOfLines={1} style={{ flex: 1, textAlign: 'center' }}>
           {title}
         </Text>
         {primary ? (
-          <Button kind="primary" label={primary.label} onPress={primary.onPress} disabled={primary.disabled} loading={primary.loading} style={{ minHeight: 38 }} />
+          <Button kind="primary" label={primary.label} onPress={primary.onPress} disabled={primary.disabled} loading={primary.loading} style={{ minHeight: 40 }} />
         ) : (
-          <View style={{ width: 40 }} />
+          <View style={{ width: 44 }} />
         )}
       </View>
       <ScrollView
         keyboardShouldPersistTaps="handled"
-        contentContainerStyle={{ padding: space.lg, paddingBottom: space.xl + (wide ? 0 : insets.bottom), gap: space.lg }}>
+        contentContainerStyle={{ padding: space.lg, paddingTop: space.sm, paddingBottom: space.xl + (wide ? 0 : insets.bottom), gap: space.lg }}>
         {children}
       </ScrollView>
-    </View>
+    </Animated.View>
   );
   if (native) return panel;
   return (
     <KeyboardAvoidingView behavior={Platform.OS === 'android' ? undefined : 'padding'} style={[styles.backdropWrap, { justifyContent: wide ? 'center' : 'flex-end' }]}>
-      <Pressable accessibilityLabel={t('common.actions.close')} onPress={onClose} style={[StyleSheet.absoluteFill, { backgroundColor: c.overlay }]} />
+      <Animated.View style={[StyleSheet.absoluteFill, { backgroundColor: c.overlay }, backdrop]}>
+        <Pressable accessibilityLabel={t('common.actions.close')} onPress={close} style={StyleSheet.absoluteFill} />
+      </Animated.View>
       {panel}
     </KeyboardAvoidingView>
   );

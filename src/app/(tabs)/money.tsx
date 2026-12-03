@@ -26,6 +26,7 @@ import { useT } from "@/i18n";
 import {
   Avatar,
   Button,
+  Card,
   Divider,
   EmptyState,
   IconButton,
@@ -54,7 +55,7 @@ const payHref = (a: Account) =>
 export default function Earnings() {
   const t = useT();
   const f = useFormat();
-  const { c } = useTheme();
+  const { c, sections } = useTheme();
   const { currency, teacherName } = useSettings();
   const ledger = useLedger();
   const [period, setPeriod] = useState<Period>("month");
@@ -62,15 +63,16 @@ export default function Earnings() {
 
   if (!ledger)
     return (
-      <Screen title={t("common.tabs.earnings")}>
+      <Screen title={t("common.tabs.earnings")} section="money">
         <Loading />
       </Screen>
     );
   if (!ledger.lessons.length && !ledger.payments.length) {
     return (
-      <Screen title={t("common.tabs.earnings")}>
+      <Screen title={t("common.tabs.earnings")} section="money">
         <EmptyState
           icon="bar-chart-2"
+          tint="money"
           title={t("money.empty.title")}
           body={t("money.empty.body")}
           action={
@@ -135,7 +137,7 @@ export default function Earnings() {
         <ListRow
           title={a.name}
           subtitle={subtitle}
-          leading={<Avatar name={a.name} color={a.color} group={a.isGroup} />}
+          leading={<Avatar name={a.name} avatar={a.avatar} seed={a.id} color={a.color} group={a.isGroup} />}
           trailing={trailing}
           onPress={() => router.push(detailHref(a.account))}
         />
@@ -169,7 +171,7 @@ export default function Earnings() {
   );
 
   return (
-    <Screen title={t("common.tabs.earnings")}>
+    <Screen title={t("common.tabs.earnings")} section="money">
       <View style={{ gap: space.md, marginTop: space.md }}>
         <Segmented
           value={period}
@@ -205,7 +207,7 @@ export default function Earnings() {
         </View>
       </View>
 
-      <View style={{ marginTop: space.md }}>
+      <Card style={{ marginTop: space.lg }}>
         {ledgerRow(
           t("money.summary.earned"),
           <Money
@@ -245,9 +247,9 @@ export default function Earnings() {
             {t("money.summary.lessons", { count: summary.lessons })}
           </Text>,
         )}
-      </View>
+      </Card>
 
-      <View style={{ marginTop: space.xl }}>
+      <Card style={{ marginTop: space.lg }}>
         {summary.billedCents > 0 ? (
           <View
             style={{
@@ -276,8 +278,8 @@ export default function Earnings() {
                   <View
                     style={{
                       height: Math.max(2, (b.cents / top) * BAR_AREA),
-                      borderRadius: radius.sm,
-                      backgroundColor: b.cents ? c.accent : c.border,
+                      borderRadius: radius.md,
+                      backgroundColor: b.cents ? sections.money.solid : c.border,
                     }}
                   />
                 </View>
@@ -292,9 +294,9 @@ export default function Earnings() {
             {t("money.chart.empty", { period: label })}
           </Text>
         )}
-      </View>
+      </Card>
 
-      <Section title={t("money.owes.title")}>
+      <Section title={t("money.owes.title")} icon="alert-circle" tint="money">
         {owing.length ? (
           owing.map((a) => (
             <View
@@ -326,7 +328,7 @@ export default function Earnings() {
       </Section>
 
       {active.length ? (
-        <Section title={t("money.breakdown.title")}>
+        <Section title={t("money.breakdown.title")} icon="users" tint="money">
           {active.map((a) =>
             accountLine(
               a,
@@ -352,7 +354,7 @@ export default function Earnings() {
       ) : null}
 
       {payments.length ? (
-        <Section title={t("money.payments.title")}>
+        <Section title={t("money.payments.title")} icon="credit-card" tint="money">
           {payments.map((p) => {
             const info = accountInfo(
               ledger,
@@ -370,6 +372,8 @@ export default function Earnings() {
                 leading={
                   <Avatar
                     name={info.name}
+                    avatar={info.avatar}
+                    seed={info.id}
                     color={info.color}
                     group={info.isGroup}
                   />
@@ -392,7 +396,7 @@ export default function Earnings() {
         </Section>
       ) : null}
 
-      <Section title={t("money.export.title")}>
+      <Section title={t("money.export.title")} icon="download" tint="money">
         <View style={{ flexDirection: "row", flexWrap: "wrap", gap: space.sm }}>
           <Button
             icon="download"

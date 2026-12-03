@@ -9,10 +9,12 @@ import { addDays, today } from '@/domain/dates';
 import { useFormat } from '@/domain/format';
 import { parseMoney, resolveRate } from '@/domain/money';
 import { useT } from '@/i18n';
+import { celebrate } from '@/ui/celebrate';
 import { Avatar, Button, Chip, Field, Icon, Segmented, Sheet, Text } from '@/ui/kit';
 import { radius, space, useTheme } from '@/ui/theme';
 
 import { type Owner, ownerCols, useOwners } from './data';
+import { celebrationFor } from './milestones';
 import { OwnerPicker } from './OwnerPicker';
 import { attended, clip, isValidDate, lessonCents, nextAttendance, parseTime, rateFromText } from './schedule';
 import { closeSheet, confirmDestructive, tapHaptic } from './util';
@@ -43,7 +45,8 @@ function Optional({ label, field, value, onChange, placeholder }: { label: strin
   return <Field label={field} value={value} onChangeText={onChange} placeholder={placeholder} multiline autoFocus={open && !value} />;
 }
 
-export function LogForm({ init, lesson }: { init: Draft; lesson?: Lesson }) {
+/** `eventKey` = scheduled session this new lesson completes (stored as `event_key`; the owner is then fixed). */
+export function LogForm({ init, lesson, eventKey }: { init: Draft; lesson?: Lesson; eventKey?: string }) {
   const t = useT();
   const f = useFormat();
   const { c } = useTheme();
@@ -89,8 +92,8 @@ export function LogForm({ init, lesson }: { init: Draft; lesson?: Lesson }) {
     `SELECT topic FROM lessons WHERE deleted = 0 AND ${col} = ? AND topic <> '' GROUP BY topic ORDER BY MAX(date) DESC LIMIT 12`,
     [oid],
   );
-  const people = useQuery<Pick<Student, 'id' | 'name' | 'color'>>(
-    `SELECT id, name, color FROM students WHERE deleted = 0 AND (
+  const people = useQuery<Pick<Student, 'id' | 'name' | 'color' | 'avatar'>>(
+    `SELECT id, name, color, avatar FROM students WHERE deleted = 0 AND (
        (archived = 0 AND id IN (SELECT student_id FROM group_members WHERE group_id = ? AND deleted = 0))
        OR id IN (SELECT student_id FROM attendance WHERE lesson_id = ? AND deleted = 0)) ORDER BY name`,
     [group ? oid : '', lessonId],
@@ -133,6 +136,7 @@ export function LogForm({ init, lesson }: { init: Draft; lesson?: Lesson }) {
           status: d.status,
           billable: d.billable ? 1 : 0,
           rate_cents: rate,
+          ...(eventKey && !lesson ? { event_key: eventKey } : null),
         });
         if (group) {
           for (const p of people ?? []) await save('attendance', { id: `${id}:${p.id}`, lesson_id: id, student_id: p.id, status: attStatus(p.id) });
@@ -144,6 +148,7 @@ export function LogForm({ init, lesson }: { init: Draft; lesson?: Lesson }) {
         }
       });
       tapHaptic();
+      if (!lesson && d.status === 'done') void celebrationFor(owner.name, { col, id: oid }, !!covered).then(celebrate);
       closeSheet();
     } catch (e) {
       setError(t('capture.log.saveError', { error: String(e) }));
@@ -172,7 +177,7 @@ export function LogForm({ init, lesson }: { init: Draft; lesson?: Lesson }) {
       <OwnerPicker
         owners={owners}
         value={owner}
-        locked={!!lesson}
+        locked={!!lesson || !!eventKey}
         onChange={(o) => patch({ owner: o, rate: lesson ? d.rate : null })}
         onNew={() => {
           known.current = new Set(owners.map((o) => o.id));
@@ -297,7 +302,7 @@ export function LogForm({ init, lesson }: { init: Draft; lesson?: Lesson }) {
                 accessibilityLabel={`${p.name}: ${t(`capture.attendance.${s}`)}`}
                 onPress={cycle}
                 style={{ flexDirection: 'row', alignItems: 'center', gap: space.md, minHeight: 52 }}>
-                <Avatar name={p.name} color={p.color} size={32} />
+                <Avatar name={p.name} avatar={p.avatar} seed={p.id} color={p.color} size={32} />
                 <Text style={{ flex: 1 }} numberOfLines={1}>
                   {p.name}
                 </Text>

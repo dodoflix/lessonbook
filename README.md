@@ -2,36 +2,42 @@
 
 A free, open-source teaching companion for school teachers, tutoring-centre instructors and private tutors. Log a lesson in seconds after class, keep track of every student's progress, and know exactly who owes you what.
 
-**Offline-first, no account, no backend.** Your data lives in a local SQLite database on your device. Syncing between devices is optional and needs no paid developer account and no server of ours.
+**Offline-first, no account, no backend.** Your data lives in a local SQLite database on your device. Syncing between devices is optional: sign in with your own Google Account and your data goes to a private app folder in your own Google Drive. There is no Lessonbook server and no paid developer account involved.
 
 ## What you can do
 
-- **Today** – your weekly timetable as a day view; log a lesson with one tap.
-- **Quick lesson logger** – who, duration chips, topic (with a "next up" suggestion from the syllabus), notes, homework, last-time context, homework check for the previous lesson, group attendance, rate and billable.
+- **First-launch welcome** – pick a language, enter your name and default rate, create your character, and choose whether to connect Google Drive sync. Start empty or with sample data.
+- **Characters** – a character creator for you and for every student (hair, eyes, outfit, accessories, colors…). New students get a random one; you can reroll or customize it.
+- **Calendar** – agenda and week views. Schedule weekly sessions (several weekdays at once) or one-off ones; reschedule or cancel a single occurrence; end a series from a date on without touching history. Overlapping sessions are flagged, and the whole schedule exports to an `.ics` file for any calendar app.
+- **Today and Up next** – today's sessions and the next one at a glance. **One tap completes a session**: it becomes a logged lesson with its earnings, and the topic is pre-filled with the next item on the syllabus.
+- **Quick lesson logger** – who, duration chips, topic ("next up" suggestion), notes, homework, last-time context, homework check for the previous lesson, group attendance, rate and billable.
+- **Reminders** – a reminder before class and a check-in when it ends, with **Completed** and **Cancelled** actions. They are scheduled local notifications on iOS and Android (nothing leaves the device). On desktop web they work only while Lessonbook is open in a tab. Both can be changed or turned off in Settings.
+- **Celebrations** – a small celebration after each logged lesson, a bigger one for milestones (10, 50, 100, 250, 500, 1000 lessons) and when a syllabus is completed. Motion respects the system "reduce motion" setting.
 - **Students and groups** – syllabus tracking, lesson timeline, assessment scores.
 - **Rates** – a global rate, overridable per group or per student. Each lesson keeps a snapshot of the rate it was logged at, so changing a rate never rewrites history.
 - **Money** – earnings by week, month and year; who owes you; payments; CSV export; printable statements.
 - **Parent progress reports** – share, print or save as PDF.
-- **Backup and restore** – export everything to a file and import it back.
-- **Sample data** – try the whole app with a realistic tutor's month.
-- **Light and dark** themes.
+- **Backup and restore** – export everything to a file and import it back (restoring merges; it never overwrites newer data).
+- **Light and dark** themes with a colorful, friendly look (Baloo 2 and Nunito fonts).
 - **English and Turkish** (Türkçe): the device language is picked on first launch (English if unsupported) and you can switch instantly in Settings. Dates, numbers and currencies follow the active language.
-- **Keyboard shortcuts on desktop** – `N` log a lesson, `/` search, `Esc` close, `Ctrl`/`⌘`+`Enter` save.
+- **Keyboard shortcuts on desktop** – `N` log a lesson, `/` search students, `Esc` close, `Ctrl`/`⌘`+`Enter` save.
 
 ## Platforms
 
 | Platform | How it runs | Notes |
 | --- | --- | --- |
-| iOS, iPadOS | Native app | Also runs on Apple Silicon Macs as the iPad app |
-| Android | Native app | |
-| Web / PWA | Any modern browser on Windows, Linux, macOS, ChromeOS | Data stored in the browser (OPFS); Chromium browsers can sync to a folder |
+| iOS, iPadOS | Native app | Also runs on Apple Silicon Macs as the iPad app. Reminders are local notifications |
+| Android | Native app | Reminders are local notifications |
+| Web / PWA | Any modern browser on Windows, Linux, macOS, ChromeOS | Data is stored in the browser (OPFS); reminders only while a tab is open |
+
+The web app has been verified only in Chromium. Safari/WebKit needs OPFS support (Safari 17 or newer) and has not been tested.
 
 ## Quick start
 
 Requirements: [Node.js](https://nodejs.org) 22 or newer and Git. Same steps on Windows, Linux and macOS.
 
 ```bash
-git clone <this repository>
+git clone https://github.com/dodoflix/lessonbook.git
 cd lessonbook
 npm install
 npm run web        # opens the app in your browser, works on any OS
@@ -54,24 +60,22 @@ Other scripts: `npm run typecheck`, `npm test`.
 npm run build:web   # static site in dist/
 ```
 
-`dist/` can be deployed to any static host, **but the host must send two headers**, because the web SQLite database (wa-sqlite WASM on OPFS) needs a cross-origin-isolated page:
+`dist/` is a plain static site and works on any static host, including GitHub Pages. No special response headers are needed: the web database uses `expo-sqlite`'s asynchronous API, which does not require cross-origin isolation.
 
-```
-Cross-Origin-Embedder-Policy: credentialless
-Cross-Origin-Opener-Policy: same-origin
-```
+The app is a single-page app (`web.output` is `single`), so unknown paths must serve `index.html` (deep links and the Google sign-in return page `/oauth` depend on it):
 
-[`public/_headers`](public/_headers) (Netlify, Cloudflare Pages) and [`vercel.json`](vercel.json) already contain them and are picked up automatically. GitHub Pages cannot set custom headers; use another host, or add a service-worker shim such as [coi-serviceworker](https://github.com/gzuidhof/coi-serviceworker).
+- **Netlify**: [`public/_redirects`](public/_redirects) is copied into `dist/` and does it.
+- **Vercel**: [`vercel.json`](vercel.json) rewrites to `index.html`.
+- **Cloudflare Pages**: serves `index.html` for unknown paths when there is no `404.html`, so nothing to configure.
+- **GitHub Pages**: copy `dist/index.html` to `dist/404.html` after the build. A project site lives under `/<repo>/`, which also needs `experiments.baseUrl` in `app.json`; a user/organization site or a custom domain does not.
 
 ## Sync (optional)
 
-Without sync, everything stays on the device. To use several devices, pick one:
+Without sync, everything stays on the device. To use several devices, open Settings → Sync → **Connect Google Account** (or do it during the first-launch welcome). Your data is stored in your own Google Drive's hidden `appDataFolder`, which only Lessonbook can read. Each device writes its own snapshot `lessonbook-<deviceId>.json` and merges the others, record by record, with a hybrid-logical-clock last-writer-wins rule. Backup files (Settings → Backup) work without any account.
 
-1. **Folder sync** – choose any folder that something else already syncs (iCloud Drive, Google Drive, OneDrive, Dropbox, Syncthing…). Each device writes its own snapshot `lessonbook-<deviceId>.json` and merges the others, record by record, with a hybrid-logical-clock last-writer-wins rule.
-2. **Google Drive** – the app's private `appDataFolder`, via OAuth with your own Client ID (Bring-Your-Own, entered in Settings). A build can ship built-in IDs through `EXPO_PUBLIC_GOOGLE_CLIENT_ID_WEB`, `EXPO_PUBLIC_GOOGLE_CLIENT_ID_IOS` and `EXPO_PUBLIC_GOOGLE_CLIENT_ID_ANDROID` (see [`.env.example`](.env.example)).
-3. **WebDAV** – Nextcloud and compatible servers.
+If you build the app yourself you bring your own free Google OAuth client ID: paste it in Settings → Sync → Advanced, or build with `EXPO_PUBLIC_GOOGLE_CLIENT_ID_WEB`, `EXPO_PUBLIC_GOOGLE_CLIENT_ID_IOS` and `EXPO_PUBLIC_GOOGLE_CLIENT_ID_ANDROID` (see [`.env.example`](.env.example)).
 
-Setup steps, including the OAuth walkthrough: [docs/sync.md](docs/sync.md).
+How it works and the step-by-step Google setup: [docs/sync.md](docs/sync.md).
 
 ## Translations
 
@@ -85,21 +89,20 @@ Missing keys fall back to English at runtime.
 
 ## Privacy
 
-No analytics, no telemetry, no accounts and no Lessonbook server. Student data never leaves your device unless you turn on a sync target or share an export or report yourself, and then it goes only where you chose.
+No analytics, no telemetry, no Lessonbook accounts and no Lessonbook server. Student data never leaves your device unless you connect Google Drive sync (into your own Drive) or share an export, calendar file or report yourself, and then it goes only where you chose.
 
 ## Architecture
 
 Expo SDK 58, React Native 0.88, expo-router, TypeScript, `expo-sqlite`.
 
 ```
-src/app               routes (expo-router)
-src/db                schema and migrations, db client, hybrid logical clock, settings, sample data
-src/domain            money, dates, charges (pure logic)
-src/features/<slice>  screens and components per feature
-src/i18n            translations (English, Turkish), t() / useT()
-src/sync              engine, merge, targets
-src/ui                theme and component kit
-modules/folder-bookmark   iOS security-scoped bookmarks for folder sync
+src/app                  routes (expo-router)
+src/db                   schema and migrations, db client, hybrid logical clock, settings, sample data
+src/domain               money, dates, charges, locale-aware formatting (pure logic)
+src/features/<slice>     screens and logic per feature: calendar, reminders, avatar, onboarding, capture, people, money
+src/i18n                 translations (English, Turkish), t() / useT()
+src/sync                 Google Drive sync: engine, merge, snapshot, backup files
+src/ui                   theme, component kit, motion, celebrations
 ```
 
 Details, data model and sync design: [docs/architecture.md](docs/architecture.md).

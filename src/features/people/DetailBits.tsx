@@ -11,7 +11,7 @@ import { contactUrl } from './logic';
 
 /** Avatar + name block at the top of a detail page, with room for contact lines and stats. */
 export function DetailHeader({ avatar, title, subtitle, children }: { avatar: ReactNode; title: string; subtitle?: string; children?: ReactNode }) {
-  const { c } = useTheme();
+  const { sections } = useTheme();
   const { wide } = useLayout();
   return (
     <View style={{ paddingTop: wide ? space.xxl : space.sm, gap: space.md }}>
@@ -21,7 +21,7 @@ export function DetailHeader({ avatar, title, subtitle, children }: { avatar: Re
           <Text variant={wide ? 'display' : 'title'} accessibilityRole="header">
             {title}
           </Text>
-          {subtitle ? <Text color={c.muted}>{subtitle}</Text> : null}
+          {subtitle ? <Text variant="bodyStrong" color={sections.students.fg}>{subtitle}</Text> : null}
         </View>
       </View>
       {children}
@@ -54,7 +54,7 @@ export function ActionRow({ children }: { children: ReactNode }) {
 
 export function NotFound() {
   const t = useT();
-  return <EmptyState icon="user-x" title={t('people.notFound.title')} body={t('people.notFound.body')} />;
+  return <EmptyState icon="user-x" tint="students" title={t('people.notFound.title')} body={t('people.notFound.body')} />;
 }
 
 export { Loading };
@@ -67,7 +67,7 @@ export function BalanceSection({ balance }: { balance: { billedCents: number; pa
   const { currency } = useSettings();
   const owed = balance.balanceCents;
   return (
-    <Section title={t('people.balance.title')}>
+    <Section title={t('people.balance.title')} icon="credit-card" tint="money">
       <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: space.md }}>
         <Text color={c.muted} tabular style={{ flex: 1 }}>
           {t('people.balance.line', { billed: f.money(balance.billedCents, currency), paid: f.money(balance.paidCents, currency) })}

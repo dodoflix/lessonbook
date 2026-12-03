@@ -10,10 +10,12 @@ import { SyncError } from './types';
 WebBrowser.maybeCompleteAuthSession();
 
 export const DRIVE_SCOPE = 'https://www.googleapis.com/auth/drive.appdata';
+const SCOPES = [DRIVE_SCOPE, 'openid', 'email']; // openid + email only to show which account is connected
 const BUNDLE_ID = 'org.lessonbook.app'; // keep equal to app.json: it is the registered redirect scheme on iOS/Android
 const discovery = {
   authorizationEndpoint: 'https://accounts.google.com/o/oauth2/v2/auth',
   tokenEndpoint: 'https://oauth2.googleapis.com/token',
+  userInfoEndpoint: 'https://openidconnect.googleapis.com/v1/userinfo',
   revocationEndpoint: 'https://oauth2.googleapis.com/revoke',
 };
 
@@ -46,8 +48,7 @@ export const initialUrlHash = Platform.OS === 'web' && typeof window !== 'undefi
 
 const saveTokens = (t: Tokens) => setSecret('google_tokens', JSON.stringify(t));
 const loadTokens = async (): Promise<Tokens | null> => JSON.parse((await getSecret('google_tokens')) ?? 'null');
-export const clearGoogle = () => setSecret('google_tokens', null);
-export const hasGoogleTokens = async () => !!(await loadTokens());
+const clearGoogle = () => setSecret('google_tokens', null);
 
 /**
  * Start sign-in. Web: full-page redirect (popups lose their opener under COOP), resolved later by
@@ -59,11 +60,12 @@ export async function signIn(): Promise<boolean> {
   if (Platform.OS === 'web') {
     const state = crypto.randomUUID();
     sessionStorage.setItem('google_oauth_state', state);
+    sessionStorage.setItem('google_oauth_return', window.location.pathname); // come back to where sign-in started (Settings, onboarding)
     const q = new URLSearchParams({
       client_id: clientId,
       redirect_uri: redirectUri(),
       response_type: 'token',
-      scope: DRIVE_SCOPE,
+      scope: SCOPES.join(' '),
       state,
       include_granted_scopes: 'true',
     });
@@ -73,7 +75,7 @@ export async function signIn(): Promise<boolean> {
   const request = new AuthSession.AuthRequest({
     clientId,
     redirectUri: redirectUri(),
-    scopes: [DRIVE_SCOPE],
+    scopes: SCOPES,
     usePKCE: true,
     extraParams: { access_type: 'offline' },
   });
@@ -84,7 +86,27 @@ export async function signIn(): Promise<boolean> {
     discovery,
   );
   await saveTokens({ access: res.accessToken, refresh: res.refreshToken, expiresAt: Date.now() + (res.expiresIn ?? 3600) * 1000 });
+  await rememberAccount(res.accessToken);
   return true;
+}
+
+/** Best effort: the signed-in email, shown in Settings. */
+async function rememberAccount(token: string) {
+  try {
+    const r = await fetch(discovery.userInfoEndpoint, { headers: { Authorization: `Bearer ${token}` } });
+    await setMeta('google_account', r.ok ? ((await r.json()).email ?? null) : null);
+  } catch {
+    await setMeta('google_account', null);
+  }
+}
+
+export const getAccount = () => getMeta('google_account');
+
+/** Web: where the teacher started signing in. */
+export function takeReturnPath(): string {
+  const p = sessionStorage.getItem('google_oauth_return');
+  sessionStorage.removeItem('google_oauth_return');
+  return p && p !== '/oauth' ? p : '/';
 }
 
 /** Web: read the token Google put in the URL fragment. Returns false for a foreign or tampered redirect. */
@@ -95,6 +117,7 @@ export async function finishWebSignIn(hash: string): Promise<boolean> {
   const access = p.get('access_token');
   if (!access || !state || p.get('state') !== state) return false;
   await saveTokens({ access, expiresAt: Date.now() + (Number(p.get('expires_in')) || 3600) * 1000 });
+  await rememberAccount(access);
   return true;
 }
 
@@ -119,6 +142,7 @@ export async function getAccessToken(forceRefresh = false): Promise<string> {
 export async function signOut() {
   const t = await loadTokens();
   await clearGoogle();
+  await setMeta('google_account', null);
   const token = t?.refresh ?? t?.access;
   if (token) await fetch(`${discovery.revocationEndpoint}?token=${encodeURIComponent(token)}`, { method: 'POST' }).catch(() => {});
 }

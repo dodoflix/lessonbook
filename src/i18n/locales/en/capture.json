@@ -31,10 +31,8 @@
   },
   "today": {
     "scheduled": "Today's lessons",
-    "timetable": "Timetable",
     "nothing": "Nothing on the timetable today.",
     "logLesson": "Log a lesson",
-    "log": "Log",
     "last": "Last: {{topic}}",
     "logged": "Logged",
     "logA11y": "Log lesson with {{name}}",
@@ -90,16 +88,5 @@
     "deleteTitle": "Delete this lesson?",
     "deleteBody": "It will be removed from your records.",
     "saveError": "Could not save: {{error}}"
-  },
-  "timetable": {
-    "title": "Timetable",
-    "titleNew": "New weekly slot",
-    "titleEdit": "Edit weekly slot",
-    "add": "Add weekly slot",
-    "empty": "No weekly lessons yet. Add the ones that repeat every week and they will appear on Today with a one-tap Log button.",
-    "start": "Start time",
-    "delete": "Remove from timetable",
-    "deleteTitle": "Remove this slot?",
-    "deleteBody": "Lessons you have already logged are kept."
   }
 }

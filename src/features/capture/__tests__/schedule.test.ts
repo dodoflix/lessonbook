@@ -1,12 +1,13 @@
 import type { Lesson, Slot } from '@/db/schema';
+import { expandOccurrences } from '@/features/calendar/occurrences';
 
-import { agendaFor, dateParam, isValidDate, nextAttendance, parseTime, slotsOn, weekSummary } from '../schedule';
+import { agendaFor, dateParam, isValidDate, nextAttendance, parseTime, weekSummary } from '../schedule';
 
 const base = { updated_at: '', deleted: 0 as const };
 const slot = (o: Partial<Slot>): Slot => ({ ...base, id: 's', weekday: 4, start_time: '16:00', duration_min: 60, student_id: 'a', group_id: null, starts_on: '2026-01-01', ends_on: null, ...o });
 const lesson = (o: Partial<Lesson>): Lesson => ({
   ...base, id: 'l', date: '2026-12-03', start_time: null, duration_min: 60, student_id: 'a', group_id: null, topic: '', notes: '', homework: '',
-  homework_status: null, status: 'done', billable: 1, rate_cents: 4000, created_at: '', ...o,
+  homework_status: null, status: 'done', billable: 1, rate_cents: 4000, created_at: '', event_key: null, ...o,
 });
 
 describe('parseTime', () => {
@@ -23,36 +24,23 @@ describe('dates', () => {
   it('falls back to today for junk params', () => expect(dateParam('today')).toBe(dateParam(undefined)));
 });
 
-describe('slotsOn', () => {
-  // 2026-12-03 is a Thursday (ISO 4)
-  it('filters by weekday and validity window, sorted by time', () => {
-    const slots = [
-      slot({ id: 'late', start_time: '17:00' }),
-      slot({ id: 'early', start_time: '09:00' }),
-      slot({ id: 'tue', weekday: 2 }),
-      slot({ id: 'future', starts_on: '2026-12-10' }),
-      slot({ id: 'ended', ends_on: '2026-12-02' }),
-      slot({ id: 'lastday', ends_on: '2026-12-03', start_time: '12:00' }),
-    ];
-    expect(slotsOn(slots, '2026-12-03').map((s) => s.id)).toEqual(['early', 'lastday', 'late']);
-  });
-});
-
 describe('agendaFor', () => {
-  it('pairs logged lessons with their slot and lists the rest', () => {
+  // 2026-12-03 is a Thursday (ISO 4)
+  const day = (slots: Slot[], lessons: Lesson[]) => agendaFor(expandOccurrences(slots, [], lessons, '2026-12-03', '2026-12-03'), lessons, '2026-12-03');
+
+  it('pairs logged lessons with their session and lists unscheduled ones, by time', () => {
     const slots = [slot({ id: 's1', student_id: 'a', start_time: '15:00' }), slot({ id: 's2', student_id: 'b', start_time: '16:00' })];
     const lessons = [
-      lesson({ id: 'l1', student_id: 'a', topic: 'Fractions' }),
+      lesson({ id: 'l1', student_id: 'a', topic: 'Fractions', event_key: 's1:2026-12-03' }),
       lesson({ id: 'l2', student_id: 'c', start_time: '10:00' }),
       lesson({ id: 'old', date: '2026-12-02', student_id: 'b' }),
     ];
-    const items = agendaFor(slots, lessons, '2026-12-03');
-    expect(items.map((i) => [i.key, i.lesson?.id])).toEqual([['l2', 'l2'], ['s1', 'l1'], ['s2', undefined]]);
+    expect(day(slots, lessons).map((i) => [i.key, i.lesson?.id])).toEqual([['l2', 'l2'], ['s1:2026-12-03', 'l1'], ['s2:2026-12-03', undefined]]);
   });
-  it('gives two same-owner slots one lesson each', () => {
-    const slots = [slot({ id: 's1', start_time: '09:00' }), slot({ id: 's2', start_time: '11:00' })];
-    const lessons = [lesson({ id: 'x', start_time: '11:00' }), lesson({ id: 'y', start_time: '09:00' })];
-    expect(agendaFor(slots, lessons, '2026-12-03').map((i) => i.lesson?.id)).toEqual(['y', 'x']);
+
+  it('applies window and weekday rules through the engine', () => {
+    const slots = [slot({ id: 'tue', weekday: 2 }), slot({ id: 'future', starts_on: '2026-12-10' }), slot({ id: 'ended', ends_on: '2026-12-02' }), slot({ id: 'ok', start_time: '12:00' })];
+    expect(day(slots, []).map((i) => i.occurrence?.slotId)).toEqual(['ok']);
   });
 });
 

@@ -1,15 +1,15 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="1024" height="1024">
-  <!-- Lessonbook icon: open ruled notebook with a teal bookmark ribbon. Flat, no gradients. -->
-  <rect id="bg" width="1024" height="1024" fill="#F7F4EE"/>
+  <!-- Lessonbook icon: open ruled notebook with a violet bookmark ribbon. Flat, no gradients. -->
+  <rect id="bg" width="1024" height="1024" fill="#FFF7EC"/>
   <g id="art" transform="translate(0 10)">
-    <g fill="#FFFDF8" stroke="#23201C" stroke-width="26" stroke-linejoin="round">
+    <g fill="#FFFDF8" stroke="#2A1F3D" stroke-width="26" stroke-linejoin="round">
       <rect x="162" y="252" width="350" height="480" rx="40"/>
       <rect x="512" y="252" width="350" height="480" rx="40"/>
     </g>
-    <g stroke="#CBC3B3" stroke-width="18" stroke-linecap="round">
+    <g stroke="#D8C6AA" stroke-width="18" stroke-linecap="round">
       <path d="M222 360H452M222 440H452M222 520H452M222 600H400"/>
       <path d="M572 360H802M572 440H802M572 520H802M572 600H720"/>
     </g>
-    <path d="M474 212H550V792L512 748L474 792Z" fill="#0F766E" stroke="#F7F4EE" stroke-width="0"/>
+    <path d="M474 212H550V792L512 748L474 792Z" fill="#6240E8" stroke="#FFF7EC" stroke-width="0"/>
   </g>
 </svg>

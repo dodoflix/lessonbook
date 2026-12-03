@@ -31,10 +31,8 @@
   },
   "today": {
     "scheduled": "Bugünkü dersler",
-    "timetable": "Ders programı",
     "nothing": "Bugün programda ders yok.",
     "logLesson": "Ders kaydet",
-    "log": "Kaydet",
     "last": "Son: {{topic}}",
     "logged": "Kaydedildi",
     "logA11y": "{{name}} ile dersi kaydet",
@@ -90,16 +88,5 @@
     "deleteTitle": "Bu ders silinsin mi?",
     "deleteBody": "Ders kayıtlarınızdan kaldırılacak.",
     "saveError": "Kaydedilemedi: {{error}}"
-  },
-  "timetable": {
-    "title": "Ders programı",
-    "titleNew": "Yeni haftalık ders",
-    "titleEdit": "Haftalık dersi düzenle",
-    "add": "Haftalık ders ekle",
-    "empty": "Henüz haftalık ders yok. Her hafta tekrarlanan dersleri ekleyin; Bugün ekranında tek dokunuşluk Kaydet düğmesiyle görünürler.",
-    "start": "Başlangıç saati",
-    "delete": "Programdan kaldır",
-    "deleteTitle": "Bu ders programdan kaldırılsın mı?",
-    "deleteBody": "Daha önce kaydettiğiniz dersler korunur."
   }
 }

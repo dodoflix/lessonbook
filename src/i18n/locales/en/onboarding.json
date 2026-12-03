@@ -1,0 +1,45 @@
+{
+  "back": "Back",
+  "next": "Continue",
+  "skip": "Skip",
+  "progress": "Step {{step}} of {{total}}",
+  "welcome": {
+    "title": "Welcome to Lessonbook",
+    "subtitle": "Your lessons, students and earnings — in one happy place. Works offline.",
+    "language": "Choose your language"
+  },
+  "profile": {
+    "title": "Nice to meet you!",
+    "subtitle": "A few details so Lessonbook feels like yours. All optional.",
+    "name": "Your name",
+    "namePlaceholder": "e.g. Ms. Rivera",
+    "rate": "Default hourly rate",
+    "rateHint": "Used for new lessons. You can set a different rate for each student.",
+    "currency": "Currency",
+    "character": "Your character",
+    "randomize": "Shuffle",
+    "customize": "Customize",
+    "done": "Done"
+  },
+  "sync": {
+    "title": "Keep your lessons safe",
+    "subtitle": "Back up and sync, or keep everything on this device. Your choice.",
+    "googleTitle": "Connect Google Account",
+    "googleBody": "Automatic backup and sync across your devices. Your data goes only to your own Google Drive's hidden app folder.",
+    "localTitle": "Use offline (local only)",
+    "localBody": "Everything stays on this device. No account needed.",
+    "connecting": "Connecting…",
+    "connected": "Connected as {{account}}",
+    "connectedNoAccount": "Connected to Google",
+    "failed": "We couldn't connect to Google. Check your internet connection and try again.",
+    "continueOffline": "Continue offline",
+    "changeAnytime": "You can change this anytime in Settings."
+  },
+  "finish": {
+    "title": "You're all set!",
+    "titleNamed": "You're all set, {{name}}!",
+    "subtitle": "Log your first lesson in seconds with the + button.",
+    "start": "Start teaching",
+    "sample": "Explore with sample data"
+  }
+}

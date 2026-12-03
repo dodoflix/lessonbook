@@ -1,5 +1,6 @@
-import type { AttendanceStatus, Lesson, Slot } from '@/db/schema';
-import { addDays, fromISODate, isoWeekday, toISODate, today } from '@/domain/dates';
+import type { AttendanceStatus, Lesson } from '@/db/schema';
+import { addDays, fromISODate, toISODate, today } from '@/domain/dates';
+import type { Occurrence } from '@/features/calendar/occurrences';
 import { amountCents } from '@/domain/money';
 
 const p2 = (n: number) => String(n).padStart(2, '0');
@@ -24,47 +25,34 @@ export function dateParam(p: string | undefined): string {
   return p === 'yesterday' ? addDays(today(), -1) : today();
 }
 
-/** Slots that apply on `date`, ordered by start time. */
-export function slotsOn(slots: Slot[], date: string): Slot[] {
-  const weekday = isoWeekday(date);
-  return slots
-    .filter((s) => s.weekday === weekday && s.starts_on <= date && (s.ends_on === null || s.ends_on >= date))
-    .sort((a, b) => a.start_time.localeCompare(b.start_time));
-}
-
 export interface AgendaItem {
   key: string;
   time: string | null;
   durationMin: number;
   studentId: string | null;
   groupId: string | null;
-  slot?: Slot;
-  /** Set once the slot (or an unscheduled lesson) has been logged. */
+  /** Planned session (from the calendar engine); absent for a lesson logged without one. */
+  occurrence?: Occurrence;
+  /** Set once the session (or an unscheduled lesson) has been logged. */
   lesson?: Lesson;
 }
 
-type Owned = { student_id: string | null; group_id: string | null };
-const sameOwner = (a: Owned, b: Owned) => a.student_id === b.student_id && a.group_id === b.group_id;
-
-/** The day's schedule: each slot paired with its logged lesson, plus unscheduled lessons, by time. */
-export function agendaFor(slots: Slot[], lessons: Lesson[], date: string): AgendaItem[] {
-  const rest = lessons.filter((l) => l.date === date);
-  const items: AgendaItem[] = slotsOn(slots, date).map((slot) => {
-    let i = rest.findIndex((l) => sameOwner(l, slot) && l.start_time === slot.start_time);
-    if (i < 0) i = rest.findIndex((l) => sameOwner(l, slot));
-    const lesson = i < 0 ? undefined : rest.splice(i, 1)[0];
-    return {
-      key: slot.id,
-      time: lesson?.start_time ?? slot.start_time,
-      durationMin: lesson?.duration_min ?? slot.duration_min,
-      studentId: slot.student_id,
-      groupId: slot.group_id,
-      slot,
-      lesson,
-    };
-  });
-  for (const lesson of rest) {
-    items.push({ key: lesson.id, time: lesson.start_time, durationMin: lesson.duration_min, studentId: lesson.student_id, groupId: lesson.group_id, lesson });
+/** The day's schedule: the calendar's sessions (with their lessons) plus unscheduled lessons, by time. */
+export function agendaFor(occurrences: Occurrence[], lessons: Lesson[], date: string): AgendaItem[] {
+  const linked = new Set(occurrences.map((o) => o.lessonId));
+  const items: AgendaItem[] = occurrences
+    .filter((o) => o.date === date)
+    .map((o) => ({
+      key: o.key,
+      time: o.lesson?.start_time ?? o.startTime,
+      durationMin: o.lesson?.duration_min ?? o.durationMin,
+      studentId: o.studentId,
+      groupId: o.groupId,
+      occurrence: o,
+      lesson: o.lesson ?? undefined,
+    }));
+  for (const l of lessons) {
+    if (l.date === date && !linked.has(l.id)) items.push({ key: l.id, time: l.start_time, durationMin: l.duration_min, studentId: l.student_id, groupId: l.group_id, lesson: l });
   }
   return items.sort((a, b) => (a.time ?? '99:99').localeCompare(b.time ?? '99:99'));
 }

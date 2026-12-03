@@ -28,7 +28,7 @@ export interface SyncTarget {
 }
 
 /** Failure the teacher can act on; `code` maps to a translated message and recovery hint. */
-export type SyncErrorCode = 'offline' | 'server' | 'auth' | 'folderGone' | 'cors' | 'unknown';
+export type SyncErrorCode = 'offline' | 'server' | 'auth' | 'unknown';
 export class SyncError extends Error {
   constructor(
     public code: SyncErrorCode,
@@ -36,19 +36,11 @@ export class SyncError extends Error {
   ) {
     super(detail ?? code);
   }
-  /** Needs a user gesture (re-sign-in, re-pick folder) before syncing can continue. */
-  get needsReconnect() {
-    return this.code === 'auth' || this.code === 'folderGone';
+  /** Google access is gone or expired: the teacher has to sign in again. */
+  get needsSignIn() {
+    return this.code === 'auth';
   }
 }
 
 export const fileNameFor = (deviceId: string) => `lessonbook-${deviceId}.json`;
 export const isSyncFileName = (name: string) => /^lessonbook-.+\.json$/.test(name);
-
-/** Device-local reference to the chosen sync folder (never synced). Web keeps the handle in IndexedDB. */
-export interface FolderRef {
-  name: string;
-  uri?: string;
-  /** iOS security-scoped bookmark (base64). */
-  bookmark?: string;
-}

@@ -1,0 +1,100 @@
+{
+  "title": "Calendar",
+  "schedule": "Schedule",
+  "export": "Export to calendar app (.ics)",
+  "prevWeek": "Previous week",
+  "nextWeek": "Next week",
+  "open": "Calendar",
+  "view": { "week": "Week", "agenda": "Agenda" },
+  "sessionCount_one": "{{count}} session",
+  "sessionCount_other": "{{count}} sessions",
+  "addOn": "Schedule on {{date}}",
+  "nothing": "Nothing planned.",
+  "complete": "Complete",
+  "restore": "Restore",
+  "state": {
+    "upcoming": "Upcoming",
+    "now": "Now",
+    "checkin": "Needs check-in",
+    "done": "Done",
+    "no_show": "No-show",
+    "cancelled": "Cancelled"
+  },
+  "countdown": {
+    "in": "in {{time}}",
+    "left": "{{time}} left",
+    "ended": "ended {{time}} ago"
+  },
+  "conflict": {
+    "badge": "Overlaps",
+    "badgeA11y": "Overlaps another session",
+    "with": "Overlaps {{name}} ({{time}})"
+  },
+  "empty": {
+    "title": "Add a student first",
+    "body": "You need a student or a group before you can schedule sessions."
+  },
+  "new": { "title": "Schedule session" },
+  "form": {
+    "date": "Date",
+    "dateError": "Enter a valid date (YYYY-MM-DD)",
+    "otherDate": "Other date",
+    "startTime": "Start time",
+    "duration": "Duration",
+    "durationOther": "Other",
+    "minutes": "Minutes",
+    "once": "Just once",
+    "weekly": "Every week",
+    "repeatOn": "Repeat on",
+    "endsNever": "No end date",
+    "endsOn": "Ends on a date",
+    "endDate": "Last day",
+    "endError": "Enter a valid date on or after the first session"
+  },
+  "session": {
+    "title": "Session",
+    "gone": "This session no longer exists.",
+    "oneOff": "One-off session",
+    "repeats": "Every week: {{days}}",
+    "until": "until {{date}}",
+    "openLesson": "Open logged lesson",
+    "reschedule": "Reschedule this session",
+    "rescheduleHint": "Moves this session only.",
+    "rescheduleHintSeries": "Moves this session only; the weekly series stays as it is.",
+    "cancel": "Cancel this session",
+    "editSeries": "Edit weekly series",
+    "endSeries": "End series from {{date}}",
+    "delete": "Delete session"
+  },
+  "cancel": {
+    "title": "Cancel session",
+    "body": "What happened with {{name}}'s session?",
+    "plain": "Cancel session",
+    "plainHint": "It stays on the calendar as cancelled and nothing is charged.",
+    "noShow": "No-show, charge it",
+    "noShowHint": "Opens the lesson logger with the no-show status so you can bill it."
+  },
+  "end": {
+    "title": "End series?",
+    "body": "Sessions from {{date}} on disappear from your calendar. Lessons you already logged stay.",
+    "action": "End series"
+  },
+  "delete": {
+    "title": "Delete session?",
+    "body": "It will be removed from your calendar."
+  },
+  "series": {
+    "from": "Changes apply from {{date}} on. Earlier sessions stay as they were."
+  },
+  "upNext": {
+    "title": "Up next",
+    "howDid": "How did it go?",
+    "leftOff": "Where you left off: {{topic}}",
+    "details": "Details"
+  },
+  "section": {
+    "title": "Schedule",
+    "add": "Schedule lesson",
+    "empty": "Nothing scheduled yet."
+  }
+}

@@ -7,7 +7,7 @@ import { Icon, type IconName, type PressState, Text } from '@/ui/kit';
 import { radius, space, useTheme } from '@/ui/theme';
 
 import { agoText } from './messages';
-import { useSyncStatus } from './status';
+import { useSyncState } from './status';
 
 /** Re-render every `ms` so "2 min ago" stays true. */
 export function useNow(ms = 30_000) {
@@ -23,19 +23,17 @@ export function useNow(ms = 30_000) {
 export function SyncBadge() {
   const t = useT();
   const { c } = useTheme();
-  const s = useSyncStatus();
+  const s = useSyncState();
   const now = useNow();
 
-  const target = s.kind === 'folder' ? t('settings.sync.short.folder') : s.kind === 'gdrive' ? t('settings.sync.short.gdrive') : t('settings.sync.short.webdav');
   let icon: IconName = 'hard-drive';
   let color = c.muted;
   let text = t('settings.sync.badge.local');
-  if (s.kind !== 'none') {
+  if (s.connected) {
     if (s.state === 'syncing') [icon, text] = ['refresh-cw', t('settings.sync.badge.syncing')];
-    else if (s.state === 'idle') {
-      icon = 'check';
-      text = s.lastSyncedAt ? t('settings.sync.badge.synced', { ago: agoText(t, s.lastSyncedAt, now), target }) : t('settings.sync.badge.waiting', { target });
-    } else [icon, color, text] = ['alert-circle', c.warning, t('settings.sync.badge.attention', { target })];
+    else if (s.state === 'offline') [icon, text] = ['cloud-off', t('settings.sync.badge.offline')];
+    else if (s.state === 'error') [icon, color, text] = ['alert-circle', c.warning, t('settings.sync.badge.attention')];
+    else [icon, text] = ['check', s.lastSyncedAt ? t('settings.sync.badge.synced', { ago: agoText(t, s.lastSyncedAt, now) }) : t('settings.sync.badge.waiting')];
   }
 
   return (

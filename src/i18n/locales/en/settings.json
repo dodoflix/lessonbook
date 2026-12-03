@@ -4,7 +4,8 @@
     "title": "About you",
     "name": "Your name",
     "nameHint": "Shown on progress reports and statements.",
-    "namePlaceholder": "e.g. Ms. Taylor"
+    "namePlaceholder": "e.g. Ms. Taylor",
+    "customize": "Customize character"
   },
   "language": {
     "title": "Language"
@@ -20,62 +21,19 @@
   },
   "sync": {
     "title": "Sync between devices",
-    "local": {
-      "title": "Only on this device",
-      "body": "Nothing leaves this device."
-    },
-    "folder": {
-      "title": "Sync folder",
-      "body": "Any folder your cloud app syncs.",
-      "unsupported": "Needs Chrome or Edge on a computer."
-    },
-    "gdrive": {
-      "title": "Google Drive",
-      "body": "A private app folder in your Drive.",
-      "clientId": "Google client ID",
-      "clientIdOptional": "Your own Google client ID (optional)",
-      "clientIdHint": "Free to create in Google Cloud Console. It keeps sync under your own account.",
-      "connect": "Connect Google Drive",
-      "howTo": "How to get a client ID"
-    },
-    "webdav": {
-      "title": "WebDAV",
-      "body": "Nextcloud or any WebDAV server.",
-      "url": "Server address",
-      "user": "Username",
-      "password": "App password",
-      "passwordHint": "Create an app password in your server's security settings rather than using your main one.",
-      "passwordHintWeb": "Create an app password in your server's security settings. In a browser the server must also allow this site (CORS); see the guide.",
-      "connect": "Connect",
-      "howTo": "Setup guide"
-    },
-    "target": {
-      "folder": "folder “{{name}}”",
-      "gdrive": "Google Drive",
-      "webdav": "{{host}}"
-    },
-    "short": {
-      "folder": "Folder",
-      "gdrive": "Google Drive",
-      "webdav": "WebDAV"
-    },
-    "syncingWith": "Syncing with {{target}}",
     "syncing": "Syncing…",
     "lastSynced": "Last synced {{ago}}",
     "notYet": "Waiting for the first sync…",
     "skipped_one": "{{count}} file from another device couldn't be read yet. It will be retried.",
     "skipped_other": "{{count}} files from other devices couldn't be read yet. They will be retried.",
     "syncNow": "Sync now",
-    "stop": "Stop syncing",
-    "reconnectFolder": "Reconnect folder",
-    "reconnectGoogle": "Sign in to Google again",
-    "enterAgain": "Enter password again",
     "badge": {
       "local": "Local only",
       "syncing": "Syncing…",
-      "synced": "Synced {{ago}} · {{target}}",
-      "waiting": "Connected · {{target}}",
-      "attention": "Sync needs attention · {{target}}"
+      "synced": "Synced {{ago}} · Google Drive",
+      "waiting": "Google Drive connected",
+      "offline": "Offline · will sync later",
+      "attention": "Sync needs attention"
     },
     "ago": {
       "now": "just now",
@@ -91,25 +49,9 @@
         "message": "Couldn't reach the sync location.",
         "hint": "Your changes are safe on this device and will sync when you're back online."
       },
-      "cors": {
-        "message": "Couldn't reach the server from this browser.",
-        "hint": "Check the address and connection. Browsers also need the server to allow this site (CORS); the setup guide explains how."
-      },
       "auth": {
         "message": "Google needs you to sign in again.",
         "hint": "Tap “Sign in to Google again”. Nothing is lost."
-      },
-      "folderAccess": {
-        "message": "The browser needs your permission to use the folder again.",
-        "hint": "Tap “Reconnect folder” and allow access."
-      },
-      "password": {
-        "message": "The server refused the username or password.",
-        "hint": "Stop syncing and connect again with a fresh app password."
-      },
-      "folderGone": {
-        "message": "The sync folder is no longer available.",
-        "hint": "Tap “Reconnect folder” and pick it again (or a new one)."
       },
       "server": {
         "message": "The sync location returned an error.",
@@ -119,7 +61,20 @@
         "message": "Sync stopped because of an unexpected problem.",
         "hint": "Your data on this device is fine. Try “Sync now”."
       }
-    }
+    },
+    "pitch": "Keep your lessons, students and payments on all your devices. Sign in with Google once; Lessonbook does the rest.",
+    "connect": "Connect Google Account",
+    "connectFailed": "Couldn't connect to Google. Check your connection and try again.",
+    "local": "Not connected? Everything stays on this device only.",
+    "advanced": "Advanced",
+    "clientId": "Google client ID",
+    "clientIdOptional": "Your own Google client ID (optional)",
+    "clientIdHint": "Free to create in Google Cloud Console. Keeps sync under your own Google project.",
+    "clientIdRequired": "This build has no built-in Google sign-in. Paste your own client ID to connect.",
+    "howTo": "How to get a client ID",
+    "connected": "Connected to Google Drive",
+    "signInAgain": "Sign in to Google again",
+    "disconnect": "Disconnect"
   },
   "backup": {
     "title": "Backup",

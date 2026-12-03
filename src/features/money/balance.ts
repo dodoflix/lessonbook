@@ -94,7 +94,9 @@ export function accountInfo(
     ? ledger.students.get(a.studentId)
     : ledger.groups.get(a.groupId!);
   return {
+    id: (a.studentId ?? a.groupId)!,
     name: row?.name ?? t("money.removed"),
+    avatar: (a.studentId && (row as Student | undefined)?.avatar) || null,
     color: row?.color ?? 0,
     isGroup: !a.studentId,
   };

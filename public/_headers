@@ -1,4 +1,0 @@
-# Netlify / Cloudflare Pages. Required for the OPFS-backed SQLite on web.
-/*
-  Cross-Origin-Embedder-Policy: credentialless
-  Cross-Origin-Opener-Policy: same-origin

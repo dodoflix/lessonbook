@@ -1,0 +1,45 @@
+{
+  "back": "Geri",
+  "next": "Devam",
+  "skip": "Atla",
+  "progress": "Adım {{step}} / {{total}}",
+  "welcome": {
+    "title": "Lessonbook'a hoş geldiniz",
+    "subtitle": "Derslerin, öğrencilerin ve kazancın — tek bir mutlu yerde. İnternetsiz de çalışır.",
+    "language": "Dilinizi seçin"
+  },
+  "profile": {
+    "title": "Tanıştığımıza memnun olduk!",
+    "subtitle": "Lessonbook'u size göre ayarlamak için birkaç bilgi. Hepsi isteğe bağlı.",
+    "name": "Adınız",
+    "namePlaceholder": "örn. Ayşe Öğretmen",
+    "rate": "Varsayılan saat ücreti",
+    "rateHint": "Yeni derslerde kullanılır. Her öğrenci için farklı bir ücret belirleyebilirsiniz.",
+    "currency": "Para birimi",
+    "character": "Karakteriniz",
+    "randomize": "Karıştır",
+    "customize": "Özelleştir",
+    "done": "Bitti"
+  },
+  "sync": {
+    "title": "Derslerin güvende kalsın",
+    "subtitle": "Yedekleyip eşitleyin ya da her şeyi bu cihazda tutun. Seçim sizin.",
+    "googleTitle": "Google Hesabını bağla",
+    "googleBody": "Cihazlarınız arasında otomatik yedekleme ve eşitleme. Verileriniz yalnızca kendi Google Drive'ınızdaki gizli uygulama klasörüne gider.",
+    "localTitle": "Çevrimdışı kullan (yalnızca bu cihaz)",
+    "localBody": "Her şey bu cihazda kalır. Hesap gerekmez.",
+    "connecting": "Bağlanıyor…",
+    "connected": "{{account}} olarak bağlandı",
+    "connectedNoAccount": "Google'a bağlandı",
+    "failed": "Google'a bağlanamadık. İnternet bağlantınızı kontrol edip tekrar deneyin.",
+    "continueOffline": "Çevrimdışı devam et",
+    "changeAnytime": "Bunu istediğiniz zaman Ayarlar'dan değiştirebilirsiniz."
+  },
+  "finish": {
+    "title": "Her şey hazır!",
+    "titleNamed": "Her şey hazır, {{name}}!",
+    "subtitle": "+ düğmesiyle ilk dersinizi saniyeler içinde kaydedin.",
+    "start": "Öğretmeye başla",
+    "sample": "Örnek verilerle keşfet"
+  }
+}

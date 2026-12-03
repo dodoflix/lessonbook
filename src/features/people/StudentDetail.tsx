@@ -1,13 +1,14 @@
 import { router } from 'expo-router';
-import { View } from 'react-native';
+import { Pressable, View } from 'react-native';
 
 import { save } from '@/db/db';
 import type { HomeworkStatus } from '@/db/schema';
 import { useFormat } from '@/domain/format';
+import { ScheduleSection } from '@/features/calendar/ScheduleSection';
 import { useAccountBalance } from '@/features/money/balance';
 import { useT } from '@/i18n';
-import { Avatar, Button, Chip, Screen, Section, Text } from '@/ui/kit';
-import { space, useTheme } from '@/ui/theme';
+import { Avatar, Button, Card, Chip, Screen, Section, Text } from '@/ui/kit';
+import { radius, space, useTheme } from '@/ui/theme';
 
 import { useStudent, useStudentLessons } from './data';
 import { ActionRow, BalanceSection, ContactLink, DetailHeader, Loading, NotFound } from './DetailBits';
@@ -19,7 +20,7 @@ import { SyllabusSection } from './SyllabusSection';
 export function StudentDetail({ id }: { id: string }) {
   const t = useT();
   const f = useFormat();
-  const { c } = useTheme();
+  const { c, sections } = useTheme();
   const student = useStudent(id);
   const lessons = useStudentLessons(id);
   const balance = useAccountBalance({ studentId: id });
@@ -38,9 +39,13 @@ export function StudentDetail({ id }: { id: string }) {
   const hwLabel: Record<HomeworkStatus, string> = { done: t('people.lessons.hwDone'), partial: t('people.lessons.hwPartial'), missed: t('people.lessons.hwMissed') };
 
   return (
-    <Screen>
+    <Screen section="students">
       <DetailHeader
-        avatar={<Avatar name={student.name} color={student.color} size={56} />}
+        avatar={
+          <Pressable accessibilityRole="button" accessibilityLabel={t('avatar.edit')} onPress={() => router.push({ pathname: '/avatar', params: { studentId: id } })}>
+            <Avatar name={student.name} avatar={student.avatar} seed={student.id} color={student.color} size={80} />
+          </Pressable>
+        }
         title={student.name}
         subtitle={[student.subject, student.archived ? t('people.archived') : ''].filter(Boolean).join(' · ')}>
         <View>
@@ -48,9 +53,11 @@ export function StudentDetail({ id }: { id: string }) {
           <ContactLink label={t('people.student')} value={student.contact} />
         </View>
         {stats.length ? (
-          <Text variant="small" color={c.muted} tabular>
-            {stats.join(' · ')}
-          </Text>
+          <View style={{ alignSelf: 'flex-start', paddingVertical: space.xs, paddingHorizontal: space.md, borderRadius: radius.pill, backgroundColor: sections.students.bg }}>
+            <Text variant="label" color={sections.students.fg} tabular>
+              {stats.join(' · ')}
+            </Text>
+          </View>
         ) : null}
         <ActionRow>
           <Button kind="primary" icon="plus" label={t('common.logLesson')} onPress={() => router.push({ pathname: '/log', params: { studentId: id } })} />
@@ -60,9 +67,9 @@ export function StudentDetail({ id }: { id: string }) {
         </ActionRow>
       </DetailHeader>
 
-      <Section title={t('people.leftOff.title')}>
+      <Section title={t('people.leftOff.title')} icon="flag" tint="students">
         {last ? (
-          <View style={{ gap: space.xs }}>
+          <Card style={{ gap: space.xs }}>
             <Text variant="small" color={c.muted}>
               {f.relativeDay(last.date)} · {f.duration(last.duration_min)}
             </Text>
@@ -81,12 +88,13 @@ export function StudentDetail({ id }: { id: string }) {
                 </View>
               </View>
             ) : null}
-          </View>
+          </Card>
         ) : (
           <Text color={c.muted}>{t('people.leftOff.empty')}</Text>
         )}
       </Section>
 
+      <ScheduleSection owner={{ studentId: id }} />
       <SyllabusSection owner={{ studentId: id }} />
       <LessonsSection lessons={lessons} />
       <ScoresSection studentId={id} />

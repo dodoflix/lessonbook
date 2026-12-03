@@ -76,6 +76,8 @@ export interface Lesson extends Synced {
   billable: 0 | 1;
   rate_cents: number; // snapshot at log time; per student when group billing = per_student
   created_at: string;
+  /** Occurrence this lesson completes (see Occurrence keys on CalendarEvent); null = unscheduled. */
+  event_key: string | null;
 }
 
 /** id = `${lesson_id}:${student_id}` */
@@ -126,6 +128,27 @@ export interface Slot extends Synced {
   ends_on: string | null;
 }
 
+export type EventStatus = 'scheduled' | 'cancelled';
+
+/**
+ * A calendar entry that is not plain slot expansion. Two kinds:
+ * - One-off session: `slot_id` null, random id. Its occurrence key is its id.
+ * - Override of one slot occurrence: `slot_id` set, id = `${slot_id}:${original date}` (deterministic,
+ *   so two devices editing the same occurrence converge). It replaces that occurrence wherever its
+ *   own `date`/`start_time` say (= reschedule), or hides it with status 'cancelled'.
+ *   Its occurrence key is its id. Exactly one of student_id / group_id is set.
+ */
+export interface CalendarEvent extends Synced {
+  slot_id: ID | null;
+  date: string;
+  start_time: string | null;
+  duration_min: number;
+  student_id: ID | null;
+  group_id: ID | null;
+  status: EventStatus;
+  note: string;
+}
+
 /** Synced key/value; `value` is JSON. Use useSettings()/setSetting() rather than this table. */
 export interface SettingRow extends Synced {
   value: string;
@@ -141,6 +164,7 @@ export interface Rows {
   assessments: Assessment;
   payments: Payment;
   slots: Slot;
+  events: CalendarEvent;
   settings: SettingRow;
 }
 export type TableName = keyof Rows;
@@ -150,12 +174,13 @@ export const COLUMNS: { [T in TableName]: readonly Exclude<keyof Rows[T], keyof 
   students: ['name', 'subject', 'color', 'rate_cents', 'guardian_name', 'guardian_contact', 'contact', 'notes', 'archived', 'created_at', 'avatar'],
   groups: ['name', 'subject', 'color', 'rate_cents', 'billing', 'notes', 'archived', 'created_at'],
   group_members: ['group_id', 'student_id'],
-  lessons: ['date', 'start_time', 'duration_min', 'student_id', 'group_id', 'topic', 'notes', 'homework', 'homework_status', 'status', 'billable', 'rate_cents', 'created_at'],
+  lessons: ['date', 'start_time', 'duration_min', 'student_id', 'group_id', 'topic', 'notes', 'homework', 'homework_status', 'status', 'billable', 'rate_cents', 'created_at', 'event_key'],
   attendance: ['lesson_id', 'student_id', 'status'],
   syllabus_items: ['student_id', 'group_id', 'title', 'position', 'covered_on', 'lesson_id', 'created_at'],
   assessments: ['student_id', 'date', 'title', 'score', 'max_score', 'notes'],
   payments: ['student_id', 'group_id', 'date', 'amount_cents', 'method', 'note'],
   slots: ['weekday', 'start_time', 'duration_min', 'student_id', 'group_id', 'starts_on', 'ends_on'],
+  events: ['slot_id', 'date', 'start_time', 'duration_min', 'student_id', 'group_id', 'status', 'note'],
   settings: ['value'],
 };
 
@@ -197,4 +222,11 @@ export const MIGRATIONS: string[] = [
   CREATE INDEX members_group ON group_members(group_id);
   `,
   `ALTER TABLE students ADD COLUMN avatar TEXT;`,
+  `
+  CREATE TABLE events (${SYNC}, slot_id TEXT, date TEXT NOT NULL, start_time TEXT, duration_min INTEGER NOT NULL DEFAULT 60,
+    student_id TEXT, group_id TEXT, status TEXT NOT NULL DEFAULT 'scheduled', note TEXT NOT NULL DEFAULT '');
+  CREATE INDEX events_date ON events(date);
+  ALTER TABLE lessons ADD COLUMN event_key TEXT;
+  CREATE INDEX lessons_event ON lessons(event_key);
+  `,
 ];

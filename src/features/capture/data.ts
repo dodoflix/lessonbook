@@ -8,6 +8,7 @@ export interface Owner {
   name: string;
   subject: string;
   color: number;
+  avatar: string | null; // character JSON (students only)
   rate_cents: number | null;
   billing: GroupBilling | null;
   archived: 0 | 1;
@@ -21,9 +22,9 @@ export const ownerCols = (o: Owner) => (o.kind === 'student' ? { student_id: o.i
 export function useOwners(): Owner[] | undefined {
   const rows = useQuery<Owner>(
     `SELECT o.*, ll.last AS last FROM (
-       SELECT 'student' AS kind, id, name, subject, color, rate_cents, NULL AS billing, archived FROM students WHERE deleted = 0
+       SELECT 'student' AS kind, id, name, subject, color, avatar, rate_cents, NULL AS billing, archived FROM students WHERE deleted = 0
        UNION ALL
-       SELECT 'group', id, name, subject, color, rate_cents, billing, archived FROM groups WHERE deleted = 0
+       SELECT 'group', id, name, subject, color, NULL, rate_cents, billing, archived FROM groups WHERE deleted = 0
      ) o LEFT JOIN (
        SELECT COALESCE(student_id, group_id) AS owner_id, MAX(date) AS last FROM lessons WHERE deleted = 0 GROUP BY owner_id
      ) ll ON ll.owner_id = o.id`,

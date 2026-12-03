@@ -1,0 +1,26 @@
+{
+  "title": "{{name}} için karakter",
+  "titleTeacher": "Senin karakterin",
+  "edit": "Karakteri düzenle",
+  "preview": "Karakter önizlemesi",
+  "randomize": "Karıştır",
+  "customize": "Özelleştir",
+  "optionN": "Seçenek {{n}}",
+  "colorN": "Renk {{n}}",
+  "tab": {
+    "hair": "Saç",
+    "face": "Yüz",
+    "glasses": "Gözlük",
+    "outfit": "Kıyafet",
+    "extras": "Ekstralar",
+    "background": "Arka plan"
+  },
+  "row": {
+    "style": "Stil",
+    "color": "Renk",
+    "skin": "Ten",
+    "shape": "Şekil",
+    "expression": "İfade",
+    "pattern": "Desen"
+  }
+}

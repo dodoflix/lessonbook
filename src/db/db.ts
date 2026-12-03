@@ -22,7 +22,7 @@ export const nowIso = () => new Date().toISOString();
 /** Open (and migrate) the local database. Idempotent. */
 export async function openDb(name = 'lessonbook.db'): Promise<void> {
   if (db) return;
-  const d = await SQLite.openDatabaseAsync(name);
+  const d = await openWithRetry(name);
   await d.execAsync('PRAGMA journal_mode = WAL;');
   const { user_version } = (await d.getFirstAsync<{ user_version: number }>('PRAGMA user_version'))!;
   for (let v = user_version; v < MIGRATIONS.length; v++) {
@@ -41,6 +41,21 @@ export async function openDb(name = 'lessonbook.db'): Promise<void> {
     `SELECT MAX(s) AS s FROM (${TABLES.map((t) => `SELECT MAX(updated_at) AS s FROM ${t}`).join(' UNION ALL ')})`,
   );
   clock.initClock(deviceId, highest?.s);
+}
+
+/**
+ * On web the database file is an OPFS access handle that the previous page's worker may still
+ * hold for a moment after a reload (or another tab holds it). Retry briefly before giving up.
+ */
+async function openWithRetry(name: string): Promise<SQLite.SQLiteDatabase> {
+  for (let attempt = 0; ; attempt++) {
+    try {
+      return await SQLite.openDatabaseAsync(name);
+    } catch (e) {
+      if (attempt >= 8) throw e;
+      await new Promise((r) => setTimeout(r, 150 * (attempt + 1)));
+    }
+  }
 }
 
 // ---- change notification -------------------------------------------------

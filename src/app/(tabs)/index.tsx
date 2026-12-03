@@ -1,56 +1,67 @@
 import { router } from 'expo-router';
 import { type ReactNode, use } from 'react';
-import { ScrollView, View } from 'react-native';
+import { ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useQuery } from '@/db/db';
 import { loadSampleData } from '@/db/sample';
-import type { GroupBilling, Lesson, Slot } from '@/db/schema';
+import type { GroupBilling, Lesson } from '@/db/schema';
 import { useSettings } from '@/db/settings';
 import { addDays, isoWeekday, startOfWeek, today } from '@/domain/dates';
 import { useFormat } from '@/domain/format';
 import { type Owner, ownerId, useOwners } from '@/features/capture/data';
 import { AgendaRow, LessonRow } from '@/features/capture/rows';
+import { useOccurrences, pickUpNext } from '@/features/calendar/occurrences';
+import { UpNext } from '@/features/calendar/UpNext';
+import { useNow } from '@/features/calendar/useNow';
 import { agendaFor, weekSummary } from '@/features/capture/schedule';
 import { useT } from '@/i18n';
-import { Button, Card, Divider, EmptyState, Loading, Section, TabBarInset, Text } from '@/ui/kit';
-import { space, useLayout, useTheme } from '@/ui/theme';
+import { Button, Card, Divider, EmptyState, HeaderGlow, Icon, IconBadge, IconButton, Loading, Reveal, Section, TabBarInset, Text } from '@/ui/kit';
+import { radius, space, useLayout, useTheme } from '@/ui/theme';
 
 const logPath = (params: Record<string, string>) => router.push({ pathname: '/log', params });
 
 function Frame({ title, subtitle, children }: { title: string; subtitle: string; children: ReactNode }) {
-  const { c } = useTheme();
+  const t = useT();
+  const { c, sections } = useTheme();
   const { wide, desktop } = useLayout();
   const insets = useSafeAreaInsets();
   const bottom = use(TabBarInset);
   return (
-    <ScrollView style={{ flex: 1, backgroundColor: c.bg }} contentContainerStyle={{ paddingBottom: space.xxxl + bottom + insets.bottom }}>
-      <View style={{ width: '100%', maxWidth: desktop ? 1080 : 784, alignSelf: 'center', paddingHorizontal: wide ? space.xxl : space.lg }}>
-        <View style={{ paddingTop: (wide ? space.xxl : space.lg) + (wide ? 0 : insets.top), paddingBottom: space.sm }}>
-          <Text variant={wide ? 'display' : 'title'} accessibilityRole="header">
-            {title}
-          </Text>
-          <Text color={c.muted} style={{ marginTop: 2 }}>
-            {subtitle}
-          </Text>
+    <View style={{ flex: 1, backgroundColor: c.bg }}>
+      <HeaderGlow section="today" />
+      <ScrollView style={{ flex: 1 }} contentContainerStyle={{ paddingBottom: space.xxxl + bottom + insets.bottom }}>
+        <View style={{ width: '100%', maxWidth: desktop ? 1080 : 784, alignSelf: 'center', paddingHorizontal: wide ? space.xxl : space.lg }}>
+          <View style={{ flexDirection: 'row', alignItems: 'flex-start', gap: space.md, paddingTop: (wide ? space.xxl : space.lg) + (wide ? 0 : insets.top), paddingBottom: space.md }}>
+            <View style={{ flex: 1 }}>
+              <Text variant={wide ? 'display' : 'title'} accessibilityRole="header">
+                {title}
+              </Text>
+              <Text variant="bodyStrong" color={sections.today.fg} style={{ marginTop: 2 }}>
+                {subtitle}
+              </Text>
+            </View>
+            {wide ? null : <IconButton icon="settings" label={t('ui.nav.settings')} onPress={() => router.navigate('/settings')} />}
+          </View>
+          {children}
         </View>
-        {children}
-      </View>
-    </ScrollView>
+      </ScrollView>
+    </View>
   );
 }
 
 export default function Today() {
   const t = useT();
   const f = useFormat();
-  const { c } = useTheme();
+  const { c, sections, shadows } = useTheme();
   const { desktop } = useLayout();
   const settings = useSettings();
   const owners = useOwners();
+  const clock = useNow();
   const now = today();
   const since = [startOfWeek(now), addDays(now, -6)].sort()[0];
 
-  const slots = useQuery<Slot>('SELECT * FROM slots WHERE deleted = 0');
+  const occs = useOccurrences(now, now);
   const lessons = useQuery<Lesson>(
     `SELECT * FROM lessons WHERE deleted = 0 AND date >= ? ORDER BY date DESC, COALESCE(start_time, '') DESC, created_at DESC`,
     [since],
@@ -78,13 +89,14 @@ export default function Today() {
   const title = name ? t('capture.greeting.withName', { greeting, name }) : greeting;
   const subtitle = `${f.weekday(isoWeekday(now))}, ${f.date(now, 'long')}`;
 
-  if (!owners || !slots || !lessons || !lastTopics || !attendance || !members) return <Loading />;
+  if (!owners || !occs || !lessons || !lastTopics || !attendance || !members) return <Loading />;
 
   if (owners.length === 0) {
     return (
       <Frame title={title} subtitle={subtitle}>
         <EmptyState
           icon="book-open"
+          tint="today"
           title={t('capture.today.emptyTitle')}
           body={t('capture.today.emptyBody')}
           action={
@@ -105,10 +117,11 @@ export default function Today() {
 
   const last = new Map(lastTopics.map((r) => [r.oid, r.topic]));
   const agenda = agendaFor(
-    slots.filter((s) => byId.get(ownerId(s)) && !byId.get(ownerId(s))!.archived),
+    occs.filter((o) => byId.has((o.studentId ?? o.groupId)!)),
     lessons.filter((l) => byId.has(ownerId(l))),
     now,
   );
+  const upNext = pickUpNext(occs, clock.date, clock.time);
   const weekEnd = addDays(startOfWeek(now), 6);
   const week = weekSummary(lessons.filter((l) => l.date >= startOfWeek(now) && l.date <= weekEnd && byId.has(ownerId(l))), perStudent);
   const earlier = lessons.filter((l) => l.date < now && l.date >= addDays(now, -6) && byId.has(ownerId(l)));
@@ -118,50 +131,55 @@ export default function Today() {
   const schedule = (
     <Section
       title={t('capture.today.scheduled')}
+      icon="sun"
+      tint="today"
       style={{ marginTop: space.lg }}
-      action={<Button kind="ghost" icon="calendar" label={t('capture.today.timetable')} onPress={() => router.push('/timetable')} />}>
+      action={<Button kind="ghost" icon="calendar" label={t('calendar.open')} onPress={() => router.navigate('/calendar')} />}>
       {agenda.length ? (
         <Card padded={false}>
           {agenda.map((item, i) => {
             const owner = byId.get(item.studentId ?? item.groupId!)!;
             return (
-              <View key={item.key}>
+              <Reveal key={item.key} index={i}>
                 {i ? <Divider /> : null}
                 <AgendaRow
                   item={item}
                   owner={owner}
                   lastTopic={last.get(owner.id)}
-                  onPress={() => (item.lesson ? logPath({ lessonId: item.lesson.id }) : logPath({ slotId: item.slot!.id, date: 'today' }))}
+                  now={clock}
+                  onPress={() => (item.lesson ? logPath({ lessonId: item.lesson.id }) : router.push({ pathname: '/session', params: { key: item.occurrence!.key, date: item.occurrence!.date } }))}
+                  onComplete={() => logPath({ eventKey: item.occurrence!.key, date: item.occurrence!.date })}
                 />
-              </View>
+              </Reveal>
             );
           })}
         </Card>
       ) : (
-        <View style={{ gap: space.md, alignItems: 'flex-start' }}>
-          <Text color={c.muted}>{t('capture.today.nothing')}</Text>
+        <Card style={{ flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: space.md }}>
+          <IconBadge icon="coffee" tint="today" size={44} />
+          <Text style={{ flex: 1, minWidth: 160 }}>{t('capture.today.nothing')}</Text>
           <Button icon="plus" label={t('capture.today.logLesson')} onPress={() => router.push('/log')} />
-        </View>
+        </Card>
       )}
     </Section>
   );
 
   const recent = (
-    <Section title={t('capture.today.recent')} style={{ marginTop: desktop ? space.lg : space.xl }}>
+    <Section title={t('capture.today.recent')} icon="clock" tint="calendar" style={{ marginTop: desktop ? space.lg : space.xl }}>
       {days.length ? (
         days.map((day) => (
           <View key={day} style={{ marginBottom: space.md, gap: space.xs }}>
-            <Text variant="label" color={c.muted}>
+            <Text variant="label" color={c.muted} style={{ paddingLeft: space.xs }}>
               {f.relativeDay(day)}
             </Text>
             <Card padded={false}>
               {earlier
                 .filter((l) => l.date === day)
                 .map((l, i) => (
-                  <View key={l.id}>
+                  <Reveal key={l.id} index={i}>
                     {i ? <Divider /> : null}
                     <LessonRow lesson={l} owner={byId.get(ownerId(l))!} onPress={() => logPath({ lessonId: l.id })} />
-                  </View>
+                  </Reveal>
                 ))}
             </Card>
           </View>
@@ -175,10 +193,14 @@ export default function Today() {
   return (
     <Frame title={title} subtitle={subtitle}>
       {week.count || week.cents ? (
-        <Text color={c.muted} tabular>
-          {t('capture.today.week', { summary })}
-        </Text>
+        <View style={[{ alignSelf: 'flex-start', flexDirection: 'row', alignItems: 'center', gap: space.sm, paddingVertical: space.sm, paddingHorizontal: space.md, borderRadius: radius.pill, backgroundColor: c.surface, borderWidth: StyleSheet.hairlineWidth, borderColor: c.border }, shadows.card]}>
+          <Icon name="trending-up" size={16} color={sections.today.fg} />
+          <Text variant="small" color={sections.today.fg} tabular style={{ flexShrink: 1 }}>
+            {t('capture.today.week', { summary })}
+          </Text>
+        </View>
       ) : null}
+      {upNext ? <UpNext occ={upNext} owner={byId.get((upNext.studentId ?? upNext.groupId)!)!} lastTopic={last.get((upNext.studentId ?? upNext.groupId)!)} now={clock} /> : null}
       {desktop ? (
         <View style={{ flexDirection: 'row', gap: space.xxl, alignItems: 'flex-start' }}>
           <View style={{ flex: 1.2, minWidth: 0 }}>{schedule}</View>

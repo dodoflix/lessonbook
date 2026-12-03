@@ -25,13 +25,14 @@ export function LessonsSection({ lessons }: { lessons: (Lesson & { att?: Attenda
   const tone = (s: HomeworkStatus) => ({ done: 'success', partial: 'warning', missed: 'danger' } as const)[s];
 
   return (
-    <Section title={t('people.lessons.title')}>
+    <Section title={t('people.lessons.title')} icon="book-open" tint="students">
       {lessons.length ? null : <Text color={c.muted}>{t('people.lessons.empty')}</Text>}
-      {rows.map((l) => {
+      {rows.map((l, i) => {
         const att = effectiveAttendance(l);
         return (
           <ListRow
             key={l.id}
+            index={i}
             title={l.topic || t('people.lessons.noTopic')}
             subtitle={`${f.relativeDay(l.date)} · ${f.duration(l.duration_min)}`}
             onPress={() => router.push({ pathname: '/log', params: { lessonId: l.id } })}

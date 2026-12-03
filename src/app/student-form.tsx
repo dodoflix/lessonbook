@@ -7,10 +7,12 @@ import { useSettings } from '@/db/settings';
 import type { Student } from '@/db/schema';
 import { useFormat } from '@/domain/format';
 import { parseMoney } from '@/domain/money';
+import { AvatarCreator } from '@/features/avatar/AvatarCreator';
+import { avatarFromSeed, parseAvatar, randomAvatar, serializeAvatar } from '@/features/avatar/spec';
 import { deleteStudent } from '@/features/people/data';
 import { ConfirmDelete, SubjectField, Swatches } from '@/features/people/ui';
 import { useT } from '@/i18n';
-import { Button, Field, Sheet, Text } from '@/ui/kit';
+import { Avatar, Button, Field, Sheet, Text } from '@/ui/kit';
 import { space, useTheme } from '@/ui/theme';
 
 const close = () => router.back();
@@ -40,6 +42,8 @@ function Body({ initial, nextColor }: { initial: Student | null; nextColor: numb
   const [notes, setNotes] = useState(initial?.notes ?? '');
   const [more, setMore] = useState(!!(initial && (initial.guardian_name || initial.guardian_contact || initial.contact || initial.notes)));
   const [busy, setBusy] = useState(false);
+  const [spec, setSpec] = useState(() => parseAvatar(initial?.avatar) ?? (initial ? avatarFromSeed(initial.id) : randomAvatar()));
+  const [custom, setCustom] = useState(false);
 
   const rateCents = parseMoney(rate);
   const rateBad = rate.trim() !== '' && rateCents === null;
@@ -53,6 +57,7 @@ function Body({ initial, nextColor }: { initial: Student | null; nextColor: numb
       name: name.trim(),
       subject: subject.trim(),
       color,
+      avatar: serializeAvatar(spec),
       rate_cents: rateCents,
       guardian_name: guardianName.trim(),
       guardian_contact: guardianContact.trim(),
@@ -69,6 +74,20 @@ function Body({ initial, nextColor }: { initial: Student | null; nextColor: numb
       title={initial ? t('people.form.editStudent') : t('people.form.newStudent')}
       onClose={close}
       primary={{ label: t('common.actions.save'), onPress: submit, disabled: !canSave, loading: busy }}>
+      {custom ? (
+        <>
+          <AvatarCreator value={spec} onChange={setSpec} />
+          <Button kind="ghost" icon="check" label={t('common.actions.done')} onPress={() => setCustom(false)} style={{ alignSelf: 'center' }} />
+        </>
+      ) : (
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.lg }}>
+          <Avatar name={name} avatar={serializeAvatar(spec)} size={72} />
+          <View style={{ flex: 1, flexDirection: 'row', flexWrap: 'wrap', gap: space.sm }}>
+            <Button icon="shuffle" label={t('avatar.randomize')} onPress={() => setSpec(randomAvatar())} />
+            <Button kind="ghost" icon="edit-2" label={t('avatar.customize')} onPress={() => setCustom(true)} />
+          </View>
+        </View>
+      )}
       <Field label={t('people.form.name')} value={name} onChangeText={setName} autoFocus autoCapitalize="words" onSubmitEditing={submit} returnKeyType="done" />
       <SubjectField value={subject} onChange={setSubject} />
       <View style={{ gap: space.sm }}>

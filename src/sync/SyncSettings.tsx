@@ -3,56 +3,66 @@ import { Linking, Platform, View } from 'react-native';
 
 import { getMeta } from '@/db/db';
 import { useT } from '@/i18n';
-import { Button, Card, Divider, Field, Icon, type IconName, ListRow, Section, Text } from '@/ui/kit';
+import { Button, Card, Field, Icon, ListRow, Section, Text } from '@/ui/kit';
 import { space, useTheme } from '@/ui/theme';
 
 import { exportBackup, pickBackup, restoreBackup, type RestorePreview } from './backup';
 import { builtInClientId, setCustomClientId } from './google';
-import { connectFolder, connectGoogle, connectWebdav, disconnect, reconnect, syncNow } from './manager';
+import { connectGoogle, disconnectGoogle, syncNow } from './manager';
 import { agoText, syncErrorText } from './messages';
 import { useNow } from './SyncBadge';
-import { useSyncStatus } from './status';
-import { folderSupported } from './targets/folder';
-import { SyncError } from './types';
+import { useSyncState } from './status';
 
-export const REPO_URL = 'https://github.com/lessonbook/lessonbook';
+export const REPO_URL = 'https://github.com/dodoflix/lessonbook';
 const GUIDE_URL = `${REPO_URL}/blob/main/docs/sync.md`;
 
-type Panel = null | 'google' | 'webdav';
-
-/** Sync method rows (not connected) or the status card (connected). */
+/** Connect with one tap, or show the connection and its status. */
 export function SyncSection() {
   const t = useT();
   const { c } = useTheme();
-  const s = useSyncStatus();
+  const s = useSyncState();
   const now = useNow();
-  const [panel, setPanel] = useState<Panel>(null);
-  const [error, setError] = useState<SyncError | null>(null);
+  const [advanced, setAdvanced] = useState(false);
+  const [clientId, setClientId] = useState<string | null>(null); // null = still loading
+  const [busy, setBusy] = useState(false);
+  const [failed, setFailed] = useState(false);
 
-  const run = async (fn: () => Promise<unknown>) => {
-    setError(null);
+  useEffect(() => {
+    getMeta('google_client_id').then((v) => setClientId(v ?? ''));
+  }, []);
+  // Builds without a built-in Google ID cannot connect until the teacher pastes their own.
+  const needsOwnId = !builtInClientId && clientId !== null && !clientId.trim();
+
+  const connect = async () => {
+    setBusy(true);
+    setFailed(false);
     try {
-      await fn();
-    } catch (e) {
-      setError(e instanceof SyncError ? e : new SyncError('unknown', String(e)));
+      await setCustomClientId(clientId ?? '');
+      await connectGoogle();
+    } catch {
+      setFailed(true);
+    } finally {
+      setBusy(false);
     }
   };
 
-  if (s.kind !== 'none') {
-    const target =
-      s.kind === 'folder' ? t('settings.sync.target.folder', { name: s.detail }) : s.kind === 'webdav' ? t('settings.sync.target.webdav', { host: s.detail }) : t('settings.sync.target.gdrive');
-    const icon: IconName = s.kind === 'folder' ? 'folder' : s.kind === 'webdav' ? 'server' : 'cloud';
-    const problem = s.error ? syncErrorText(t, s.error, s.kind) : null;
+  if (s.connected) {
+    const problem = s.error ? syncErrorText(t, s.error) : null;
     return (
       <Section title={t('settings.sync.title')}>
         <Card style={{ gap: space.md }}>
           <View style={{ flexDirection: 'row', alignItems: 'flex-start', gap: space.md }}>
-            <Icon name={icon} size={22} color={c.accent} />
+            <Icon name="cloud" size={22} color={c.accent} />
             <View style={{ flex: 1, gap: 2 }}>
-              <Text variant="bodyStrong">{t('settings.sync.syncingWith', { target })}</Text>
+              <Text variant="bodyStrong">{t('settings.sync.connected')}</Text>
+              {s.account ? (
+                <Text variant="small" color={c.muted}>
+                  {s.account}
+                </Text>
+              ) : null}
               {problem ? (
                 <>
-                  <Text variant="small" color={c.danger}>
+                  <Text variant="small" color={s.state === 'offline' ? c.muted : c.danger}>
                     {problem.message}
                   </Text>
                   <Text variant="small" color={c.muted}>
@@ -61,11 +71,7 @@ export function SyncSection() {
                 </>
               ) : (
                 <Text variant="small" color={c.muted}>
-                  {s.state === 'syncing'
-                    ? t('settings.sync.syncing')
-                    : s.lastSyncedAt
-                      ? t('settings.sync.lastSynced', { ago: agoText(t, s.lastSyncedAt, now) })
-                      : t('settings.sync.notYet')}
+                  {s.state === 'syncing' ? t('settings.sync.syncing') : s.lastSyncedAt ? t('settings.sync.lastSynced', { ago: agoText(t, s.lastSyncedAt, now) }) : t('settings.sync.notYet')}
                 </Text>
               )}
               {s.skipped > 0 ? (
@@ -76,164 +82,57 @@ export function SyncSection() {
             </View>
           </View>
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.sm }}>
-            {s.state === 'reconnect' ? (
-              <Button kind="primary" icon="link" label={t(s.kind === 'folder' ? 'settings.sync.reconnectFolder' : s.kind === 'gdrive' ? 'settings.sync.reconnectGoogle' : 'settings.sync.enterAgain')} onPress={() => run(reconnect)} />
+            {s.needsSignIn ? (
+              <Button kind="primary" icon="log-in" label={t('settings.sync.signInAgain')} loading={busy} onPress={connect} />
             ) : (
               <Button kind="primary" icon="refresh-cw" label={t('settings.sync.syncNow')} loading={s.state === 'syncing'} onPress={() => syncNow()} />
             )}
-            <Button kind="ghost" label={t('settings.sync.stop')} onPress={() => disconnect()} />
+            <Button kind="ghost" label={t('settings.sync.disconnect')} onPress={() => disconnectGoogle()} />
           </View>
-          {error ? (
-            <Text variant="small" color={c.danger}>
-              {syncErrorText(t, error.code, s.kind).message}
-            </Text>
-          ) : null}
         </Card>
       </Section>
     );
   }
 
-  const toggle = (p: Exclude<Panel, null>) => {
-    setError(null);
-    setPanel(panel === p ? null : p);
-  };
-
   return (
     <Section title={t('settings.sync.title')}>
-      <Card padded={false} style={{ padding: space.xs }}>
-        <ListRow
-          title={t('settings.sync.local.title')}
-          subtitle={t('settings.sync.local.body')}
-          leading={<Icon name="smartphone" size={22} color={c.muted} />}
-          trailing={<Icon name="check" size={20} color={c.accent} />}
-          selected
-        />
-        <Divider />
-        <ListRow
-          title={t('settings.sync.folder.title')}
-          subtitle={folderSupported ? t('settings.sync.folder.body') : t('settings.sync.folder.unsupported')}
-          leading={<Icon name="folder" size={22} color={folderSupported ? c.text : c.faint} />}
-          onPress={folderSupported ? () => run(connectFolder) : undefined}
-          chevron={folderSupported}
-        />
-        <Divider />
-        <ListRow
-          title={t('settings.sync.gdrive.title')}
-          subtitle={t('settings.sync.gdrive.body')}
-          leading={<Icon name="cloud" size={22} />}
-          onPress={() => toggle('google')}
-          chevron
-        />
-        {panel === 'google' ? <GooglePanel onError={setError} /> : null}
-        <Divider />
-        <ListRow
-          title={t('settings.sync.webdav.title')}
-          subtitle={t('settings.sync.webdav.body')}
-          leading={<Icon name="server" size={22} />}
-          onPress={() => toggle('webdav')}
-          chevron
-        />
-        {panel === 'webdav' ? <WebDavPanel onError={setError} /> : null}
-      </Card>
-      {error ? (
-        <View style={{ marginTop: space.sm, gap: 2 }}>
-          <Text variant="small" color={c.danger}>
-            {syncErrorText(t, error.code, panel === 'webdav' ? 'webdav' : 'none').message}
-          </Text>
-          <Text variant="small" color={c.muted}>
-            {syncErrorText(t, error.code, panel === 'webdav' ? 'webdav' : 'none').hint}
-          </Text>
+      <Card style={{ gap: space.md }}>
+        <Text color={c.muted}>{t('settings.sync.pitch')}</Text>
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.sm }}>
+          <Button kind="primary" icon="cloud" label={t('settings.sync.connect')} loading={busy} disabled={needsOwnId} onPress={connect} />
         </View>
-      ) : null}
+        {failed ? (
+          <Text variant="small" color={c.danger}>
+            {t('settings.sync.connectFailed')}
+          </Text>
+        ) : null}
+        <Text variant="small" color={c.muted}>
+          {t('settings.sync.local')}
+        </Text>
+        <ListRow
+          title={t('settings.sync.advanced')}
+          leading={<Icon name="sliders" size={20} color={c.muted} />}
+          trailing={<Icon name={advanced || needsOwnId ? 'chevron-up' : 'chevron-down'} size={18} color={c.faint} />}
+          onPress={() => setAdvanced(!advanced)}
+        />
+        {advanced || needsOwnId ? (
+          <View style={{ gap: space.md }}>
+            <Field
+              label={builtInClientId ? t('settings.sync.clientIdOptional') : t('settings.sync.clientId')}
+              hint={needsOwnId ? t('settings.sync.clientIdRequired') : t('settings.sync.clientIdHint')}
+              value={clientId ?? ''}
+              onChangeText={setClientId}
+              autoCapitalize="none"
+              autoCorrect={false}
+              placeholder="123456789-abc.apps.googleusercontent.com"
+            />
+            <View style={{ flexDirection: 'row' }}>
+              <Button kind="ghost" icon="external-link" label={t('settings.sync.howTo')} onPress={() => Linking.openURL(`${GUIDE_URL}#google-drive`)} />
+            </View>
+          </View>
+        ) : null}
+      </Card>
     </Section>
-  );
-}
-
-function GooglePanel({ onError }: { onError: (e: SyncError | null) => void }) {
-  const t = useT();
-  const [clientId, setClientId] = useState('');
-  const [busy, setBusy] = useState(false);
-  useEffect(() => {
-    getMeta('google_client_id').then((v) => setClientId(v ?? ''));
-  }, []);
-  const ready = !!clientId.trim() || !!builtInClientId;
-  return (
-    <View style={{ padding: space.md, gap: space.md }}>
-      <Field
-        label={builtInClientId ? t('settings.sync.gdrive.clientIdOptional') : t('settings.sync.gdrive.clientId')}
-        hint={t('settings.sync.gdrive.clientIdHint')}
-        value={clientId}
-        onChangeText={setClientId}
-        autoCapitalize="none"
-        autoCorrect={false}
-        placeholder="123456789-abc.apps.googleusercontent.com"
-      />
-      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.sm }}>
-        <Button
-          kind="primary"
-          label={t('settings.sync.gdrive.connect')}
-          disabled={!ready}
-          loading={busy}
-          onPress={async () => {
-            setBusy(true);
-            onError(null);
-            try {
-              await setCustomClientId(clientId);
-              await connectGoogle();
-            } catch (e) {
-              onError(e instanceof SyncError ? e : new SyncError('unknown', String(e)));
-            } finally {
-              setBusy(false);
-            }
-          }}
-        />
-        <Button kind="ghost" icon="external-link" label={t('settings.sync.gdrive.howTo')} onPress={() => Linking.openURL(`${GUIDE_URL}#google-drive`)} />
-      </View>
-    </View>
-  );
-}
-
-function WebDavPanel({ onError }: { onError: (e: SyncError | null) => void }) {
-  const t = useT();
-  const [url, setUrl] = useState('');
-  const [user, setUser] = useState('');
-  const [password, setPassword] = useState('');
-  const [busy, setBusy] = useState(false);
-  const common = { autoCapitalize: 'none', autoCorrect: false } as const;
-  return (
-    <View style={{ padding: space.md, gap: space.md }}>
-      <Field label={t('settings.sync.webdav.url')} value={url} onChangeText={setUrl} keyboardType="url" placeholder="https://cloud.example.com/remote.php/dav/files/you" {...common} />
-      <Field label={t('settings.sync.webdav.user')} value={user} onChangeText={setUser} textContentType="username" {...common} />
-      <Field
-        label={t('settings.sync.webdav.password')}
-        hint={Platform.OS === 'web' ? t('settings.sync.webdav.passwordHintWeb') : t('settings.sync.webdav.passwordHint')}
-        value={password}
-        onChangeText={setPassword}
-        secureTextEntry
-        textContentType="password"
-        {...common}
-      />
-      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.sm }}>
-        <Button
-          kind="primary"
-          label={t('settings.sync.webdav.connect')}
-          disabled={!url.trim() || !user.trim()}
-          loading={busy}
-          onPress={async () => {
-            setBusy(true);
-            onError(null);
-            try {
-              await connectWebdav(url, user.trim(), password);
-            } catch (e) {
-              onError(e instanceof SyncError ? e : new SyncError(e instanceof TypeError ? 'server' : 'unknown', String(e)));
-            } finally {
-              setBusy(false);
-            }
-          }}
-        />
-        <Button kind="ghost" icon="external-link" label={t('settings.sync.webdav.howTo')} onPress={() => Linking.openURL(`${GUIDE_URL}#webdav`)} />
-      </View>
-    </View>
   );
 }
 
@@ -279,13 +178,14 @@ export function BackupSection() {
         </View>
         {pending ? (
           <View style={{ gap: space.sm }}>
-            <Divider />
             <Text variant="bodyStrong">
-              {pending.count
-                ? t('settings.backup.confirm', { count: pending.count, device: pending.snapshot.deviceName || '?' })
-                : t('settings.backup.nothing')}
+              {pending.count ? t('settings.backup.confirm', { count: pending.count, device: pending.snapshot.deviceName || '?' }) : t('settings.backup.nothing')}
             </Text>
-            {pending.count ? <Text variant="small" color={c.muted}>{t('settings.backup.safe')}</Text> : null}
+            {pending.count ? (
+              <Text variant="small" color={c.muted}>
+                {t('settings.backup.safe')}
+              </Text>
+            ) : null}
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.sm }}>
               {pending.count ? (
                 <Button

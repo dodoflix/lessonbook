@@ -1,0 +1,47 @@
+{
+  "channel": "Ders hatırlatıcıları",
+  "before": {
+    "title": "{{name}} · {{minutes}} dk sonra",
+    "body": "Ders saati {{time}}",
+    "bodyTopic": "Ders saati {{time}}. Geçen ders: {{topic}}"
+  },
+  "checkin": {
+    "title": "{{name}} dersi nasıl geçti?",
+    "body": "Tek dokunuşla kaydet ya da iptal edildiyse işaretle."
+  },
+  "test": {
+    "title": "Deneme hatırlatıcısı",
+    "body": "Hatırlatıcıların böyle görünecek."
+  },
+  "actions": {
+    "completed": "Yapıldı",
+    "cancelled": "İptal edildi"
+  },
+  "prompt": {
+    "title": "Derslerin için hatırlatıcı ister misin?",
+    "body": "Lessonbook her dersten önce seni uyarabilir, ders bitince de yapılıp yapılmadığını sorabilir. Her şey cihazında kalır.",
+    "later": "Şimdi değil",
+    "allow": "Bildirimlere izin ver"
+  },
+  "banner": {
+    "view": "Takvimi aç"
+  },
+  "settings": {
+    "title": "Hatırlatıcılar",
+    "before": "Dersten önce",
+    "off": "Kapalı",
+    "on": "Açık",
+    "checkIn": "Dersten sonra",
+    "checkInHint": "Dersin yapılıp yapılmadığını sorar; tek dokunuşla ders ve kazancın kaydedilir.",
+    "granted": "Bildirimlere izin verildi.",
+    "undetermined": "Hatırlatıcı almak için bildirimlere izin ver.",
+    "denied": "Lessonbook için bildirimler kapalı. Hatırlatıcı almak için cihazının ayarlarından bildirimleri aç.",
+    "deniedWeb": "Bu site için bildirimler engellendi. Tarayıcının site ayarlarından izin ver; Lessonbook açıkken hatırlatıcılar yine uygulamanın içinde görünür.",
+    "unsupported": "Bu tarayıcı sistem bildirimi gösteremiyor. Lessonbook açıkken hatırlatıcılar uygulamanın içinde görünür.",
+    "webNote": "Masaüstünde hatırlatıcılar Lessonbook açıkken görünür.",
+    "allow": "Bildirimlere izin ver",
+    "openSettings": "Ayarları aç",
+    "test": "Deneme hatırlatıcısı gönder",
+    "testSent": "Deneme hatırlatıcın 5 saniye içinde gelecek."
+  }
+}

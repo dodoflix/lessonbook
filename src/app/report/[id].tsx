@@ -12,7 +12,7 @@ import { type PeriodKind, periodRange } from '@/features/people/logic';
 import { buildReport, reportHtml, reportText } from '@/features/people/report';
 import { useLanguage, useT } from '@/i18n';
 import { Button, Card, Chip, Field, IconButton, Screen, Text } from '@/ui/kit';
-import { space, useTheme } from '@/ui/theme';
+import { fonts, space, useTheme } from '@/ui/theme';
 
 const PERIODS: PeriodKind[] = ['month', 'last', 'term', 'all'];
 
@@ -88,14 +88,14 @@ export default function ReportScreen() {
             <View key={s.heading} style={{ gap: space.xs }}>
               <Text variant="heading">{s.heading}</Text>
               {s.lines.map((l, i) => (
-                <Text key={i} style={s.note ? { fontFamily: 'Newsreader_400Regular_Italic', fontStyle: 'italic' } : undefined}>
+                <Text key={i} style={s.note ? { fontFamily: fonts.bodyItalic } : undefined}>
                   {s.note ? l : `· ${l}`}
                 </Text>
               ))}
             </View>
           ))}
           {report.signoff ? (
-            <Text color={c.muted} style={{ fontFamily: 'Newsreader_400Regular_Italic' }}>
+            <Text color={c.muted} style={{ fontFamily: fonts.bodyItalic }}>
               {report.signoff}
             </Text>
           ) : null}

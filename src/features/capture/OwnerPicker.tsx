@@ -23,7 +23,7 @@ function OwnerChip({ owner, onPress }: { owner: Owner; onPress: () => void }) {
           pressed && { opacity: 0.75 },
         ];
       }}>
-      <Avatar name={owner.name} color={owner.color} size={28} group={owner.kind === 'group'} />
+      <Avatar name={owner.name} avatar={owner.avatar} seed={owner.id} color={owner.color} size={28} group={owner.kind === 'group'} />
       <Text variant="label" numberOfLines={1} style={{ maxWidth: 160 }}>
         {owner.name}
       </Text>
@@ -55,7 +55,7 @@ export function OwnerPicker({
   if (value) {
     return (
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.md, minHeight: 56, paddingHorizontal: space.md, borderRadius: radius.md, backgroundColor: c.surfaceAlt }}>
-        <Avatar name={value.name} color={value.color} size={36} group={value.kind === 'group'} />
+        <Avatar name={value.name} avatar={value.avatar} seed={value.id} color={value.color} size={36} group={value.kind === 'group'} />
         <View style={{ flex: 1, minWidth: 0 }}>
           <Text variant="bodyStrong" numberOfLines={1}>
             {value.name}

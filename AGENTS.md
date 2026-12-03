@@ -50,5 +50,8 @@ Overview: `README.md`, design: `docs/architecture.md`, sync: `docs/sync.md`.
 - A lesson stores a `rate_cents` snapshot; charge rules live in `src/domain/charges.ts`.
 - UI: reuse `src/ui/kit.tsx` and `src/ui/theme.ts`; no hard-coded colors, 44px touch targets, accessibility role/label on interactive elements, check light/dark and phone/desktop widths.
 - Tests only for real logic, in `__tests__/*.test.ts` next to the code. Before finishing: `npm run typecheck && npm test`.
-- Web hosting must send COOP `same-origin` + COEP `credentialless` (OPFS SQLite); see `public/_headers`.
-- User-facing text goes through `t()` / `useT()` (`src/i18n`); add every key to all languages in `src/i18n/locales/`; format dates/numbers/money with `localeTag()`.
+- Web: any static host works (no COOP/COEP needed; only the async expo-sqlite API is used, so never use the synchronous one). SPA fallback to `index.html` is required (see README).
+- Sync is Google Drive only (`src/sync`, `docs/sync.md`); don't add other targets without discussion.
+- Calendar sessions are computed, not stored: `slots` + `events` (overrides/one-offs) expand in `src/features/calendar/occurrences.ts`; a lesson completes a session through `lessons.event_key`.
+- User-facing text goes through `t()` / `useT()` (`src/i18n`); add every key to all languages in `src/i18n/locales/`; in components format dates/times/numbers/money with `useFormat()` (never `localeTag()` directly, React Compiler would cache stale strings), translate with `useT()`.
+- Motion goes through `src/ui/motion.tsx` and must honor reduced motion (`useReducedMotion`).

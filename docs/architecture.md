@@ -8,20 +8,20 @@ Stack: Expo SDK 58, React Native 0.88, expo-router, TypeScript (strict), `expo-s
 
 ```
 src/app        routes only (expo-router): thin screens that compose features
-src/features   one folder per feature slice: screens, components, feature queries
-src/ui         theme (colors, spacing, type, layout hooks) and kit (Text, Button, Sheet, ...)
-src/domain     pure logic, no I/O: money, dates, charges
+src/features   one folder per feature: calendar, reminders, avatar, onboarding, capture, people, money
+src/ui         theme (colors, spacing, type, layout hooks), kit (Text, Button, Sheet, ...), motion, celebrations
+src/domain     pure logic, no I/O: money, dates, charges, locale-aware formatting hook
 src/db         schema + migrations, db client + live queries, hybrid logical clock, settings, sample data
-src/i18n       translations (JSON per language and namespace), `t()` / `useT()`, active-language formatting tag
-src/sync       engine, merge, targets (folder, Google Drive, WebDAV)
-modules/folder-bookmark   iOS security-scoped bookmarks so a picked folder stays accessible
+src/i18n       translations (JSON per language and namespace), `t()` / `useT()`
+src/sync       Google Drive sync: engine, merge, snapshot, Drive client, backup files
 ```
 
-Dependencies point downwards: `app` → `features` → `ui`, `domain`, `db`; `sync` uses `db` only. `domain` imports nothing from the app, which keeps money rules unit-testable.
+Dependencies point downwards: `app` → `features` → `ui`, `domain`, `db`; `sync` uses `db` only. Pure logic (money and charge rules, occurrence expansion, series planning, reminder planning, `.ics` generation, avatar spec) sits in plain modules next to its feature and is unit-tested without React.
 
 - **Reads** use `useQuery` / `useFirst`, live queries that re-run on any data change (local write or sync merge). Every query filters `deleted = 0`.
 - **Writes** go through `save` (upsert of the given columns, stamps `updated_at`), `remove` (tombstone) and `transaction` (atomic, one notification).
-- **Platforms**: `expo-sqlite` uses native SQLite on iOS/Android and wa-sqlite (WASM) on web, persisted in OPFS. That requires a cross-origin-isolated page, so production hosting must send `Cross-Origin-Embedder-Policy: credentialless` and `Cross-Origin-Opener-Policy: same-origin` (see [`public/_headers`](../public/_headers), [`vercel.json`](../vercel.json)).
+- **Platforms**: `expo-sqlite` uses native SQLite on iOS/Android and wa-sqlite (WASM) on web, persisted in OPFS. The app only uses the asynchronous API, which does **not** need cross-origin isolation, so any static host works without special headers. Web is verified in Chromium; Safari needs OPFS (17+). Hosting notes: [README](../README.md#publish-the-web-app).
+- **Device-local state** lives in the `meta` table (never synced): device id, language, `onboarded`, reminder preferences, sync bookkeeping and tokens.
 
 ## Data model
 
@@ -31,28 +31,46 @@ Every synced table has `id`, `updated_at` (HLC stamp) and `deleted` (tombstone: 
 
 | Table | Purpose |
 | --- | --- |
-| `students` | name, subject, identity color, optional rate, guardian and contact details, notes, `archived` |
+| `students` | name, subject, identity color, optional rate, guardian and contact details, notes, `archived`, `avatar` (character JSON, null = derived from the student id) |
 | `groups` | name, subject, color, optional rate, `billing` (`group` or `per_student`), notes, `archived` |
 | `group_members` | `group_id:student_id` membership |
-| `lessons` | date, start time, duration, student **or** group, topic, notes, homework, homework status (set at the next lesson), `status` (`done`, `cancelled`, `no_show`), `billable`, `rate_cents` snapshot |
+| `lessons` | date, start time, duration, student **or** group, topic, notes, homework, homework status (set at the next lesson), `status` (`done`, `cancelled`, `no_show`), `billable`, `rate_cents` snapshot, `event_key` (the calendar occurrence this lesson completed, null if unscheduled) |
 | `attendance` | `lesson_id:student_id` with `present`, `late`, `absent` or `excused` (group lessons) |
 | `syllabus_items` | ordered topics per student or group, with `covered_on` and the covering `lesson_id` |
 | `assessments` | per-student scores (`score` / `max_score`) |
 | `payments` | money received by a student or group account, with method and note |
-| `slots` | recurring weekly timetable slots (`weekday`, `start_time`, `duration_min`, `starts_on`, `ends_on`) |
-| `settings` | synced key/value (JSON) preferences: teacher name, currency, default rate, durations |
-| `meta` | **local only, never synced**: device id and other device-specific state |
+| `slots` | recurring weekly timetable series (`weekday`, `start_time`, `duration_min`, `starts_on`, `ends_on`); one row per weekday |
+| `events` | calendar entries that are not plain slot expansion: one-off sessions and per-occurrence overrides (see below) |
+| `settings` | synced key/value (JSON) preferences: teacher name and character (`teacherAvatar`), currency, default rate, durations |
+| `meta` | **local only, never synced** (see above) |
 
-Entities with an owner (`lessons`, `slots`, `syllabus_items`, `payments`) have exactly one of `student_id` / `group_id` set.
+Entities with an owner (`lessons`, `slots`, `events`, `syllabus_items`, `payments`) have exactly one of `student_id` / `group_id` set.
 
-## Internationalization
+## Calendar: occurrence engine
 
-English and Turkish ship in the app. Strings are JSON files in `src/i18n/locales/<lang>/<namespace>.json` (i18next v4 format), registered in `src/i18n/locales/index.ts` (`RESOURCES`, `LANGUAGES`).
+`src/features/calendar/occurrences.ts` turns `slots`, `events` and `lessons` into the concrete sessions of a date range. Nothing is stored per occurrence; sessions are computed.
 
-- `t("namespace.key", { count, ...vars })` resolves in the active language, then English, then the key itself. Components use `useT()` so a language switch re-renders them; plain `t()` serves code outside React (exports, reports).
-- The device language is detected on first launch (English if unsupported). A choice made in Settings is stored in local `meta` (per device, not synced) and restored after the database opens.
-- `localeTag()` gives the BCP 47 tag (the device region is kept when it matches the language) used for all date, number and currency formatting.
-- `src/i18n/__tests__/locales.test.ts` requires identical key sets in every language and that each literal `t("ns.key")` exists in English.
+- A **slot** yields a session on every date with its weekday inside `starts_on`…`ends_on`. The occurrence **key** is `<slotId>:<original date>`.
+- An **override** is an `events` row with `slot_id` set and id = `<slotId>:<original date>` (deterministic, so two devices editing the same occurrence converge on one row). It replaces that generated session: at its own date/time (reschedule) or hidden with status `cancelled`. It is valid only while the original date is inside the slot's window, so ending a series also retires its future overrides.
+- A **one-off** is an `events` row with `slot_id` null and a random id; its key is its id.
+- A **lesson completes** a session when `lessons.event_key` equals the key. Lessons logged without a key (quick log, imported or sample history) complete an unlinked session of the same owner and date.
+- **Editing a series** (`series.ts`) never rewrites history: "this and following" ends the old slots the day before (`ends_on`), drops slots that never took effect, and creates fresh slots from that date. Deletes are tombstones like everywhere else.
+- Also derived from the same data: conflict detection (overlapping scheduled sessions on a date), the Up next session (in progress, else the latest awaiting check-in, else the next upcoming), and the `.ics` export (`ics.ts`; floating local times, a series becomes one `VEVENT` with `RRULE`, cancelled or moved occurrences become `EXDATE`s).
+- One-tap complete creates a lesson with `event_key` set, the resolved rate snapshot, and the topic pre-filled from the next uncovered syllabus item.
+
+## Reminders
+
+`src/features/reminders/plan.ts` is a pure planner: from the next 7 days of occurrences and the preferences it produces the notifications to hold: a reminder `before` minutes ahead (0 = off; default 10) and, if enabled, a check-in when the session ends. Cancelled and already-logged sessions get none; past fire times are dropped; at most 60 are kept (iOS allows 64 pending). Ids are deterministic (`<kind>:<occurrence key>`) and each carries a `sig`, so the scheduler only touches what changed.
+
+`scheduler.ts` reconciles the plan with the platform backend (debounced; on start, foreground, data change, and every 6 hours since the window is short). Backends: native uses `expo-notifications` local notifications with *Completed* / *Cancelled* actions; web (`platform.web.ts`) keeps timers that live as long as the tab and shows an in-app banner when focused or a system notification otherwise. Every notification carries the data needed to act on it (`respond.ts`: open the logger for that occurrence, or cancel it). Preferences are device-local (`meta`).
+
+## Characters (avatars)
+
+A character is an `AvatarSpec`: one integer index per layer (background and pattern, skin, face, hair and hair color, eyes/mouth expression, glasses, outfit and color, accessory and color), with the option counts in `spec.ts` and the matching vector parts in `parts.tsx`, rendered as `react-native-svg` by `Character.tsx` (a test checks the tables agree). It is stored as compact JSON in `students.avatar` or in the `teacherAvatar` setting. `parseAvatar` always returns a valid spec (invalid fields fall back to 0). With no stored value, `avatarFromSeed(id)` derives a deterministic character, so everybody has one on every device without writing anything; new students and the first-launch teacher start with `randomAvatar()`.
+
+## Onboarding
+
+The root layout gates the app with `Stack.Protected`: the workspace routes are available when `onboarded` is true, the welcome flow otherwise. `onboarded` is a device-local `meta` flag (`features/onboarding/state.ts`), so each new device sees the welcome once. Steps: language, profile (name, rate, currency, character), sync choice, finish (start empty or with sample data). The current step is kept in `meta`, because web Google sign-in is a full-page redirect that must resume where it left off.
 
 ## Rates and charges
 
@@ -68,7 +86,7 @@ English and Turkish ship in the app. Strings are JSON files in `src/i18n/locales
 
 ## Offline-first and sync
 
-The local database is the source of truth and the app never waits for a network. Sync is optional and is a pure merge of record sets, so any transport that can store a file works.
+The local database is the source of truth and the app never waits for a network. Sync is optional, Google Drive only, and is a pure merge of record sets: each device writes its own snapshot file into the user's private Drive `appDataFolder` and merges the others'.
 
 Each row carries a hybrid logical clock stamp in `updated_at`: `<13-digit ms>.<4-digit base36 counter>.<deviceId>`. Stamps are fixed width, so plain string comparison orders them, and every new stamp is greater than any stamp the device has produced or received (`receive`), which tolerates small clock skew between devices. Merge is per record, last writer wins: the higher `updated_at` is kept, tombstones included.
 
@@ -80,11 +98,26 @@ flowchart LR
   subgraph B[Device B]
     DB[(SQLite)] <--> EB[Sync engine]
   end
-  EA <-->|"lessonbook-A.json"| T["Target: shared folder, Google Drive appDataFolder, or WebDAV"]
+  EA <-->|"lessonbook-A.json"| T[("Google Drive appDataFolder")]
   EB <-->|"lessonbook-B.json"| T
 ```
 
-Folder sync: every device writes only its own snapshot `lessonbook-<deviceId>.json` and reads the others', so there are no write conflicts at the file level, even on eventually-consistent cloud folders. Google Drive (OAuth with a Bring-Your-Own Client ID, or built-in IDs via `EXPO_PUBLIC_GOOGLE_CLIENT_ID_*`) and WebDAV are alternative targets. Setup details: [sync.md](sync.md).
+Every device writes only its own `lessonbook-<deviceId>.json` and reads the others', so there are no write conflicts at the file level. Sign-in is OAuth with a built-in client ID (`EXPO_PUBLIC_GOOGLE_CLIENT_ID_WEB`, `_IOS`, `_ANDROID`) or one the user pastes in Settings. Details, setup and limitations: [sync.md](sync.md). Backup files (`src/sync/backup.ts`) reuse the snapshot format and merge on restore.
+
+## Internationalization
+
+English and Turkish ship in the app. Strings are JSON files in `src/i18n/locales/<lang>/<namespace>.json` (i18next v4 format), registered in `src/i18n/locales/index.ts` (`RESOURCES`, `LANGUAGES`).
+
+- `t("namespace.key", { count, ...vars })` resolves in the active language, then English, then the key itself. Components use `useT()` so a language switch re-renders them; plain `t()` serves code outside React (exports, reports, notification text).
+- The device language is detected on first launch (English if unsupported). A choice made in Settings or onboarding is stored in local `meta` (per device, not synced) and restored after the database opens.
+- **Formatting in components goes through `useFormat()`** (`src/domain/format.ts`: money, duration, date, month, time, relative day, weekday), not `localeTag()` or the raw formatters. React Compiler memoizes on argument identity, and `useFormat()` returns a different object per language, so cached formatted values refresh the moment the language changes. Outside React the plain functions in `dates.ts` / `money.ts` read the active locale (`localeTag()`, which keeps the device region when it matches the language).
+- `src/i18n/__tests__/locales.test.ts` requires identical key sets in every language and that each literal `t("ns.key")` exists in English.
+
+## Design system and motion
+
+`src/ui/theme.ts` holds the tokens: a cream (light) and aubergine (dark) base, one violet accent for actions, a hue per app section (Today, Calendar, Students, Earnings, Settings), identity colors for students and groups, layered shadows, and the type scale (Baloo 2 for headings, Nunito for text; both cover Turkish). Components take colors from `useTheme()`, never hard-coded values, and reuse `src/ui/kit.tsx`.
+
+`src/ui/motion.tsx` is the motion system: short (about 150-280 ms) ease-out curves or springs that never block input, spring press feedback (`PressableScale`), light haptics on native. `src/ui/celebrate.tsx` shows a non-modal toast with a sparkle burst after a logged lesson; milestones (10, 50, 100, 250, 500, 1000 lessons) and a completed syllabus get a bigger one. All motion uses reanimated's `useReducedMotion`: with reduced motion there is no movement, only opacity or instant changes.
 
 ## Migrations
 
@@ -95,6 +128,6 @@ Folder sync: every device writes only its own snapshot `lessonbook-<deviceId>.js
 ## Testing
 
 - `npm run typecheck`, `npm test` (jest-expo).
-- Unit tests cover pure logic only: money and charge rules, dates, merge/HLC behavior, scheduling, and translation completeness. They live in `__tests__/*.test.ts` next to the code and are deterministic.
+- Unit tests cover pure logic only: money and charge rules, dates, merge/HLC behavior, occurrence expansion, series planning, reminder planning, `.ics` output, avatar specs, milestones and translation completeness. They live in `__tests__/*.test.ts` next to the code and are deterministic.
 - UI is verified by running the web build (`npm run web`) at phone and desktop widths, in light and dark.
 - CI ([`.github/workflows/ci.yml`](../.github/workflows/ci.yml)) runs typecheck and tests on Ubuntu, Windows and macOS, and a web export on Ubuntu.

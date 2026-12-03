@@ -1,0 +1,47 @@
+{
+  "channel": "Class reminders",
+  "before": {
+    "title": "{{name}} · in {{minutes}} min",
+    "body": "Lesson at {{time}}",
+    "bodyTopic": "Lesson at {{time}}. Last time: {{topic}}"
+  },
+  "checkin": {
+    "title": "How did the lesson with {{name}} go?",
+    "body": "Log it in one tap, or mark it as cancelled."
+  },
+  "test": {
+    "title": "Test reminder",
+    "body": "This is how your reminders will look."
+  },
+  "actions": {
+    "completed": "Completed",
+    "cancelled": "Cancelled"
+  },
+  "prompt": {
+    "title": "Get reminded about your lessons?",
+    "body": "Lessonbook can nudge you before each class and ask afterwards whether it happened. Everything stays on your device.",
+    "later": "Not now",
+    "allow": "Allow notifications"
+  },
+  "banner": {
+    "view": "Open calendar"
+  },
+  "settings": {
+    "title": "Reminders",
+    "before": "Before class",
+    "off": "Off",
+    "on": "On",
+    "checkIn": "After class",
+    "checkInHint": "Asks whether the lesson happened, so one tap logs it and your earnings.",
+    "granted": "Notifications are allowed.",
+    "undetermined": "Allow notifications to get reminders.",
+    "denied": "Notifications are blocked for Lessonbook. Turn them on in your device settings to get reminders.",
+    "deniedWeb": "Notifications are blocked for this site. Allow them in your browser's site settings; reminders still appear inside Lessonbook while it is open.",
+    "unsupported": "This browser can't show system notifications. Reminders appear inside Lessonbook while it is open.",
+    "webNote": "On desktop, reminders appear while Lessonbook is open.",
+    "allow": "Allow notifications",
+    "openSettings": "Open settings",
+    "test": "Send a test reminder",
+    "testSent": "Your test reminder arrives in 5 seconds."
+  }
+}

@@ -19,7 +19,7 @@ const BAR = 40;
 export function ScoresSection({ studentId }: { studentId: string }) {
   const t = useT();
   const f = useFormat();
-  const { c } = useTheme();
+  const { c, sections } = useTheme();
   const rows = useAssessments(studentId);
   const [editing, setEditing] = useState<'new' | string | null>(null);
   if (!rows) return null;
@@ -32,13 +32,13 @@ export function ScoresSection({ studentId }: { studentId: string }) {
   );
 
   return (
-    <Section title={t('people.scores.title')} action={editing === null ? <Button kind="ghost" icon="plus" label={t('people.scores.add')} onPress={() => setEditing('new')} /> : undefined}>
+    <Section title={t('people.scores.title')} icon="award" tint="students" action={editing === null ? <Button kind="ghost" icon="plus" label={t('people.scores.add')} onPress={() => setEditing('new')} /> : undefined}>
       {editing === 'new' ? form() : null}
       {!rows.length && editing !== 'new' ? <Text color={c.muted}>{t('people.scores.empty')}</Text> : null}
       {pcts.length > 1 ? (
         <View style={{ flexDirection: 'row', alignItems: 'flex-end', gap: 6, height: BAR, marginBottom: space.xs }} accessibilityElementsHidden>
           {pcts.map((p, i) => (
-            <View key={chrono[i].id} style={{ flex: 1, maxWidth: 28, height: Math.max(3, (Math.min(p, 100) / 100) * BAR), borderRadius: 3, backgroundColor: i === pcts.length - 1 ? c.accent : c.borderStrong }} />
+            <View key={chrono[i].id} style={{ flex: 1, maxWidth: 28, height: Math.max(3, (Math.min(p, 100) / 100) * BAR), borderRadius: 6, backgroundColor: i === pcts.length - 1 ? sections.students.solid : c.border }} />
           ))}
           {trend ? (
             <Text variant="small" color={trend === 'up' ? c.success : trend === 'down' ? c.warning : c.muted} style={{ marginLeft: space.sm }}>

@@ -173,7 +173,7 @@ export default function PaymentSheet() {
         <View
           style={{ flexDirection: "row", alignItems: "center", gap: space.md }}
         >
-          <Avatar name={info.name} color={info.color} group={info.isGroup} />
+          <Avatar name={info.name} avatar={info.avatar} seed={info.id} color={info.color} group={info.isGroup} />
           <Text variant="bodyStrong">{info.name}</Text>
         </View>
       ) : null}

@@ -4,7 +4,8 @@
     "title": "Sizin hakkınızda",
     "name": "Adınız",
     "nameHint": "İlerleme raporlarında ve hesap özetlerinde görünür.",
-    "namePlaceholder": "ör. Ayşe Öğretmen"
+    "namePlaceholder": "ör. Ayşe Öğretmen",
+    "customize": "Karakteri özelleştir"
   },
   "language": {
     "title": "Dil"
@@ -20,62 +21,19 @@
   },
   "sync": {
     "title": "Cihazlar arası eşitleme",
-    "local": {
-      "title": "Yalnızca bu cihazda",
-      "body": "Hiçbir şey bu cihazdan çıkmaz."
-    },
-    "folder": {
-      "title": "Eşitleme klasörü",
-      "body": "Bulut klasörlerinizden birini seçin.",
-      "unsupported": "Bilgisayarda Chrome veya Edge gerekir."
-    },
-    "gdrive": {
-      "title": "Google Drive",
-      "body": "Drive'ınızda uygulamaya özel gizli klasör.",
-      "clientId": "Google istemci kimliği",
-      "clientIdOptional": "Kendi Google istemci kimliğiniz (isteğe bağlı)",
-      "clientIdHint": "Google Cloud Console'da ücretsiz oluşturulur. Eşitlemeyi kendi hesabınızın altında tutar.",
-      "connect": "Google Drive'a bağlan",
-      "howTo": "İstemci kimliği nasıl alınır"
-    },
-    "webdav": {
-      "title": "WebDAV",
-      "body": "Nextcloud veya herhangi bir WebDAV sunucusu.",
-      "url": "Sunucu adresi",
-      "user": "Kullanıcı adı",
-      "password": "Uygulama parolası",
-      "passwordHint": "Ana parolanız yerine sunucunuzun güvenlik ayarlarından bir uygulama parolası oluşturun.",
-      "passwordHintWeb": "Sunucunuzun güvenlik ayarlarından bir uygulama parolası oluşturun. Tarayıcıda sunucunun bu siteye de izin vermesi (CORS) gerekir; kılavuza bakın.",
-      "connect": "Bağlan",
-      "howTo": "Kurulum kılavuzu"
-    },
-    "target": {
-      "folder": "“{{name}}” klasörü",
-      "gdrive": "Google Drive",
-      "webdav": "{{host}}"
-    },
-    "short": {
-      "folder": "Klasör",
-      "gdrive": "Google Drive",
-      "webdav": "WebDAV"
-    },
-    "syncingWith": "{{target}} ile eşitleniyor",
     "syncing": "Eşitleniyor…",
     "lastSynced": "Son eşitleme: {{ago}}",
     "notYet": "İlk eşitleme bekleniyor…",
     "skipped_one": "Başka bir cihazdan gelen {{count}} dosya henüz okunamadı. Yeniden denenecek.",
     "skipped_other": "Diğer cihazlardan gelen {{count}} dosya henüz okunamadı. Yeniden denenecek.",
     "syncNow": "Şimdi eşitle",
-    "stop": "Eşitlemeyi durdur",
-    "reconnectFolder": "Klasörü yeniden bağla",
-    "reconnectGoogle": "Google'a yeniden giriş yap",
-    "enterAgain": "Parolayı yeniden gir",
     "badge": {
       "local": "Yalnızca bu cihazda",
       "syncing": "Eşitleniyor…",
-      "synced": "Eşitlendi: {{ago}} · {{target}}",
-      "waiting": "Bağlı · {{target}}",
-      "attention": "Eşitleme ilginizi bekliyor · {{target}}"
+      "synced": "Eşitlendi: {{ago}} · Google Drive",
+      "waiting": "Google Drive bağlı",
+      "offline": "Çevrimdışı · sonra eşitlenecek",
+      "attention": "Eşitleme ilginizi bekliyor"
     },
     "ago": {
       "now": "az önce",
@@ -91,25 +49,9 @@
         "message": "Eşitleme konumuna ulaşılamadı.",
         "hint": "Değişiklikleriniz bu cihazda güvende; çevrimiçi olunca eşitlenecek."
       },
-      "cors": {
-        "message": "Sunucuya bu tarayıcıdan ulaşılamadı.",
-        "hint": "Adresi ve bağlantıyı kontrol edin. Tarayıcılar ayrıca sunucunun bu siteye izin vermesini (CORS) ister; kurulum kılavuzunda anlatılıyor."
-      },
       "auth": {
         "message": "Google yeniden giriş yapmanızı istiyor.",
         "hint": "“Google'a yeniden giriş yap”a dokunun. Hiçbir şey kaybolmaz."
-      },
-      "folderAccess": {
-        "message": "Tarayıcı klasörü kullanmak için yeniden izninizi istiyor.",
-        "hint": "“Klasörü yeniden bağla”ya dokunup erişime izin verin."
-      },
-      "password": {
-        "message": "Sunucu kullanıcı adını veya parolayı kabul etmedi.",
-        "hint": "Eşitlemeyi durdurun ve yeni bir uygulama parolasıyla yeniden bağlanın."
-      },
-      "folderGone": {
-        "message": "Eşitleme klasörüne artık ulaşılamıyor.",
-        "hint": "“Klasörü yeniden bağla”ya dokunup klasörü (veya yeni bir klasörü) seçin."
       },
       "server": {
         "message": "Eşitleme konumu bir hata verdi.",
@@ -119,7 +61,20 @@
         "message": "Beklenmedik bir sorun yüzünden eşitleme durdu.",
         "hint": "Bu cihazdaki verileriniz sağlam. “Şimdi eşitle”yi deneyin."
       }
-    }
+    },
+    "pitch": "Derslerinizi, öğrencilerinizi ve ödemelerinizi tüm cihazlarınızda tutun. Google ile bir kez giriş yapın, gerisini Lessonbook halleder.",
+    "connect": "Google Hesabını bağla",
+    "connectFailed": "Google'a bağlanılamadı. Bağlantınızı kontrol edip tekrar deneyin.",
+    "local": "Bağlı değil mi? Her şey yalnızca bu cihazda kalır.",
+    "advanced": "Gelişmiş",
+    "clientId": "Google istemci kimliği",
+    "clientIdOptional": "Kendi Google istemci kimliğiniz (isteğe bağlı)",
+    "clientIdHint": "Google Cloud Console'da ücretsiz oluşturulur. Eşitlemeyi kendi Google projenizde tutar.",
+    "clientIdRequired": "Bu sürümde yerleşik Google girişi yok. Bağlanmak için kendi istemci kimliğinizi yapıştırın.",
+    "howTo": "İstemci kimliği nasıl alınır",
+    "connected": "Google Drive'a bağlı",
+    "signInAgain": "Google'a yeniden giriş yap",
+    "disconnect": "Bağlantıyı kes"
   },
   "backup": {
     "title": "Yedekleme",
