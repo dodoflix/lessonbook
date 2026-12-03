@@ -41,3 +41,10 @@ example
 # generated native folders
 /ios
 /android
+
+# local env (keep .env.example tracked)
+.env
+.env.local
+
+# editor/OS
+Thumbs.db

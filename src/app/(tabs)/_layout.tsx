@@ -4,15 +4,16 @@ import { useEffect } from 'react';
 import { Platform, Pressable, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { useT } from '@/i18n';
 import { SyncBadge } from '@/sync/SyncBadge';
 import { Icon, type IconName, type PressState, TabBarInset, Text } from '@/ui/kit';
 import { radius, space, useLayout, useTheme } from '@/ui/theme';
 
 const TABS: { name: string; href: '/' | '/students' | '/money' | '/settings'; label: string; icon: IconName }[] = [
-  { name: 'index', href: '/', label: 'Today', icon: 'sun' },
-  { name: 'students', href: '/students', label: 'Students', icon: 'users' },
-  { name: 'money', href: '/money', label: 'Earnings', icon: 'bar-chart-2' },
-  { name: 'settings', href: '/settings', label: 'Settings', icon: 'settings' },
+  { name: 'index', href: '/', label: 'common.tabs.today', icon: 'sun' },
+  { name: 'students', href: '/students', label: 'common.tabs.students', icon: 'users' },
+  { name: 'money', href: '/money', label: 'common.tabs.earnings', icon: 'bar-chart-2' },
+  { name: 'settings', href: '/settings', label: 'common.tabs.settings', icon: 'settings' },
 ];
 
 const PHONE_BAR = 64;
@@ -23,6 +24,7 @@ const PHONE_BAR = 64;
  */
 export default function TabsLayout() {
   const { c } = useTheme();
+  const t = useT();
   const { wide } = useLayout();
   const insets = useSafeAreaInsets();
 
@@ -40,9 +42,9 @@ export default function TabsLayout() {
     return () => window.removeEventListener('keydown', onKey);
   }, []);
 
-  const triggers = TABS.map((t) => (
-    <TabTrigger key={t.name} name={t.name} href={t.href} asChild>
-      {wide ? <SideItem icon={t.icon} label={t.label} /> : <BarItem icon={t.icon} label={t.label} />}
+  const triggers = TABS.map((tab) => (
+    <TabTrigger key={tab.name} name={tab.name} href={tab.href} asChild>
+      {wide ? <SideItem icon={tab.icon} label={t(tab.label)} /> : <BarItem icon={tab.icon} label={t(tab.label)} />}
     </TabTrigger>
   ));
 
@@ -51,7 +53,7 @@ export default function TabsLayout() {
       <Tabs style={{ flexDirection: 'row', flex: 1, backgroundColor: c.bg }}>
         <TabList style={StyleSheet.flatten([styles.sidebar, { backgroundColor: c.surface, borderRightColor: c.border, paddingTop: insets.top + space.xl }])}>
           <Text variant="title" style={{ paddingHorizontal: space.md, marginBottom: space.xl }}>
-            Lessonbook
+            {t('common.appName')}
           </Text>
           <LogButton wide />
           <View style={{ height: space.lg }} />
@@ -118,16 +120,17 @@ function SideItem({ icon, label, isFocused, ref: _ref, ...props }: ItemProps) {
 
 function LogButton({ wide }: { wide?: boolean }) {
   const { c } = useTheme();
+  const t = useT();
   if (wide) {
     return (
       <Pressable
         accessibilityRole="button"
-        accessibilityLabel="Log a lesson (N)"
+        accessibilityLabel={t('common.logLessonShortcut')}
         onPress={() => router.push('/log')}
         style={(s) => [styles.sideLog, { backgroundColor: c.accent }, s.pressed && { opacity: 0.8 }]}>
         <Icon name="plus" size={18} color={c.accentText} />
         <Text variant="bodyStrong" color={c.accentText} style={{ flex: 1 }}>
-          Log lesson
+          {t('common.logLesson')}
         </Text>
         {Platform.OS === 'web' ? (
           <Text variant="caption" color={c.accentText} style={[styles.kbd, { borderColor: c.accentText }]}>
@@ -141,7 +144,7 @@ function LogButton({ wide }: { wide?: boolean }) {
     <View style={styles.barItem}>
       <Pressable
         accessibilityRole="button"
-        accessibilityLabel="Log a lesson"
+        accessibilityLabel={t('common.logLesson')}
         onPress={() => router.push('/log')}
         style={(s) => [styles.fab, { backgroundColor: c.accent, shadowColor: c.shadow }, s.pressed && { transform: [{ scale: 0.94 }] }]}>
         <Icon name="plus" size={26} color={c.accentText} />

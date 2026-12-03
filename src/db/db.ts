@@ -96,24 +96,31 @@ export function useFirst<T>(sql: string, params: Param[] = []): T | null | undef
 type Writable<T extends TableName> = Partial<Omit<Rows[T], 'updated_at' | 'deleted'>> & { id?: string };
 
 /**
- * Insert or update a row with only the given columns; stamps updated_at with the clock.
- * New rows get an id (returned) and `created_at` when the table has one.
+ * Update an existing row with only the given columns, or insert it; stamps updated_at with the
+ * clock and clears `deleted` (so re-adding a removed join row revives it). New rows get an id
+ * (returned) and `created_at` when the table has one. A plain UPDATE comes first because an
+ * INSERT … ON CONFLICT would trip NOT NULL columns missing from a partial row.
  */
 export async function save<T extends TableName>(table: T, row: Writable<T>): Promise<string> {
   const id = row.id ?? newId();
-  const cols = (COLUMNS[table] as readonly string[]).filter((c) => (row as Record<string, unknown>)[c] !== undefined);
+  const known = COLUMNS[table] as readonly string[];
+  const cols = known.filter((c) => (row as Record<string, unknown>)[c] !== undefined);
   const values = cols.map((c) => (row as Record<string, Param>)[c]);
-  if (!row.id && (COLUMNS[table] as readonly string[]).includes('created_at') && !cols.includes('created_at')) {
+  const stamp = clock.now();
+  if (row.id) {
+    const set = [...cols, 'updated_at', 'deleted'].map((c) => `${c} = ?`).join(', ');
+    const r = await getDb().runAsync(`UPDATE ${table} SET ${set} WHERE id = ?`, [...values, stamp, 0, id]);
+    if (r.changes) {
+      notify();
+      return id;
+    }
+  }
+  if (known.includes('created_at') && !cols.includes('created_at')) {
     cols.push('created_at');
     values.push(nowIso());
   }
   const all = ['id', ...cols, 'updated_at', 'deleted'];
-  const updates = [...cols, 'updated_at', 'deleted'].map((c) => `${c} = excluded.${c}`).join(', ');
-  await getDb().runAsync(
-    `INSERT INTO ${table} (${all.join(', ')}) VALUES (${all.map(() => '?').join(', ')})
-     ON CONFLICT(id) DO UPDATE SET ${updates}`,
-    [id, ...values, clock.now(), 0],
-  );
+  await getDb().runAsync(`INSERT INTO ${table} (${all.join(', ')}) VALUES (${all.map(() => '?').join(', ')})`, [id, ...values, stamp, 0]);
   notify();
   return id;
 }
@@ -123,6 +130,7 @@ export async function remove(table: TableName, id: string): Promise<void> {
   await getDb().runAsync(`UPDATE ${table} SET deleted = 1, updated_at = ? WHERE id = ?`, [clock.now(), id]);
   notify();
 }
+
 /** Run several writes atomically; listeners are notified once at the end. */
 export async function transaction(fn: () => Promise<void>): Promise<void> {
   batching++;

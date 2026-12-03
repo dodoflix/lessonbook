@@ -13,6 +13,8 @@ import { useEffect, useState } from 'react';
 import { Platform } from 'react-native';
 
 import { openDb } from '@/db/db';
+import { restoreLanguage, t } from '@/i18n';
+import { startSync } from '@/sync/manager';
 import { Loading, Text } from '@/ui/kit';
 import { useTheme } from '@/ui/theme';
 
@@ -31,7 +33,12 @@ export default function RootLayout() {
   const [dbError, setDbError] = useState<string>();
 
   useEffect(() => {
-    openDb().then(() => setDbReady(true), (e) => setDbError(String(e)));
+    openDb()
+      .then(restoreLanguage)
+      .then(() => {
+        void startSync();
+        setDbReady(true);
+      }, (e) => setDbError(String(e)));
   }, []);
 
   const ready = (fontsLoaded || !!fontError) && dbReady;
@@ -42,7 +49,7 @@ export default function RootLayout() {
   if (dbError) {
     return (
       <Text style={{ padding: 24 }} color={c.danger}>
-        Lessonbook could not open its local database: {dbError}
+        {t('common.errors.dbOpen', { error: dbError })}
       </Text>
     );
   }

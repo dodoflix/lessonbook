@@ -1,0 +1,39 @@
+{
+  "appName": "Lessonbook",
+  "tabs": {
+    "today": "Bugün",
+    "students": "Öğrenciler",
+    "earnings": "Kazanç",
+    "settings": "Ayarlar"
+  },
+  "logLesson": "Ders kaydet",
+  "logLessonShortcut": "Ders kaydet (N)",
+  "actions": {
+    "close": "Kapat",
+    "save": "Kaydet",
+    "cancel": "Vazgeç",
+    "delete": "Sil",
+    "edit": "Düzenle",
+    "add": "Ekle",
+    "done": "Tamam",
+    "search": "Ara",
+    "share": "Paylaş",
+    "print": "Yazdır",
+    "copy": "Kopyala",
+    "export": "Dışa aktar",
+    "retry": "Tekrar dene"
+  },
+  "days": {
+    "today": "Bugün",
+    "yesterday": "Dün",
+    "tomorrow": "Yarın"
+  },
+  "errors": {
+    "dbOpen": "Lessonbook yerel veritabanını açamadı: {{error}}"
+  },
+  "duration": {
+    "h": "{{h}} sa",
+    "m": "{{m}} dk",
+    "hm": "{{h}} sa {{m}} dk"
+  }
+}

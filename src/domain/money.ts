@@ -1,4 +1,5 @@
 import type { Group, Student } from '@/db/schema';
+import { localeTag, t } from '@/i18n';
 
 /** Charge for a lesson of `durationMin` at `rateCents` per hour, rounded to whole cents. */
 export function amountCents(rateCents: number, durationMin: number): number {
@@ -16,12 +17,13 @@ export function resolveRate(
 
 const formatters = new Map<string, Intl.NumberFormat>();
 
-/** Locale-formatted currency, e.g. formatMoney(4550, 'EUR') → "€45.50". */
+/** Currency in the active locale, e.g. formatMoney(4550, 'EUR') → "€45.50" (en) / "€45,50" (tr). */
 export function formatMoney(cents: number, currency: string): string {
-  let f = formatters.get(currency);
+  const key = `${localeTag()}|${currency}`;
+  let f = formatters.get(key);
   if (!f) {
-    f = new Intl.NumberFormat(undefined, { style: 'currency', currency });
-    formatters.set(currency, f);
+    f = new Intl.NumberFormat(localeTag(), { style: 'currency', currency });
+    formatters.set(key, f);
   }
   return f.format(cents / 100);
 }
@@ -32,9 +34,10 @@ export function parseMoney(input: string): number | null {
   return input.trim() === '' || !Number.isFinite(n) ? null : Math.round(n * 100);
 }
 
-/** "1h 30m", "45m", "2h". */
+/** "1h 30m", "45m", "2h" (en) / "1 sa 30 dk" (tr). */
 export function formatDuration(min: number): string {
   const h = Math.floor(min / 60);
   const m = min % 60;
-  return h ? (m ? `${h}h ${m}m` : `${h}h`) : `${m}m`;
+  if (!h) return t('common.duration.m', { m });
+  return m ? t('common.duration.hm', { h, m }) : t('common.duration.h', { h });
 }

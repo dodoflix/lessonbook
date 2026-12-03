@@ -9,6 +9,8 @@ export interface Settings {
   defaultRateCents: number; // per hour; 0 = unpaid by default
   defaultDurationMin: number;
   durations: number[]; // quick-pick chips in the lesson logger
+  /** Teacher's character JSON (see src/features/avatar); null = default character. */
+  teacherAvatar: string | null;
 }
 
 export const DEFAULT_SETTINGS: Settings = {
@@ -17,6 +19,7 @@ export const DEFAULT_SETTINGS: Settings = {
   defaultRateCents: 0,
   defaultDurationMin: 60,
   durations: [30, 45, 60, 90],
+  teacherAvatar: null,
 };
 
 /** Live settings merged over defaults. */

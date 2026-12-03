@@ -1,0 +1,175 @@
+{
+  "title": "Settings",
+  "profile": {
+    "title": "About you",
+    "name": "Your name",
+    "nameHint": "Shown on progress reports and statements.",
+    "namePlaceholder": "e.g. Ms. Taylor"
+  },
+  "language": {
+    "title": "Language"
+  },
+  "billing": {
+    "title": "Lessons and billing",
+    "currency": "Currency (e.g. {{example}})",
+    "rate": "Default hourly rate",
+    "rateHint": "Used when a student or group has no rate of its own. Leave empty if you don't charge.",
+    "duration": "Default lesson length",
+    "durations": "Quick lengths (minutes)",
+    "durationsHint": "Separate with commas, e.g. 30, 45, 60, 90."
+  },
+  "sync": {
+    "title": "Sync between devices",
+    "local": {
+      "title": "Only on this device",
+      "body": "Nothing leaves this device."
+    },
+    "folder": {
+      "title": "Sync folder",
+      "body": "Any folder your cloud app syncs.",
+      "unsupported": "Needs Chrome or Edge on a computer."
+    },
+    "gdrive": {
+      "title": "Google Drive",
+      "body": "A private app folder in your Drive.",
+      "clientId": "Google client ID",
+      "clientIdOptional": "Your own Google client ID (optional)",
+      "clientIdHint": "Free to create in Google Cloud Console. It keeps sync under your own account.",
+      "connect": "Connect Google Drive",
+      "howTo": "How to get a client ID"
+    },
+    "webdav": {
+      "title": "WebDAV",
+      "body": "Nextcloud or any WebDAV server.",
+      "url": "Server address",
+      "user": "Username",
+      "password": "App password",
+      "passwordHint": "Create an app password in your server's security settings rather than using your main one.",
+      "passwordHintWeb": "Create an app password in your server's security settings. In a browser the server must also allow this site (CORS); see the guide.",
+      "connect": "Connect",
+      "howTo": "Setup guide"
+    },
+    "target": {
+      "folder": "folder “{{name}}”",
+      "gdrive": "Google Drive",
+      "webdav": "{{host}}"
+    },
+    "short": {
+      "folder": "Folder",
+      "gdrive": "Google Drive",
+      "webdav": "WebDAV"
+    },
+    "syncingWith": "Syncing with {{target}}",
+    "syncing": "Syncing…",
+    "lastSynced": "Last synced {{ago}}",
+    "notYet": "Waiting for the first sync…",
+    "skipped_one": "{{count}} file from another device couldn't be read yet. It will be retried.",
+    "skipped_other": "{{count}} files from other devices couldn't be read yet. They will be retried.",
+    "syncNow": "Sync now",
+    "stop": "Stop syncing",
+    "reconnectFolder": "Reconnect folder",
+    "reconnectGoogle": "Sign in to Google again",
+    "enterAgain": "Enter password again",
+    "badge": {
+      "local": "Local only",
+      "syncing": "Syncing…",
+      "synced": "Synced {{ago}} · {{target}}",
+      "waiting": "Connected · {{target}}",
+      "attention": "Sync needs attention · {{target}}"
+    },
+    "ago": {
+      "now": "just now",
+      "minutes_one": "{{count}} min ago",
+      "minutes_other": "{{count}} min ago",
+      "hours_one": "{{count}} h ago",
+      "hours_other": "{{count}} h ago",
+      "days_one": "{{count}} day ago",
+      "days_other": "{{count}} days ago"
+    },
+    "errors": {
+      "offline": {
+        "message": "Couldn't reach the sync location.",
+        "hint": "Your changes are safe on this device and will sync when you're back online."
+      },
+      "cors": {
+        "message": "Couldn't reach the server from this browser.",
+        "hint": "Check the address and connection. Browsers also need the server to allow this site (CORS); the setup guide explains how."
+      },
+      "auth": {
+        "message": "Google needs you to sign in again.",
+        "hint": "Tap “Sign in to Google again”. Nothing is lost."
+      },
+      "folderAccess": {
+        "message": "The browser needs your permission to use the folder again.",
+        "hint": "Tap “Reconnect folder” and allow access."
+      },
+      "password": {
+        "message": "The server refused the username or password.",
+        "hint": "Stop syncing and connect again with a fresh app password."
+      },
+      "folderGone": {
+        "message": "The sync folder is no longer available.",
+        "hint": "Tap “Reconnect folder” and pick it again (or a new one)."
+      },
+      "server": {
+        "message": "The sync location returned an error.",
+        "hint": "Try again in a moment. If it keeps happening, check free space and permissions there."
+      },
+      "unknown": {
+        "message": "Sync stopped because of an unexpected problem.",
+        "hint": "Your data on this device is fine. Try “Sync now”."
+      }
+    }
+  },
+  "backup": {
+    "title": "Backup",
+    "body": "Save everything to a file you can keep anywhere, or merge a backup into this device. Restoring never overwrites newer changes.",
+    "export": "Export backup",
+    "restore": "Restore from file",
+    "shareTitle": "Lessonbook backup",
+    "exportFailed": "The backup couldn't be created. Please try again.",
+    "notBackup": "That file isn't a Lessonbook backup.",
+    "restoreFailed": "The backup couldn't be restored. Nothing was changed.",
+    "confirm_one": "This backup from {{device}} would add or update {{count}} record here.",
+    "confirm_other": "This backup from {{device}} would add or update {{count}} records here.",
+    "safe": "Anything newer on this device is kept.",
+    "merge": "Merge into this device",
+    "nothing": "This device already has everything in that backup.",
+    "done_one": "Restored {{count}} record.",
+    "done_other": "Restored {{count}} records."
+  },
+  "sample": {
+    "title": "Sample data",
+    "body": "Fill the app with a realistic month of lessons, students, payments and homework so you can explore. It is added to what you already have.",
+    "load": "Add sample data",
+    "done": "Sample data added. Open Today or Students to look around.",
+    "subjects": {
+      "maths": "Maths",
+      "physics": "Physics",
+      "english": "English",
+      "chemistry": "Chemistry",
+      "music": "Piano"
+    },
+    "groups": {
+      "maths": "Year 10 Maths",
+      "ielts": "IELTS Evening Class"
+    },
+    "topics": {
+      "maths": "Fractions and decimals|Percentages|Ratio and proportion|Algebra basics|Linear equations|Graphs of lines",
+      "physics": "Motion and speed|Forces|Work and energy|Electric circuits|Waves|Light and mirrors",
+      "english": "Tenses review|Reading comprehension|Essay structure|Phrasal verbs|Listening practice|Speaking: opinions",
+      "chemistry": "Atoms and the periodic table|Chemical bonding|Balancing equations|Acids and bases|Reaction rates|The mole",
+      "music": "Scales and posture|Reading rhythm|Left-hand patterns|Simple chords|Pieces in C major|Dynamics and phrasing"
+    },
+    "notes": "Quick learner today.|Needs more practice with word problems.|Lost focus after half an hour; short breaks help.|Asked great questions.|Revise last week's topic before next lesson.|Confident, ready to move on.",
+    "homework": "Practice problems: {{topic}}",
+    "methods": "Cash|Bank transfer",
+    "assessments": "Unit test|Quiz|Mock exam"
+  },
+  "about": {
+    "title": "About",
+    "privacy": "Your data never leaves your devices except to the storage you choose. There is no account and no Lessonbook server.",
+    "source": "Free and open source",
+    "version": "Lessonbook {{version}}"
+  }
+}

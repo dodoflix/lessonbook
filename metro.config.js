@@ -6,11 +6,8 @@ const config = getDefaultConfig(__dirname);
 // expo-sqlite on web runs SQLite as WebAssembly in a worker (OPFS-backed).
 config.resolver.assetExts.push('wasm');
 
-// SharedArrayBuffer needs cross-origin isolation. Production hosts must send the same two headers.
-config.server.enhanceMiddleware = (middleware) => (req, res, next) => {
-  res.setHeader('Cross-Origin-Embedder-Policy', 'credentialless');
-  res.setHeader('Cross-Origin-Opener-Policy', 'same-origin');
-  middleware(req, res, next);
-};
+// No COOP/COEP headers on purpose: the app only uses expo-sqlite's async API, which needs neither
+// SharedArrayBuffer nor cross-origin isolation, and `Cross-Origin-Opener-Policy: same-origin` would
+// break popup-based OAuth. OPFS persistence does not depend on them (see docs/sync.md).
 
 module.exports = config;

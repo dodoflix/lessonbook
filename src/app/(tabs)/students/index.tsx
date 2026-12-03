@@ -1,5 +1,24 @@
-import { Screen } from '@/ui/kit';
+import { router } from 'expo-router';
+import { View } from 'react-native';
 
+import { PeopleList } from '@/features/people/PeopleList';
+import { useT } from '@/i18n';
+import { Button, EmptyState } from '@/ui/kit';
+import { useLayout } from '@/ui/theme';
+
+/** Phone: the list. Wide: the list already sits in the layout, so show a gentle prompt. */
 export default function Page() {
-  return <Screen title="Students">{null}</Screen>;
+  const t = useT();
+  const { wide } = useLayout();
+  if (!wide) return <PeopleList />;
+  return (
+    <View style={{ flex: 1, justifyContent: 'center' }}>
+    <EmptyState
+      icon="users"
+      title={t('people.pick.title')}
+      body={t('people.pick.body')}
+      action={<Button kind="primary" icon="plus" label={t('people.list.addStudent')} onPress={() => router.push('/student-form')} />}
+    />
+    </View>
+  );
 }

@@ -1,0 +1,88 @@
+{
+  "removed": "Removed",
+  "period": { "week": "Week", "month": "Month", "year": "Year" },
+  "nav": { "prev": "Previous {{period}}", "next": "Next {{period}}" },
+  "empty": {
+    "title": "No lessons logged yet",
+    "body": "Earnings appear here as you log lessons and record payments.",
+    "action": "Log a lesson"
+  },
+  "summary": {
+    "earned": "Earned",
+    "received": "Received",
+    "outstanding": "Still owed to you",
+    "outstandingHint": "all time",
+    "hours": "Hours taught",
+    "lessons_one": "{{count}} lesson",
+    "lessons_other": "{{count}} lessons"
+  },
+  "chart": {
+    "bar": "{{label}}: {{amount}}",
+    "empty": "Nothing earned in {{period}}."
+  },
+  "owes": {
+    "title": "Who owes you",
+    "none": "Nobody owes you anything. All settled.",
+    "record": "Record payment"
+  },
+  "breakdown": {
+    "title": "By student and group",
+    "received": "{{amount}} received"
+  },
+  "payments": { "title": "Payments received" },
+  "export": {
+    "title": "Export",
+    "lessonsCsv": "Lessons (CSV)",
+    "paymentsCsv": "Payments (CSV)",
+    "lessonsFile": "lessons",
+    "paymentsFile": "payments"
+  },
+  "status": { "done": "Done", "cancelled": "Cancelled", "no_show": "No-show" },
+  "methods": { "cash": "Cash", "transfer": "Transfer", "card": "Card", "other": "Other" },
+  "csv": {
+    "date": "Date",
+    "time": "Time",
+    "who": "Student/Group",
+    "topic": "Topic",
+    "duration": "Duration (min)",
+    "rate": "Rate per hour",
+    "amount": "Amount",
+    "status": "Status",
+    "notBilled": "{{status}}, not billed",
+    "from": "From",
+    "method": "Method",
+    "note": "Note"
+  },
+  "statement": {
+    "action": "Statement for {{name}}",
+    "title": "Statement for {{name}}",
+    "broughtForward": "Brought forward",
+    "balanceBefore": "Balance before this period",
+    "lessons": "Lessons",
+    "lesson": "Lesson",
+    "noLessons": "No lessons in this period.",
+    "payments": "Payments received",
+    "payment": "Payment",
+    "total": "Total",
+    "balance": "Balance",
+    "due": "Due at {{date}}",
+    "balanceAt": "Balance at {{date}}"
+  },
+  "payment": {
+    "newTitle": "Record payment",
+    "editTitle": "Edit payment",
+    "who": "Who paid?",
+    "filter": "Find a student or group",
+    "amount": "Amount ({{currency}})",
+    "outstanding": "Still owed: {{amount}}",
+    "amountError": "Enter an amount above zero.",
+    "date": "Date",
+    "dateHint": "YYYY-MM-DD",
+    "dateError": "Use the format YYYY-MM-DD.",
+    "method": "Method",
+    "note": "Note (optional)",
+    "delete": "Delete payment",
+    "deleteConfirm": "Tap again to delete",
+    "noAccounts": "Add a student first, then record what they pay."
+  }
+}

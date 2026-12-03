@@ -22,7 +22,10 @@ import {
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { formatMoney } from '@/domain/money';
+import { useFormat } from '@/domain/format';
+import { useT } from '@/i18n';
+
+export { Avatar } from './Avatar';
 
 import { MAX_READABLE, radius, space, type, type TypeVariant, useLayout, useTheme } from './theme';
 
@@ -53,9 +56,10 @@ export function Text({
 }
 
 export function Money({ cents, currency, ...rest }: { cents: number; currency: string } & Omit<ComponentProps<typeof Text>, 'children'>) {
+  const f = useFormat();
   return (
     <Text tabular {...rest}>
-      {formatMoney(cents, currency)}
+      {f.money(cents, currency)}
     </Text>
   );
 }
@@ -336,18 +340,6 @@ export function ListRow({
   );
 }
 
-/** Initials in the person's identity color. */
-export function Avatar({ name, color = 0, size = 36, group }: { name: string; color?: number; size?: number; group?: boolean }) {
-  const { palette } = useTheme();
-  const p = palette[color % palette.length];
-  const initials = name.trim().split(/\s+/).slice(0, 2).map((w) => w[0]?.toUpperCase() ?? '').join('') || '?';
-  return (
-    <View style={{ width: size, height: size, borderRadius: group ? size * 0.3 : size / 2, backgroundColor: p.bg, alignItems: 'center', justifyContent: 'center' }}>
-      {group ? <Icon name="users" size={size * 0.45} color={p.fg} /> : <Text style={{ fontSize: size * 0.4, fontWeight: '600', color: p.fg }}>{initials}</Text>}
-    </View>
-  );
-}
-
 /** Friendly empty state that names the next action. */
 export function EmptyState({ icon, title, body, action }: { icon: IconName; title: string; body?: string; action?: ReactNode }) {
   const { c } = useTheme();
@@ -419,6 +411,7 @@ export function Sheet({
   width?: number;
 }) {
   const { c } = useTheme();
+  const t = useT();
   const { wide } = useLayout();
   const insets = useSafeAreaInsets();
   const native = Platform.OS === 'ios';
@@ -444,7 +437,7 @@ export function Sheet({
             : { width: '100%', maxHeight: '94%', borderTopLeftRadius: radius.lg, borderTopRightRadius: radius.lg },
       ]}>
       <View style={[styles.sheetHeader, { borderBottomColor: c.border }]}>
-        <IconButton icon="x" label="Close" onPress={onClose} />
+        <IconButton icon="x" label={t('common.actions.close')} onPress={onClose} />
         <Text variant="heading" numberOfLines={1} style={{ flex: 1, textAlign: 'center' }}>
           {title}
         </Text>
@@ -464,7 +457,7 @@ export function Sheet({
   if (native) return panel;
   return (
     <KeyboardAvoidingView behavior={Platform.OS === 'android' ? undefined : 'padding'} style={[styles.backdropWrap, { justifyContent: wide ? 'center' : 'flex-end' }]}>
-      <Pressable accessibilityLabel="Close" onPress={onClose} style={[StyleSheet.absoluteFill, { backgroundColor: c.overlay }]} />
+      <Pressable accessibilityLabel={t('common.actions.close')} onPress={onClose} style={[StyleSheet.absoluteFill, { backgroundColor: c.overlay }]} />
       {panel}
     </KeyboardAvoidingView>
   );

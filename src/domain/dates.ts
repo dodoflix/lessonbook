@@ -1,4 +1,5 @@
-/** Local-date helpers. Dates are 'YYYY-MM-DD' strings in the device's wall-clock time. */
+/** Local-date helpers. Dates are 'YYYY-MM-DD' strings in the device's wall-clock time; output follows the active app language. */
+import { localeTag, t } from '@/i18n';
 
 const p2 = (n: number) => String(n).padStart(2, '0');
 
@@ -40,25 +41,35 @@ export function nowTime(): string {
   return `${p2(d.getHours())}:${p2(d.getMinutes())}`;
 }
 
-/** "Today", "Yesterday", "Tomorrow", else e.g. "Tue 4 Mar" (locale-aware). */
+/** "Today", "Yesterday", "Tomorrow" (translated), else e.g. "Tue 4 Mar" in the active locale. */
 export function relativeDay(s: string): string {
-  const t = today();
-  if (s === t) return 'Today';
-  if (s === addDays(t, -1)) return 'Yesterday';
-  if (s === addDays(t, 1)) return 'Tomorrow';
+  const now = today();
+  if (s === now) return t('common.days.today');
+  if (s === addDays(now, -1)) return t('common.days.yesterday');
+  if (s === addDays(now, 1)) return t('common.days.tomorrow');
   const d = fromISODate(s);
   const opts: Intl.DateTimeFormatOptions = { weekday: 'short', day: 'numeric', month: 'short' };
   if (d.getFullYear() !== new Date().getFullYear()) opts.year = 'numeric';
-  return d.toLocaleDateString(undefined, opts);
+  return d.toLocaleDateString(localeTag(), opts);
 }
 
 /** Locale time from 'HH:MM', e.g. "4:30 PM" or "16:30". */
 export function formatTime(hhmm: string): string {
   const [h, m] = hhmm.split(':').map(Number);
-  return new Date(2000, 0, 1, h, m).toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' });
+  return new Date(2000, 0, 1, h, m).toLocaleTimeString(localeTag(), { hour: 'numeric', minute: '2-digit' });
 }
 
 /** Long weekday name for ISO weekday 1..7. */
 export function weekdayName(w: number, style: 'long' | 'short' = 'long'): string {
-  return new Date(2024, 0, w).toLocaleDateString(undefined, { weekday: style }); // 2024-01-01 is a Monday
+  return new Date(2024, 0, w).toLocaleDateString(localeTag(), { weekday: style }); // 2024-01-01 is a Monday
+}
+
+/** Locale date, e.g. "4 March 2026" / "4 Mart 2026". */
+export function formatDate(s: string, style: 'long' | 'medium' = 'medium'): string {
+  return fromISODate(s).toLocaleDateString(localeTag(), { day: 'numeric', month: style === 'long' ? 'long' : 'short', year: 'numeric' });
+}
+
+/** Locale month label, e.g. "March 2026" / "Mart 2026". */
+export function formatMonth(s: string): string {
+  return fromISODate(s).toLocaleDateString(localeTag(), { month: 'long', year: 'numeric' });
 }

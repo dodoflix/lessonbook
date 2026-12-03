@@ -40,6 +40,8 @@ export interface Student extends Synced {
   notes: string;
   archived: 0 | 1;
   created_at: string; // ISO timestamp
+  /** Character JSON (see src/features/avatar); null = derived from the student id. */
+  avatar: string | null;
 }
 
 export interface Group extends Synced {
@@ -145,7 +147,7 @@ export type TableName = keyof Rows;
 
 /** Columns per table (excluding id/updated_at/deleted). Used for writes and sync snapshots. */
 export const COLUMNS: { [T in TableName]: readonly Exclude<keyof Rows[T], keyof Synced>[] } = {
-  students: ['name', 'subject', 'color', 'rate_cents', 'guardian_name', 'guardian_contact', 'contact', 'notes', 'archived', 'created_at'],
+  students: ['name', 'subject', 'color', 'rate_cents', 'guardian_name', 'guardian_contact', 'contact', 'notes', 'archived', 'created_at', 'avatar'],
   groups: ['name', 'subject', 'color', 'rate_cents', 'billing', 'notes', 'archived', 'created_at'],
   group_members: ['group_id', 'student_id'],
   lessons: ['date', 'start_time', 'duration_min', 'student_id', 'group_id', 'topic', 'notes', 'homework', 'homework_status', 'status', 'billable', 'rate_cents', 'created_at'],
@@ -194,4 +196,5 @@ export const MIGRATIONS: string[] = [
   CREATE INDEX payments_date ON payments(date);
   CREATE INDEX members_group ON group_members(group_id);
   `,
+  `ALTER TABLE students ADD COLUMN avatar TEXT;`,
 ];

@@ -1,0 +1,262 @@
+import { router, useLocalSearchParams } from "expo-router";
+import { useState } from "react";
+import { View } from "react-native";
+
+import { remove, save } from "@/db/db";
+import { useSettings } from "@/db/settings";
+import { type Account, accountKey, summarize } from "@/domain/charges";
+import { addDays, fromISODate, toISODate, today } from "@/domain/dates";
+import { useFormat } from "@/domain/format";
+import { parseMoney } from "@/domain/money";
+import { accountInfo, useLedger } from "@/features/money/balance";
+import { METHODS, methodLabel } from "@/features/money/report";
+import { useT } from "@/i18n";
+import { Avatar, Button, Chip, Field, Sheet, Text } from "@/ui/kit";
+import { space, useTheme } from "@/ui/theme";
+
+const FILTER_AFTER = 8;
+const close = () =>
+  router.canGoBack() ? router.back() : router.replace("/money");
+const plain = (cents: number) =>
+  cents % 100 ? (cents / 100).toFixed(2) : String(cents / 100);
+const validDate = (s: string) =>
+  /^\d{4}-\d{2}-\d{2}$/.test(s) && toISODate(fromISODate(s)) === s;
+
+interface Draft {
+  account?: Account;
+  amount?: string;
+  date?: string;
+  method?: string;
+  note?: string;
+}
+
+/** Record a payment (`?studentId=` / `?groupId=`, amount prefilled with what is owed) or edit one (`?id=`). */
+export default function PaymentSheet() {
+  const t = useT();
+  const f = useFormat();
+  const { c } = useTheme();
+  const { currency } = useSettings();
+  const params = useLocalSearchParams<{
+    id?: string;
+    studentId?: string;
+    groupId?: string;
+  }>();
+  const ledger = useLedger();
+  const [draft, setDraft] = useState<Draft>({});
+  const [confirmDelete, setConfirmDelete] = useState(false);
+  const [filter, setFilter] = useState("");
+
+  const title = t(
+    params.id ? "money.payment.editTitle" : "money.payment.newTitle",
+  );
+  if (!ledger)
+    return (
+      <Sheet title={title} onClose={close}>
+        {null}
+      </Sheet>
+    );
+
+  const existing = params.id
+    ? ledger.payments.find((p) => p.id === params.id)
+    : undefined;
+  const fromParams: Account | undefined = params.studentId
+    ? { studentId: params.studentId }
+    : params.groupId
+      ? { groupId: params.groupId }
+      : undefined;
+  const account: Account | undefined =
+    draft.account ??
+    (existing
+      ? existing.student_id
+        ? { studentId: existing.student_id }
+        : { groupId: existing.group_id! }
+      : fromParams);
+
+  const balances = new Map(
+    summarize(ledger.lessons, ledger.charges, ledger.payments, {
+      from: "",
+      to: "",
+    }).accounts.map((a) => [accountKey(a.account), a.balanceCents]),
+  );
+  const owed = account
+    ? Math.max(0, balances.get(accountKey(account)) ?? 0)
+    : 0;
+  const defaultAmount = existing
+    ? plain(existing.amount_cents)
+    : owed > 0
+      ? plain(owed)
+      : "";
+
+  const amount = draft.amount ?? defaultAmount;
+  const date = draft.date ?? existing?.date ?? today();
+  const method = draft.method ?? existing?.method ?? "";
+  const note = draft.note ?? existing?.note ?? "";
+  const cents = parseMoney(amount);
+  const amountOk = cents !== null && cents > 0;
+  const dateOk = validDate(date);
+  const set = (d: Draft) => setDraft((prev) => ({ ...prev, ...d }));
+
+  const accounts = [
+    ...[...ledger.students.values()]
+      .filter((s) => !s.archived)
+      .map((s) => ({ account: { studentId: s.id } as Account, name: s.name })),
+    ...[...ledger.groups.values()]
+      .filter((g) => !g.archived)
+      .map((g) => ({ account: { groupId: g.id } as Account, name: g.name })),
+  ]
+    .sort(
+      (a, b) =>
+        (balances.get(accountKey(b.account)) ?? 0) -
+          (balances.get(accountKey(a.account)) ?? 0) ||
+        a.name.localeCompare(b.name),
+    )
+    .filter((a) => a.name.toLowerCase().includes(filter.trim().toLowerCase()));
+
+  const info = account ? accountInfo(ledger, account) : undefined;
+  const pick = !existing && !fromParams;
+
+  const onSave = async () => {
+    if (!account || !amountOk) return;
+    await save("payments", {
+      id: existing?.id,
+      student_id: account.studentId ?? null,
+      group_id: account.groupId ?? null,
+      date,
+      amount_cents: cents,
+      method,
+      note: note.trim(),
+    });
+    close();
+  };
+
+  return (
+    <Sheet
+      title={title}
+      onClose={close}
+      primary={{
+        label: t("common.actions.save"),
+        onPress: onSave,
+        disabled: !account || !amountOk || !dateOk,
+      }}
+    >
+      {pick ? (
+        <View style={{ gap: space.sm }}>
+          <Text variant="label">{t("money.payment.who")}</Text>
+          {ledger.students.size + ledger.groups.size > FILTER_AFTER ? (
+            <Field
+              placeholder={t("money.payment.filter")}
+              value={filter}
+              onChangeText={setFilter}
+              accessibilityLabel={t("money.payment.filter")}
+            />
+          ) : null}
+          {accounts.length || filter ? (
+            <View
+              style={{ flexDirection: "row", flexWrap: "wrap", gap: space.sm }}
+            >
+              {accounts.map((a) => (
+                <Chip
+                  key={accountKey(a.account)}
+                  label={a.name}
+                  selected={
+                    !!account && accountKey(account) === accountKey(a.account)
+                  }
+                  onPress={() => set({ account: a.account })}
+                />
+              ))}
+            </View>
+          ) : (
+            <Text color={c.muted}>{t("money.payment.noAccounts")}</Text>
+          )}
+        </View>
+      ) : info ? (
+        <View
+          style={{ flexDirection: "row", alignItems: "center", gap: space.md }}
+        >
+          <Avatar name={info.name} color={info.color} group={info.isGroup} />
+          <Text variant="bodyStrong">{info.name}</Text>
+        </View>
+      ) : null}
+
+      <Field
+        label={t("money.payment.amount", { currency })}
+        value={amount}
+        onChangeText={(v) => set({ amount: v })}
+        keyboardType="decimal-pad"
+        inputMode="decimal"
+        hint={
+          !existing && owed > 0
+            ? t("money.payment.outstanding", {
+                amount: f.money(owed, currency),
+              })
+            : undefined
+        }
+        error={
+          amount.trim() && !amountOk
+            ? t("money.payment.amountError")
+            : undefined
+        }
+      />
+
+      <View style={{ gap: space.sm }}>
+        <Field
+          label={t("money.payment.date")}
+          value={date}
+          onChangeText={(v) => set({ date: v })}
+          placeholder={t("money.payment.dateHint")}
+          error={!dateOk ? t("money.payment.dateError") : undefined}
+          autoCapitalize="none"
+        />
+        <View style={{ flexDirection: "row", gap: space.sm }}>
+          <Chip
+            label={t("common.days.today")}
+            selected={date === today()}
+            onPress={() => set({ date: today() })}
+          />
+          <Chip
+            label={t("common.days.yesterday")}
+            selected={date === addDays(today(), -1)}
+            onPress={() => set({ date: addDays(today(), -1) })}
+          />
+        </View>
+      </View>
+
+      <View style={{ gap: space.sm }}>
+        <Text variant="label">{t("money.payment.method")}</Text>
+        <View style={{ flexDirection: "row", flexWrap: "wrap", gap: space.sm }}>
+          {METHODS.map((m) => (
+            <Chip
+              key={m}
+              label={methodLabel(m)}
+              selected={method === m}
+              onPress={() => set({ method: method === m ? "" : m })}
+            />
+          ))}
+        </View>
+      </View>
+
+      <Field
+        label={t("money.payment.note")}
+        value={note}
+        onChangeText={(v) => set({ note: v })}
+      />
+
+      {existing ? (
+        <Button
+          kind="danger"
+          icon="trash-2"
+          label={t(
+            confirmDelete
+              ? "money.payment.deleteConfirm"
+              : "money.payment.delete",
+          )}
+          onPress={async () => {
+            if (!confirmDelete) return setConfirmDelete(true);
+            await remove("payments", existing.id);
+            close();
+          }}
+        />
+      ) : null}
+    </Sheet>
+  );
+}

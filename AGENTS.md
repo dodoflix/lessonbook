@@ -39,3 +39,16 @@ Docs: https://docs.expo.dev/eas/index.md
 - If `ios/` and `android/` directories do not exist, they are generated (Continuous Native Generation). Never create or edit them by hand — configure native behavior in `app.json` and config plugins.
 - Expo Go only includes its bundled native modules. After adding a library with native code, the app needs a development build: `npx expo run:ios|android` locally, or `eas build --profile development`.
 - Prefer recommended Expo modules over third-party libraries, and check your available skills before adding dependencies. Docs: https://docs.expo.dev/versions/latest/index.md
+
+## Lessonbook conventions
+
+Overview: `README.md`, design: `docs/architecture.md`, sync: `docs/sync.md`.
+
+- Offline-first, zero backend, no accounts, no telemetry. All data is local SQLite (`src/db`).
+- Data: money = integer cents, dates `YYYY-MM-DD`, times `HH:MM`, weekdays ISO 1..7. Every read filters `deleted = 0`. Write with `save` / `remove` / `transaction` (never raw `DELETE`).
+- Schema changes: append to `MIGRATIONS` in `src/db/schema.ts` (never edit shipped entries) and update `COLUMNS`.
+- A lesson stores a `rate_cents` snapshot; charge rules live in `src/domain/charges.ts`.
+- UI: reuse `src/ui/kit.tsx` and `src/ui/theme.ts`; no hard-coded colors, 44px touch targets, accessibility role/label on interactive elements, check light/dark and phone/desktop widths.
+- Tests only for real logic, in `__tests__/*.test.ts` next to the code. Before finishing: `npm run typecheck && npm test`.
+- Web hosting must send COOP `same-origin` + COEP `credentialless` (OPFS SQLite); see `public/_headers`.
+- User-facing text goes through `t()` / `useT()` (`src/i18n`); add every key to all languages in `src/i18n/locales/`; format dates/numbers/money with `localeTag()`.

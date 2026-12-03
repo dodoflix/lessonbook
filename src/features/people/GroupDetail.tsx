@@ -1,0 +1,100 @@
+import { router } from 'expo-router';
+import { useState } from 'react';
+import { View } from 'react-native';
+
+import { save, remove, useQuery } from '@/db/db';
+import { useSettings } from '@/db/settings';
+import type { Student } from '@/db/schema';
+import { useFormat } from '@/domain/format';
+import { useAccountBalance } from '@/features/money/balance';
+import { useT } from '@/i18n';
+import { Avatar, Button, IconButton, ListRow, Screen, Section, Text } from '@/ui/kit';
+import { resolveRate } from '@/domain/money';
+import { space, useTheme } from '@/ui/theme';
+
+import { useGroup, useGroupAttendance, useGroupLessons, useGroupMembers } from './data';
+import { ActionRow, BalanceSection, DetailHeader, Loading, NotFound } from './DetailBits';
+import { LessonsSection } from './LessonsSection';
+import { attendanceStats } from './logic';
+import { SyllabusSection } from './SyllabusSection';
+
+export function GroupDetail({ id }: { id: string }) {
+  const t = useT();
+  const f = useFormat();
+  const { c } = useTheme();
+  const { currency, defaultRateCents } = useSettings();
+  const group = useGroup(id);
+  const lessons = useGroupLessons(id);
+  const members = useGroupMembers(id);
+  const attendance = useGroupAttendance(id);
+  const balance = useAccountBalance({ groupId: id });
+  const everyone = useQuery<Student>('SELECT * FROM students WHERE deleted = 0 AND archived = 0 ORDER BY name COLLATE NOCASE');
+  const [adding, setAdding] = useState(false);
+  if (group === undefined || !lessons || !members || !attendance) return <Loading />;
+  if (group === null) return <NotFound />;
+
+  const rateCents = resolveRate(null, group, defaultRateCents);
+  const billing = group.billing === 'group' ? t('people.group.billingGroup') : t('people.group.billingEach');
+  const candidates = (everyone ?? []).filter((s) => !members.some((m) => m.id === s.id));
+  const open = (sid: string) => router.push({ pathname: '/students/[id]', params: { id: sid } });
+
+  return (
+    <Screen>
+      <DetailHeader
+        avatar={<Avatar name={group.name} color={group.color} size={56} group />}
+        title={group.name}
+        subtitle={[group.subject, group.archived ? t('people.archived') : ''].filter(Boolean).join(' · ')}>
+        <Text variant="small" color={c.muted} tabular>
+          {rateCents > 0 ? `${billing} · ${t('people.group.rate', { rate: f.money(rateCents, currency) })}` : billing}
+        </Text>
+        <ActionRow>
+          <Button kind="primary" icon="plus" label={t('common.logLesson')} onPress={() => router.push({ pathname: '/log', params: { groupId: id } })} />
+          {group.billing === 'group' ? <Button icon="credit-card" label={t('people.actions.payment')} onPress={() => router.push({ pathname: '/payment', params: { groupId: id } })} /> : null}
+          <Button icon="edit-2" label={t('common.actions.edit')} onPress={() => router.push({ pathname: '/group-form', params: { id } })} />
+        </ActionRow>
+      </DetailHeader>
+
+      <Section
+        title={t('people.group.members')}
+        action={<Button kind="ghost" icon={adding ? 'check' : 'user-plus'} label={adding ? t('common.actions.done') : t('people.group.addStudent')} onPress={() => setAdding(!adding)} />}>
+        {members.length ? null : <Text color={c.muted}>{t('people.group.noMembers')}</Text>}
+        {members.map((m) => {
+          const s = attendanceStats(attendance.filter((a) => a.student_id === m.id).map((a) => a.status));
+          return (
+            <View key={m.id} style={{ flexDirection: 'row', alignItems: 'center' }}>
+              <View style={{ flex: 1 }}>
+                <ListRow
+                  title={m.name}
+                  subtitle={s.rate !== null ? t('people.group.attendance', { attended: s.attended, total: s.total, pct: t('people.percent', { value: Math.round(s.rate * 100) }) }) : undefined}
+                  leading={<Avatar name={m.name} color={m.color} />}
+                  onPress={() => open(m.id)}
+                />
+              </View>
+              <IconButton icon="user-minus" label={t('people.group.remove', { name: m.name })} onPress={() => remove('group_members', `${id}:${m.id}`)} />
+            </View>
+          );
+        })}
+        {adding ? (
+          <View style={{ marginTop: space.sm }}>
+            {candidates.length ? null : <Text color={c.muted}>{t('people.group.noneToAdd')}</Text>}
+            {candidates.map((s) => (
+              <ListRow
+                key={s.id}
+                title={s.name}
+                subtitle={s.subject || undefined}
+                leading={<Avatar name={s.name} color={s.color} />}
+                trailing={<Text color={c.accent}>{t('common.actions.add')}</Text>}
+                onPress={() => save('group_members', { id: `${id}:${s.id}`, group_id: id, student_id: s.id })}
+              />
+            ))}
+          </View>
+        ) : null}
+      </Section>
+
+      <SyllabusSection owner={{ groupId: id }} />
+      <LessonsSection lessons={lessons} />
+
+      {group.billing === 'group' && balance && (balance.billedCents || balance.paidCents) ? <BalanceSection balance={balance} /> : null}
+    </Screen>
+  );
+}

@@ -1,0 +1,39 @@
+{
+  "appName": "Lessonbook",
+  "tabs": {
+    "today": "Today",
+    "students": "Students",
+    "earnings": "Earnings",
+    "settings": "Settings"
+  },
+  "logLesson": "Log lesson",
+  "logLessonShortcut": "Log a lesson (N)",
+  "actions": {
+    "close": "Close",
+    "save": "Save",
+    "cancel": "Cancel",
+    "delete": "Delete",
+    "edit": "Edit",
+    "add": "Add",
+    "done": "Done",
+    "search": "Search",
+    "share": "Share",
+    "print": "Print",
+    "copy": "Copy",
+    "export": "Export",
+    "retry": "Try again"
+  },
+  "days": {
+    "today": "Today",
+    "yesterday": "Yesterday",
+    "tomorrow": "Tomorrow"
+  },
+  "errors": {
+    "dbOpen": "Lessonbook could not open its local database: {{error}}"
+  },
+  "duration": {
+    "h": "{{h}}h",
+    "m": "{{m}}m",
+    "hm": "{{h}}h {{m}}m"
+  }
+}
