@@ -6,8 +6,10 @@ import type { Slot } from '@/db/schema';
 import { useSettings } from '@/db/settings';
 import { addDays, isoWeekday, today } from '@/domain/dates';
 import { useFormat } from '@/domain/format';
+import { durationChips, lessonCountFor } from '@/domain/money';
 import type { Owner } from '@/features/capture/data';
 import { isValidDate, parseTime } from '@/features/capture/schedule';
+import { LessonCountField } from '@/features/money/LessonCount';
 import { useT } from '@/i18n';
 import { Chip, Field, Icon, Text } from '@/ui/kit';
 import { radius, space, useTheme } from '@/ui/theme';
@@ -22,12 +24,29 @@ export interface WhenDraft {
   duration: number | null; // null = settings default
 }
 
+/** Session length: lesson-count chips under lesson billing (length = count × lesson minutes), else minutes. */
 export function DurationField({ value, onChange }: { value: number | null; onChange: (m: number | null) => void }) {
+  const t = useT();
+  const { c } = useTheme();
+  const { billingUnit, lessonMinutes } = useSettings();
+  if (billingUnit !== 'lesson') return <MinutesField value={value} onChange={onChange} />;
+  return (
+    <View style={{ gap: space.sm }}>
+      <Text variant="label" color={c.muted}>
+        {t('money.lesson.count')}
+      </Text>
+      <LessonCountField value={value ? lessonCountFor(value, lessonMinutes) : 1} onChange={(n) => onChange(n * lessonMinutes)} />
+    </View>
+  );
+}
+
+function MinutesField({ value, onChange }: { value: number | null; onChange: (m: number | null) => void }) {
   const t = useT();
   const f = useFormat();
   const { c } = useTheme();
-  const { defaultDurationMin, durations } = useSettings();
-  const dur = value ?? defaultDurationMin;
+  const settings = useSettings();
+  const durations = durationChips(settings.durations, settings.lessonMinutes);
+  const dur = value ?? settings.lessonMinutes;
   const custom = !durations.includes(dur);
   const [open, setOpen] = useState(custom);
   const [text, setText] = useState(String(dur));

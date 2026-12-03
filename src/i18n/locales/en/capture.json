@@ -22,12 +22,13 @@
     "excused": "Excused"
   },
   "owner": {
-    "search": "Search students and groups",
+    "search": "All students & groups",
     "newStudent": "New student",
     "change": "Change",
-    "noMatch": "No match",
-    "more_one": "Search to find {{count}} more",
-    "more_other": "Search to find {{count}} more"
+    "recent": "Recent",
+    "all": "All",
+    "group": "Group",
+    "title": "Student or group"
   },
   "today": {
     "scheduled": "Today's lessons",

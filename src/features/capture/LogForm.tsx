@@ -7,16 +7,17 @@ import type { Attendance, AttendanceStatus, HomeworkStatus, Lesson, LessonStatus
 import { useSettings } from '@/db/settings';
 import { addDays, today } from '@/domain/dates';
 import { useFormat } from '@/domain/format';
-import { parseMoney, resolveRate } from '@/domain/money';
+import { durationChips, lessonAmountCents, lessonCountFor, parseMoney, resolveRate } from '@/domain/money';
 import { useT } from '@/i18n';
 import { celebrate } from '@/ui/celebrate';
-import { Avatar, Button, Chip, Field, Icon, Segmented, Sheet, Text } from '@/ui/kit';
+import { Avatar, Button, Chip, ChipRow, Field, Icon, Segmented, Sheet, Text } from '@/ui/kit';
 import { radius, space, useTheme } from '@/ui/theme';
+import { LessonCountField } from '@/features/money/LessonCount';
 
 import { type Owner, ownerCols, useOwners } from './data';
 import { celebrationFor } from './milestones';
 import { OwnerPicker } from './OwnerPicker';
-import { attended, clip, completionLessonId, isValidDate, lessonCents, nextAttendance, parseTime, rateFromText } from './schedule';
+import { attended, clip, completionLessonId, isValidDate, nextAttendance, parseTime, rateFromText } from './schedule';
 import { closeSheet, confirmDestructive, tapHaptic } from './util';
 
 export interface Draft {
@@ -24,6 +25,7 @@ export interface Draft {
   date: string;
   time: string; // '' = not set
   duration: number | null; // null = settings default
+  count: number | null; // lesson billing: lessons taught; null = derive from `duration` (or 1)
   topic: string;
   notes: string;
   homework: string;
@@ -60,7 +62,7 @@ export function LogForm({ init, lesson, eventKey }: { init: Draft; lesson?: Less
   const y0 = addDays(t0, -1);
   const [showDate, setShowDate] = useState(init.date !== t0 && init.date !== y0);
   const [customOpen, setCustomOpen] = useState(false);
-  const [minText, setMinText] = useState(String(init.duration ?? settings.defaultDurationMin));
+  const [minText, setMinText] = useState(String(init.duration ?? settings.lessonMinutes));
 
   const { owner } = d;
   const group = owner?.kind === 'group';
@@ -101,14 +103,18 @@ export function LogForm({ init, lesson, eventKey }: { init: Draft; lesson?: Less
   const attRows = useQuery<Attendance>('SELECT * FROM attendance WHERE lesson_id = ? AND deleted = 0', [lessonId]);
   const attStatus = (id: string): AttendanceStatus => d.att[id] ?? attRows?.find((r) => r.student_id === id)?.status ?? 'present';
 
-  const dur = d.duration ?? settings.defaultDurationMin;
+  const byLesson = lesson ? lesson.lesson_count !== null : settings.billingUnit === 'lesson'; // an old hourly lesson stays hourly
+  const count = d.count ?? (d.duration ? lessonCountFor(d.duration, settings.lessonMinutes) : 1);
+  const dur = byLesson ? count * settings.lessonMinutes : (d.duration ?? settings.lessonMinutes);
+  const chips = durationChips(settings.durations, settings.lessonMinutes);
   const valid = !!owner && isValidDate(d.date) && (!d.time.trim() || parseTime(d.time) !== null) && dur > 0;
 
   const resolved = owner ? resolveRate(owner.kind === 'student' ? owner : null, group ? owner : null, settings.defaultRateCents) : 0;
   const rate = d.rate === null ? resolved : rateFromText(d.rate, parseMoney, resolved);
   const perStudent = group && owner.billing === 'per_student';
   const headcount = perStudent ? (people ?? []).filter((p) => attended(attStatus(p.id))).length : 1;
-  const total = lessonCents(rate, dur, headcount);
+  const total = lessonAmountCents({ rate_cents: rate, duration_min: dur, lesson_count: byLesson ? count : null }) * headcount;
+  const amount = byLesson ? t('money.lesson.n', { count }) : f.duration(dur);
 
   const typed = lc(d.topic);
   const covered = typed ? items?.find((i) => lc(i.title) === typed) : undefined;
@@ -136,6 +142,7 @@ export function LogForm({ init, lesson, eventKey }: { init: Draft; lesson?: Less
           status: d.status,
           billable: d.billable ? 1 : 0,
           rate_cents: rate,
+          lesson_count: byLesson ? count : null,
           ...(eventKey && !lesson ? { event_key: eventKey } : null),
         });
         if (group) {
@@ -224,12 +231,12 @@ export function LogForm({ init, lesson, eventKey }: { init: Draft; lesson?: Less
             autoFocus={!lesson}
             hint={covered ? t('capture.log.ticksOff') : undefined}
           />
-          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.sm }}>
+          <ChipRow>
             {!typed && nextUp ? <Chip icon="arrow-right" label={t('capture.log.nextUp', { title: clip(nextUp.title) })} onPress={() => patch({ topic: nextUp.title })} /> : null}
             {suggestions.map((s) => (
               <Chip key={s} label={clip(s)} onPress={() => patch({ topic: s })} />
             ))}
-          </View>
+          </ChipRow>
         </View>
       ) : null}
 
@@ -239,24 +246,30 @@ export function LogForm({ init, lesson, eventKey }: { init: Draft; lesson?: Less
           <Chip label={t('common.days.yesterday')} selected={d.date === y0 && !showDate} onPress={() => { patch({ date: y0 }); setShowDate(false); }} />
           <Chip label={t('capture.log.otherDate')} icon="calendar" selected={showDate} onPress={() => setShowDate(true)} />
         </View>
-        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.sm }}>
-          {settings.durations.map((m) => (
-            <Chip key={m} label={f.duration(m)} selected={dur === m && !customOpen && settings.durations.includes(dur)} onPress={() => { patch({ duration: m }); setCustomOpen(false); setMinText(String(m)); }} />
-          ))}
-          <Chip label={t('capture.log.durationOther')} selected={customOpen || !settings.durations.includes(dur)} onPress={() => setCustomOpen(true)} />
-        </View>
-        {customOpen || !settings.durations.includes(dur) ? (
-          <Field
-            label={t('capture.log.minutes')}
-            value={minText}
-            keyboardType="number-pad"
-            onChangeText={(v) => {
-              setMinText(v);
-              patch({ duration: parseInt(v, 10) > 0 ? parseInt(v, 10) : 0 });
-            }}
-            style={{ maxWidth: 160 }}
-          />
-        ) : null}
+        {byLesson ? (
+          <LessonCountField value={count} onChange={(n) => patch({ count: n })} />
+        ) : (
+          <>
+            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.sm }}>
+              {chips.map((m) => (
+                <Chip key={m} label={f.duration(m)} selected={dur === m && !customOpen && chips.includes(dur)} onPress={() => { patch({ duration: m }); setCustomOpen(false); setMinText(String(m)); }} />
+              ))}
+              <Chip label={t('capture.log.durationOther')} selected={customOpen || !chips.includes(dur)} onPress={() => setCustomOpen(true)} />
+            </View>
+            {customOpen || !chips.includes(dur) ? (
+              <Field
+                label={t('capture.log.minutes')}
+                value={minText}
+                keyboardType="number-pad"
+                onChangeText={(v) => {
+                  setMinText(v);
+                  patch({ duration: parseInt(v, 10) > 0 ? parseInt(v, 10) : 0 });
+                }}
+                style={{ maxWidth: 160 }}
+              />
+            ) : null}
+          </>
+        )}
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.md }}>
           {showDate ? (
             <View style={{ flex: 1, minWidth: 150 }}>
@@ -340,14 +353,14 @@ export function LogForm({ init, lesson, eventKey }: { init: Draft; lesson?: Less
                     : rate === 0
                       ? t('capture.log.noRate')
                       : perStudent
-                        ? t('capture.log.summaryPerStudent', { count: headcount, duration: f.duration(dur), rate: f.money(rate, settings.currency), total: f.money(total, settings.currency) })
-                        : t('capture.log.summary', { duration: f.duration(dur), rate: f.money(rate, settings.currency), total: f.money(total, settings.currency) })}
+                        ? t('capture.log.summaryPerStudent', { count: headcount, duration: amount, rate: f.money(rate, settings.currency), total: f.money(total, settings.currency) })
+                        : t('capture.log.summary', { duration: amount, rate: f.money(rate, settings.currency), total: f.money(total, settings.currency) })}
                 </Text>
                 <Chip label={t('capture.log.billable')} icon={d.billable ? 'check' : undefined} selected={d.billable} onPress={() => patch({ billable: !d.billable })} />
               </View>
               <View style={{ width: 130 }}>
                 <Field
-                  label={t('capture.log.rate')}
+                  label={t(byLesson ? 'money.rate.perLesson' : 'capture.log.rate')}
                   value={d.rate ?? (rate ? String(rate / 100) : '')}
                   onChangeText={(rate) => patch({ rate })}
                   keyboardType="decimal-pad"

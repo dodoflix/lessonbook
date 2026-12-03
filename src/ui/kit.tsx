@@ -27,9 +27,12 @@ import { useFormat } from '@/domain/format';
 import { useT } from '@/i18n';
 
 export { Avatar } from './Avatar';
+export { Capped } from './Capped';
+export { MultiSelect, Picker, Select } from './Select';
+export type { SelectOption, SelectSection } from './Select';
 
 import { ease, easeIn, haptic, PressableScale, type PressState, Reveal } from './motion';
-import { MAX_READABLE, radius, type SectionKey, space, type, type TypeVariant, useLayout, useTheme } from './theme';
+import { MAX_READABLE, radius, type SectionKey, SectionProvider, space, type, type TypeVariant, useLayout, useTheme } from './theme';
 
 export { Reveal } from './motion';
 export type { PressState } from './motion';
@@ -75,7 +78,7 @@ export function HeaderGlow({ section }: { section: SectionKey }) {
   const h = sections[section];
   return (
     <View pointerEvents="none" style={[StyleSheet.absoluteFill, { overflow: 'hidden' }]}>
-      <View style={{ position: 'absolute', top: -150, right: -90, width: 340, height: 340, borderRadius: 170, backgroundColor: h.bg, opacity: dark ? 0.4 : 0.6 }} />
+      <View style={{ position: 'absolute', top: -150, right: -90, width: 340, height: 340, borderRadius: 170, backgroundColor: h.bg, opacity: dark ? 0.28 : 0.6 }} />
       <View style={{ position: 'absolute', top: 40, right: 120, width: 44, height: 44, borderRadius: 22, backgroundColor: h.bg, opacity: 0.7 }} />
     </View>
   );
@@ -137,7 +140,7 @@ export function Screen({
       {children}
     </View>
   );
-  return (
+  const page = (
     <View style={{ flex: 1, backgroundColor: c.bg }}>
       {section ? <HeaderGlow section={section} /> : null}
       {scroll ? (
@@ -152,6 +155,7 @@ export function Screen({
       )}
     </View>
   );
+  return section ? <SectionProvider section={section}>{page}</SectionProvider> : page;
 }
 
 /** Titled group of content. Space above > space below the heading. */
@@ -247,7 +251,13 @@ export function Button({
         off && { opacity: 0.45 },
         style,
       ]}>
-      {loading ? <ActivityIndicator color={fg} /> : icon ? <Icon name={icon} size={18} color={fg} /> : null}
+      {loading ? (
+        <View style={{ width: 18, height: 18, alignItems: 'center', justifyContent: 'center' }}>
+          <ActivityIndicator size="small" color={fg} />
+        </View>
+      ) : icon ? (
+        <Icon name={icon} size={18} color={fg} />
+      ) : null}
       <Text variant={size === 'lg' ? 'bodyStrong' : 'label'} color={fg}>
         {label}
       </Text>
@@ -299,34 +309,45 @@ export function Chip({ label, selected, onPress, icon, color }: { label: string;
   );
 }
 
-/** One-of segmented control with a sliding thumb. */
-export function Segmented<T extends string>({ value, options, onChange }: { value: T; options: { value: T; label: string }[]; onChange: (v: T) => void }) {
-  const { c, shadows } = useTheme();
-  const reduced = useReducedMotion();
-  const [w, setW] = useState(0);
-  const index = Math.max(0, options.findIndex((o) => o.value === value));
-  const seg = w ? (w - 6) / options.length : 0;
-  const x = useSharedValue(index * seg);
-  const first = useRef(true);
-  useEffect(() => {
-    // Jump to the right place on first measure; slide afterwards.
-    x.value = first.current || reduced ? index * seg : withTiming(index * seg, { duration: 240, easing: ease });
-    if (seg) first.current = false;
-  }, [index, seg, reduced, x]);
-  const thumb = useAnimatedStyle(() => ({ transform: [{ translateX: x.value }] }));
+/** Suggestions in one line that scrolls sideways instead of wrapping into a wall. */
+export function ChipRow({ children }: { children: ReactNode }) {
   return (
-    <View accessibilityRole="tablist" onLayout={(e) => setW(e.nativeEvent.layout.width)} style={[styles.segmented, { backgroundColor: c.surfaceAlt }]}>
-      {seg ? <Animated.View pointerEvents="none" style={[styles.thumb, shadows.card, { width: seg, backgroundColor: c.surface }, thumb]} /> : null}
-      {options.map((o) => {
-        const on = o.value === value;
-        return (
-          <Pressable key={o.value} accessibilityRole="tab" accessibilityState={{ selected: on }} onPress={() => onChange(o.value)} style={styles.segment}>
-            <Text variant="label" color={on ? c.text : c.muted}>
-              {o.label}
-            </Text>
-          </Pressable>
-        );
-      })}
+    <ScrollView horizontal showsHorizontalScrollIndicator={false} keyboardShouldPersistTaps="handled" contentContainerStyle={{ gap: space.sm }}>
+      {children}
+    </ScrollView>
+  );
+}
+
+/**
+ * One-of segmented control with a sliding thumb. Segments are equal-width flex children and the thumb is
+ * sized and placed in percentages of the same track, so nothing is measured and nothing shifts: the
+ * thumb is correct on the first frame and only its `left` animates. Padding is equal on all sides.
+ */
+export function Segmented<T extends string>({ value, options, onChange }: { value: T; options: { value: T; label: string }[]; onChange: (v: T) => void }) {
+  const { c, shadows, dark } = useTheme();
+  const reduced = useReducedMotion();
+  const n = options.length;
+  const index = Math.max(0, options.findIndex((o) => o.value === value));
+  const x = useSharedValue(index);
+  useEffect(() => {
+    x.value = reduced ? index : withTiming(index, { duration: 240, easing: ease });
+  }, [index, reduced, x]);
+  const thumb = useAnimatedStyle(() => ({ left: `${(x.value * 100) / n}%` }));
+  return (
+    <View accessibilityRole="tablist" style={[styles.segmented, { backgroundColor: c.surfaceAlt }]}>
+      <View style={styles.segTrack}>
+        <Animated.View pointerEvents="none" style={[styles.thumb, shadows.card, { width: `${100 / n}%`, backgroundColor: dark ? c.borderStrong : c.surface }, thumb]} />
+        {options.map((o) => {
+          const on = o.value === value;
+          return (
+            <Pressable key={o.value} accessibilityRole="tab" accessibilityState={{ selected: on }} onPress={() => onChange(o.value)} style={styles.segment}>
+              <Text variant="label" color={on ? c.text : c.muted}>
+                {o.label}
+              </Text>
+            </Pressable>
+          );
+        })}
+      </View>
     </View>
   );
 }
@@ -472,9 +493,10 @@ const styles = StyleSheet.create({
   button: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: space.sm, borderRadius: radius.pill },
   iconButton: { width: 44, height: 44, borderRadius: radius.pill, alignItems: 'center', justifyContent: 'center' },
   chip: { flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: 38, paddingHorizontal: 16, borderRadius: radius.pill, borderWidth: 1.5 },
-  segmented: { flexDirection: 'row', padding: 3, borderRadius: radius.pill },
-  thumb: { position: 'absolute', top: 3, bottom: 3, left: 3, borderRadius: radius.pill },
-  segment: { flex: 1, minHeight: 40, alignItems: 'center', justifyContent: 'center', borderRadius: radius.pill, paddingHorizontal: space.md },
+  segmented: { padding: 4, borderRadius: radius.pill },
+  segTrack: { flexDirection: 'row', position: 'relative' },
+  thumb: { position: 'absolute', top: 0, bottom: 0, borderRadius: radius.pill },
+  segment: { flex: 1, height: 40, alignItems: 'center', justifyContent: 'center', borderRadius: radius.pill, paddingHorizontal: space.md },
   input: { minHeight: 48, borderRadius: radius.md, paddingHorizontal: space.lg, borderWidth: 2 },
   listRow: { flexDirection: 'row', alignItems: 'center', gap: space.md, minHeight: 60, paddingHorizontal: space.md, paddingVertical: space.sm, borderRadius: radius.md },
   empty: { alignItems: 'center', gap: space.sm, paddingVertical: space.xxxl, paddingHorizontal: space.xl },

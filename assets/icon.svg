@@ -1,15 +1,21 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="1024" height="1024">
-  <!-- Lessonbook icon: open ruled notebook with a violet bookmark ribbon. Flat, no gradients. -->
-  <rect id="bg" width="1024" height="1024" fill="#FFF7EC"/>
+  <!-- Lessonbook icon: open ruled notebook with a rainbow bookmark ribbon. -->
+  <rect id="bg" width="1024" height="1024" fill="#FAF7F2"/>
+  <defs>
+    <linearGradient id="rb" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#FF6B6B"/><stop offset="0.2" stop-color="#FFA24C"/><stop offset="0.4" stop-color="#FFD23F"/>
+      <stop offset="0.6" stop-color="#46D39A"/><stop offset="0.8" stop-color="#3FB6E8"/><stop offset="1" stop-color="#7C8CFF"/>
+    </linearGradient>
+  </defs>
   <g id="art" transform="translate(0 10)">
-    <g fill="#FFFDF8" stroke="#2A1F3D" stroke-width="26" stroke-linejoin="round">
+    <g fill="#FFFFFF" stroke="#2B2A33" stroke-width="26" stroke-linejoin="round">
       <rect x="162" y="252" width="350" height="480" rx="40"/>
       <rect x="512" y="252" width="350" height="480" rx="40"/>
     </g>
-    <g stroke="#D8C6AA" stroke-width="18" stroke-linecap="round">
+    <g stroke="#D6CEC0" stroke-width="18" stroke-linecap="round">
       <path d="M222 360H452M222 440H452M222 520H452M222 600H400"/>
       <path d="M572 360H802M572 440H802M572 520H802M572 600H720"/>
     </g>
-    <path d="M474 212H550V792L512 748L474 792Z" fill="#6240E8" stroke="#FFF7EC" stroke-width="0"/>
+    <path d="M474 212H550V792L512 748L474 792Z" fill="url(#rb)"/>
   </g>
 </svg>

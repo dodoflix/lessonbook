@@ -6,6 +6,21 @@ export function amountCents(rateCents: number, durationMin: number): number {
   return Math.round((rateCents * durationMin) / 60);
 }
 
+/**
+ * What one lesson earns per payer. Lesson-based lessons (`lesson_count` set) cost rate × count, where the
+ * rate is per lesson; hourly lessons cost rate × duration, where the rate is per hour.
+ */
+export function lessonAmountCents(l: { rate_cents: number; duration_min: number; lesson_count: number | null }): number {
+  return l.lesson_count === null ? amountCents(l.rate_cents, l.duration_min) : l.rate_cents * l.lesson_count;
+}
+
+/** Lessons that fit `durationMin` (at least 1); used to prefill the count from a scheduled session's length. */
+export const lessonCountFor = (durationMin: number, lessonMinutes: number) => Math.max(1, Math.round(durationMin / lessonMinutes));
+
+/** Quick-pick lengths for hourly logging, always including the default length. */
+export const durationChips = (durations: number[], lessonMinutes: number) =>
+  [...new Set([...durations, lessonMinutes])].sort((a, b) => a - b);
+
 /** Rate precedence: student override → group/course rate → global default. */
 export function resolveRate(
   student: Pick<Student, 'rate_cents'> | null | undefined,

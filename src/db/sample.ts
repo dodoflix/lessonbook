@@ -109,6 +109,7 @@ export async function loadSampleData(): Promise<void> {
           status,
           billable: status === 'cancelled' ? (0 as const) : (1 as const),
           rate_cents: rate,
+          lesson_count: null, // sample rates are hourly
         };
         // Homework set last time gets its verdict at this lesson.
         const prev = entry.lessons.at(-1);

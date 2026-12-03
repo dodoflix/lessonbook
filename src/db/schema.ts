@@ -6,7 +6,8 @@
  * deletions replicate. Sync merges row-by-row: the higher `updated_at` wins.
  *
  * Conventions:
- * - Money is integer minor units (cents). Rates are cents per hour.
+ * - Money is integer minor units (cents). Rates are cents per hour, or per lesson when
+ *   Settings.billingUnit = 'lesson' (student/group overrides follow the same unit).
  * - Dates are local wall-clock strings: `date` = 'YYYY-MM-DD', times = 'HH:MM'.
  * - Weekdays are ISO: 1 = Monday … 7 = Sunday.
  * - Join rows use deterministic ids (`${a}:${b}`) so two devices adding the same
@@ -78,6 +79,11 @@ export interface Lesson extends Synced {
   created_at: string;
   /** Occurrence this lesson completes (see Occurrence keys on CalendarEvent); null = unscheduled. */
   event_key: string | null;
+  /**
+   * Lesson-based billing: number of lessons taught, and `rate_cents` is the price PER LESSON
+   * (charge = rate_cents × lesson_count). null = hourly: `rate_cents` is per hour.
+   */
+  lesson_count: number | null;
 }
 
 /** id = `${lesson_id}:${student_id}` */
@@ -107,7 +113,7 @@ export interface Assessment extends Synced {
   notes: string;
 }
 
-/** Money received. Exactly one of student_id / group_id is set (the payer account). */
+/** Money received. Exactly one of student_id / group_id is set (the payer account), except payday payments (method 'payday', id `payday:<date>`): neither. */
 export interface Payment extends Synced {
   student_id: ID | null;
   group_id: ID | null;
@@ -174,7 +180,7 @@ export const COLUMNS: { [T in TableName]: readonly Exclude<keyof Rows[T], keyof 
   students: ['name', 'subject', 'color', 'rate_cents', 'guardian_name', 'guardian_contact', 'contact', 'notes', 'archived', 'created_at', 'avatar'],
   groups: ['name', 'subject', 'color', 'rate_cents', 'billing', 'notes', 'archived', 'created_at'],
   group_members: ['group_id', 'student_id'],
-  lessons: ['date', 'start_time', 'duration_min', 'student_id', 'group_id', 'topic', 'notes', 'homework', 'homework_status', 'status', 'billable', 'rate_cents', 'created_at', 'event_key'],
+  lessons: ['date', 'start_time', 'duration_min', 'student_id', 'group_id', 'topic', 'notes', 'homework', 'homework_status', 'status', 'billable', 'rate_cents', 'created_at', 'event_key', 'lesson_count'],
   attendance: ['lesson_id', 'student_id', 'status'],
   syllabus_items: ['student_id', 'group_id', 'title', 'position', 'covered_on', 'lesson_id', 'created_at'],
   assessments: ['student_id', 'date', 'title', 'score', 'max_score', 'notes'],
@@ -229,4 +235,5 @@ export const MIGRATIONS: string[] = [
   ALTER TABLE lessons ADD COLUMN event_key TEXT;
   CREATE INDEX lessons_event ON lessons(event_key);
   `,
+  `ALTER TABLE lessons ADD COLUMN lesson_count INTEGER;`,
 ];

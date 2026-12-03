@@ -15,5 +15,10 @@
   "nav": {
     "calendar": "Takvim",
     "settings": "Ayarlar"
-  }
+  },
+  "select": {
+    "empty": "Sonuç yok"
+  },
+  "more": "Tümünü göster ({{count}})",
+  "less": "Daha az göster"
 }

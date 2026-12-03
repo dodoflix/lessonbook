@@ -1,7 +1,14 @@
 {
   "removed": "Silinmiş",
-  "period": { "week": "Hafta", "month": "Ay", "year": "Yıl" },
-  "nav": { "prev": "Önceki {{period}}", "next": "Sonraki {{period}}" },
+  "period": {
+    "week": "Hafta",
+    "month": "Ay",
+    "year": "Yıl"
+  },
+  "nav": {
+    "prev": "Önceki {{period}}",
+    "next": "Sonraki {{period}}"
+  },
   "empty": {
     "title": "Henüz kayıtlı ders yok",
     "body": "Ders kaydettikçe ve ödeme girdikçe kazancınız burada görünür.",
@@ -29,7 +36,9 @@
     "title": "Öğrenci ve gruba göre",
     "received": "{{amount}} tahsil edildi"
   },
-  "payments": { "title": "Alınan ödemeler" },
+  "payments": {
+    "title": "Alınan ödemeler"
+  },
   "export": {
     "title": "Dışa aktar",
     "lessonsCsv": "Dersler (CSV)",
@@ -37,21 +46,31 @@
     "lessonsFile": "dersler",
     "paymentsFile": "odemeler"
   },
-  "status": { "done": "Yapıldı", "cancelled": "İptal", "no_show": "Gelmedi" },
-  "methods": { "cash": "Nakit", "transfer": "Havale", "card": "Kart", "other": "Diğer" },
+  "status": {
+    "done": "Yapıldı",
+    "cancelled": "İptal",
+    "no_show": "Gelmedi"
+  },
+  "methods": {
+    "cash": "Nakit",
+    "transfer": "Havale",
+    "card": "Kart",
+    "other": "Diğer"
+  },
   "csv": {
     "date": "Tarih",
     "time": "Saat",
     "who": "Öğrenci/Grup",
     "topic": "Konu",
     "duration": "Süre (dk)",
-    "rate": "Saatlik ücret",
+    "rate": "Ücret (saat veya ders başı)",
     "amount": "Tutar",
     "status": "Durum",
     "notBilled": "{{status}}, ücretlendirilmedi",
     "from": "Ödeyen",
     "method": "Yöntem",
-    "note": "Not"
+    "note": "Not",
+    "lessons": "Ders sayısı"
   },
   "statement": {
     "action": "{{name}} hesap özeti",
@@ -72,7 +91,6 @@
     "newTitle": "Ödeme kaydet",
     "editTitle": "Ödemeyi düzenle",
     "who": "Kim ödedi?",
-    "filter": "Öğrenci veya grup ara",
     "amount": "Tutar ({{currency}})",
     "outstanding": "Kalan borç: {{amount}}",
     "amountError": "Sıfırdan büyük bir tutar girin.",
@@ -84,5 +102,44 @@
     "delete": "Ödemeyi sil",
     "deleteConfirm": "Silmek için tekrar dokunun",
     "noAccounts": "Önce bir öğrenci ekleyin, sonra aldığınız ödemeleri kaydedin."
+  },
+  "lesson": {
+    "n_one": "{{count}} ders",
+    "n_other": "{{count}} ders",
+    "count": "Ders sayısı",
+    "other": "Diğer"
+  },
+  "rate": {
+    "perLesson": "Ders başı ücret",
+    "defaultLesson": "Varsayılan {{rate}}/ders kullanılır",
+    "hintLesson": "Ders başına"
+  },
+  "billing": {
+    "unit": "Ücretlendirme",
+    "hour": "Saat",
+    "lesson": "Ders",
+    "length": "Ders süresi",
+    "defaultLength": "Varsayılan süre",
+    "minutes": "Dakika",
+    "rateHour": "Varsayılan saat ücreti ({{currency}})",
+    "rateLesson": "Varsayılan ders ücreti ({{currency}})",
+    "pay": "Ödeme şekli",
+    "perAccount": "Öğrenci başına",
+    "payday": "Aylık maaş günü",
+    "day": "Maaş günü",
+    "lastDay": "Ayın son günü"
+  },
+  "payday": {
+    "title": "Maaş günü",
+    "next": "Sonraki maaş günü · {{date}}",
+    "soFar": "şimdiye kadar {{amount}}",
+    "list": "Maaş günleri",
+    "received": "Alındı",
+    "none": "Maaş günleriniz burada görünür.",
+    "editTitle": "Maaş gününü düzenle",
+    "undo": "Maaş gününü geri al",
+    "undoConfirm": "Geri almak için tekrar dokunun",
+    "notifyTitle": "Maaş günü!",
+    "notifyBody": "Beklenen: {{amount}}"
   }
 }

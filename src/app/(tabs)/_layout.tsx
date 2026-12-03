@@ -9,8 +9,9 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useT } from '@/i18n';
 import { SyncBadge } from '@/sync/SyncBadge';
 import { haptic, ease, PressableScale } from '@/ui/motion';
+import { RainbowRing } from '@/ui/rainbow';
 import { Icon, type IconName, IconBadge, TabBarInset, Text } from '@/ui/kit';
-import { radius, type SectionKey, space, useLayout, useTheme } from '@/ui/theme';
+import { radius, type SectionKey, SectionProvider, setActiveSection, space, useLayout, useTheme } from '@/ui/theme';
 
 type TabDef = { name: string; href: '/' | '/calendar' | '/students' | '/money' | '/settings'; label: string; icon: IconName; section: SectionKey };
 
@@ -35,6 +36,18 @@ function FocusFade({ focused, children }: { focused: boolean; children: ReactNod
   return <Animated.View style={[{ flex: 1 }, style]}>{children}</Animated.View>;
 }
 
+/** Gives a tab's screens its section hue (buttons, chips, focus) and remembers it for sheets opened from it. */
+function TabScreen({ section, focused, children }: { section: SectionKey; focused: boolean; children: ReactNode }) {
+  useEffect(() => {
+    if (focused) setActiveSection(section);
+  }, [focused, section]);
+  return (
+    <SectionProvider section={section}>
+      <FocusFade focused={focused}>{children}</FocusFade>
+    </SectionProvider>
+  );
+}
+
 const renderTab: NonNullable<ComponentProps<typeof TabSlot>['renderFn']> = (descriptor, { isFocused, loaded, detachInactiveScreens }) => {
   const { lazy = true, unmountOnBlur } = descriptor.options;
   if ((unmountOnBlur && !isFocused) || (lazy && !loaded && !isFocused)) return <View key={descriptor.route.key} />;
@@ -45,7 +58,9 @@ const renderTab: NonNullable<ComponentProps<typeof TabSlot>['renderFn']> = (desc
       activityState={isFocused ? 2 : 0}
       freezeOnBlur={false}
       style={[styles.screen, isFocused ? styles.focused : styles.unfocused]}>
-      <FocusFade focused={isFocused}>{descriptor.render()}</FocusFade>
+      <TabScreen section={TABS.find((tab) => tab.name === descriptor.route.name)?.section ?? 'today'} focused={isFocused}>
+        {descriptor.render()}
+      </TabScreen>
     </Screen>
   );
 };
@@ -202,16 +217,20 @@ function LogButton({ wide }: { wide?: boolean }) {
         accessibilityLabel={t('common.logLessonShortcut')}
         onPress={open}
         scaleTo={0.97}
-        style={({ hovered }) => [styles.sideLog, shadows.card, { backgroundColor: c.accent }, hovered && { opacity: 0.92 }]}>
-        <Icon name="plus" size={18} color={c.accentText} />
-        <Text variant="bodyStrong" color={c.accentText} style={{ flex: 1 }}>
-          {t('common.logLesson')}
-        </Text>
-        {Platform.OS === 'web' ? (
-          <Text variant="caption" color={c.accentText} style={[styles.kbd, { borderColor: c.accentText }]}>
-            N
-          </Text>
-        ) : null}
+        style={({ hovered }) => [shadows.card, { borderRadius: radius.pill, opacity: hovered ? 0.94 : 1 }]}>
+        <RainbowRing width={SIDE_W} height={52} radius={26} thickness={3} fill={c.text} style={{ alignSelf: 'center' }}>
+          <View style={styles.sideLog}>
+            <Icon name="plus" size={18} color={c.bg} />
+            <Text variant="bodyStrong" color={c.bg} style={{ flex: 1 }}>
+              {t('common.logLesson')}
+            </Text>
+            {Platform.OS === 'web' ? (
+              <Text variant="caption" color={c.bg} style={[styles.kbd, { borderColor: c.bg }]}>
+                N
+              </Text>
+            ) : null}
+          </View>
+        </RainbowRing>
       </PressableScale>
     );
   }
@@ -222,12 +241,16 @@ function LogButton({ wide }: { wide?: boolean }) {
         accessibilityLabel={t('common.logLesson')}
         onPress={open}
         scaleTo={0.9}
-        style={[styles.fab, shadows.raised, { backgroundColor: c.accent, borderColor: c.surface }]}>
-        <Icon name="plus" size={28} color={c.accentText} />
+        style={[styles.fab, shadows.raised]}>
+        <RainbowRing width={64} radius={32} thickness={4} fill={c.text}>
+          <Icon name="plus" size={28} color={c.bg} />
+        </RainbowRing>
       </PressableScale>
     </View>
   );
 }
+
+const SIDE_W = 248 - space.md * 2;
 
 const styles = StyleSheet.create({
   screen: { flex: 1, position: 'relative', height: '100%' },
@@ -236,12 +259,12 @@ const styles = StyleSheet.create({
   sidebar: { flexDirection: 'column', alignItems: 'stretch', justifyContent: 'flex-start', width: 248, paddingHorizontal: space.md, paddingBottom: space.lg, borderRightWidth: StyleSheet.hairlineWidth, gap: 4 },
   brand: { flexDirection: 'row', alignItems: 'center', gap: space.sm, paddingHorizontal: space.sm, marginBottom: space.xl },
   sideItem: { flexDirection: 'row', alignItems: 'center', gap: space.md, minHeight: 46, paddingHorizontal: space.lg, borderRadius: radius.pill },
-  sideLog: { flexDirection: 'row', alignItems: 'center', gap: space.sm, minHeight: 50, paddingHorizontal: space.lg, borderRadius: radius.pill },
+  sideLog: { flexDirection: 'row', alignItems: 'center', gap: space.sm, flex: 1, paddingHorizontal: space.lg },
   kbd: { borderWidth: 1, borderRadius: 6, paddingHorizontal: 6, opacity: 0.85 },
   bar: { flexDirection: 'row', alignItems: 'flex-start', borderTopLeftRadius: radius.xl, borderTopRightRadius: radius.xl, borderTopWidth: StyleSheet.hairlineWidth },
   barItem: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 2, height: PHONE_BAR },
   pillWrap: { width: 58, height: 32, alignItems: 'center', justifyContent: 'center' },
   pill: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, borderRadius: radius.pill },
   fabSlot: { flex: 1, alignItems: 'center', height: PHONE_BAR },
-  fab: { width: 60, height: 60, marginTop: -16, borderRadius: 30, borderWidth: 4, alignItems: 'center', justifyContent: 'center' },
+  fab: { width: 64, height: 64, marginTop: -18, borderRadius: 32 },
 });

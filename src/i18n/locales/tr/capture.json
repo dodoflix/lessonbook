@@ -22,12 +22,13 @@
     "excused": "Mazeretli"
   },
   "owner": {
-    "search": "Öğrenci veya grup ara",
+    "search": "Tüm öğrenci ve gruplar",
     "newStudent": "Yeni öğrenci",
     "change": "Değiştir",
-    "noMatch": "Eşleşen yok",
-    "more_one": "Diğer {{count}} kişi için arama yapın",
-    "more_other": "Diğer {{count}} kişi için arama yapın"
+    "recent": "Son",
+    "all": "Tümü",
+    "group": "Grup",
+    "title": "Öğrenci veya grup"
   },
   "today": {
     "scheduled": "Bugünkü dersler",

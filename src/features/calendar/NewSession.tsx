@@ -19,7 +19,7 @@ import { hhmm, minutes } from './occurrences';
 export function NewSession({ date, time, ownerId }: { date: string; time?: string; ownerId?: string }) {
   const t = useT();
   const { c } = useTheme();
-  const { defaultDurationMin } = useSettings();
+  const { lessonMinutes } = useSettings();
   const owners = useOwners() ?? [];
   const [owner, setOwner] = useState<Owner | null>(() => owners.find((o) => o.id === ownerId) ?? null);
   const [when, setWhen] = useState<WhenDraft>({ date, time: time ?? hhmm(Math.ceil((minutes(nowTime()) + 1) / 60) * 60), duration: null });
@@ -30,7 +30,7 @@ export function NewSession({ date, time, ownerId }: { date: string; time?: strin
   const [saving, setSaving] = useState(false);
 
   const startTime = parseTime(when.time);
-  const dur = when.duration ?? defaultDurationMin;
+  const dur = when.duration ?? lessonMinutes;
   const weekdays = picked ?? (isValidDate(when.date) ? [isoWeekday(when.date)] : []);
   const until = ends ? endsOn : null;
   const endOk = !ends || (isValidDate(endsOn) && endsOn >= when.date);

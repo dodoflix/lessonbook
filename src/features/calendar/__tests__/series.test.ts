@@ -32,7 +32,7 @@ describe('planSeriesChange', () => {
 });
 
 const override = (o: Partial<CalendarEvent>): CalendarEvent => ({ ...base, id: 'tue:2026-12-15', slot_id: 'tue', date: '2026-12-15', start_time: '16:00', duration_min: 60, student_id: 'a', group_id: null, status: 'scheduled', note: '', ...o });
-const lessonRow = (o: object) => ({ ...base, id: 'l', date: '2026-12-15', start_time: '16:00', duration_min: 60, student_id: 'a', group_id: null, topic: '', notes: '', homework: '', homework_status: null, status: 'done' as const, billable: 1 as const, rate_cents: 4000, created_at: '', event_key: null, ...o });
+const lessonRow = (o: object) => ({ ...base, id: 'l', date: '2026-12-15', start_time: '16:00', duration_min: 60, student_id: 'a', group_id: null, topic: '', notes: '', homework: '', homework_status: null, status: 'done' as const, billable: 1 as const, rate_cents: 4000, created_at: '', event_key: null, lesson_count: null, ...o });
 
 describe('carryOverrides', () => {
   const created = new Map([[2, 'newTue'], [4, 'newThu']]);

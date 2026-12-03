@@ -74,15 +74,18 @@ The root layout gates the app with `Stack.Protected`: the workspace routes are a
 
 ## Rates and charges
 
-- **Rate resolution**: student rate → group rate → global default (`resolveRate`). Amount is `amountCents(rateCents, durationMin)`.
-- **Snapshot**: the resolved rate is copied into `lessons.rate_cents` when the lesson is logged. Later rate changes never alter past lessons or balances.
+- **Billing unit** (`Settings.billingUnit`): `hour` rates are per hour and lessons are logged by duration; `lesson` rates are per lesson, the teacher sets `lessonMinutes` once and logs by lesson count (1 · 2 · 3 · other; duration = count × `lessonMinutes`). Student/group rates are in the active unit.
+- **Rate resolution**: student rate → group rate → global default (`resolveRate`).
+- **Snapshot**: the resolved rate and, for lesson billing, `lessons.lesson_count` are copied into the lesson when it is logged. Later rate or unit changes never alter past lessons or balances; an hourly lesson (`lesson_count` null) stays hourly.
+- **Amount** (`lessonAmountCents`): `rate_cents × lesson_count`, or `amountCents(rate_cents, duration_min)` when `lesson_count` is null.
 - **Charges** (`src/domain/charges.ts`, `lessonCharges`):
   - `cancelled` lessons are not charged.
   - `no_show` is charged like `done` only if `billable = 1`; `billable = 0` is never charged.
   - A student lesson charges that student.
   - A group lesson with billing `group` charges the group.
-  - A group lesson with billing `per_student` charges each attending student (`present` or `late`); if there are no attendance rows, every current member. Each pays `amountCents(lesson.rate_cents, duration)`.
+  - A group lesson with billing `per_student` charges each attending student (`present` or `late`); if there are no attendance rows, every current member. Each pays the full lesson amount.
 - **Balance** per account is billed − paid; positive means the teacher is owed.
+- **Payday mode** (`Settings.payMode = 'payday'`, `paydayDay`, 31 = last day): one payer pays everything monthly, so per-account balances and "who owes you" are hidden. A pay period is (previous payday, payday] (`src/domain/payday.ts`). On app start, foreground and settings change `settlePaydays()` (`features/money/payday.ts`) records each payday after `paydaySince` (set when the mode starts to the start of the latest completed period, so only that one period is back-filled; at most 12 are ever settled) as a payment with no payer account, `method = 'payday'`, id `payday:<YYYY-MM-DD>`: deterministic, so devices never duplicate it, and an undone (tombstoned) payday is never recorded again. Its amount is what the period earned, starting after the latest recorded payday so changing the payday day never counts a lesson twice (the settings picker also drops the last couple of paydays and settles them again on the new schedule). The payment stays editable.
 
 ## Offline-first and sync
 

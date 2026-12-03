@@ -1,7 +1,7 @@
 import type { AttendanceStatus, Lesson } from '@/db/schema';
 import { addDays, fromISODate, toISODate, today } from '@/domain/dates';
 import type { Occurrence } from '@/features/calendar/occurrences';
-import { amountCents } from '@/domain/money';
+import { lessonAmountCents } from '@/domain/money';
 
 const p2 = (n: number) => String(n).padStart(2, '0');
 
@@ -57,9 +57,6 @@ export function agendaFor(occurrences: Occurrence[], lessons: Lesson[], date: st
   return items.sort((a, b) => (a.time ?? '99:99').localeCompare(b.time ?? '99:99'));
 }
 
-/** What a lesson earns: hourly rate × duration, × headcount for per-student group billing. */
-export const lessonCents = (rateCents: number, durationMin: number, headcount = 1) => amountCents(rateCents, durationMin) * headcount;
-
 /** Taught lessons, minutes and earnings; cancelled lessons are ignored, no-shows only earn when billable. */
 export function weekSummary(lessons: Lesson[], headcount: (l: Lesson) => number) {
   let count = 0;
@@ -71,7 +68,7 @@ export function weekSummary(lessons: Lesson[], headcount: (l: Lesson) => number)
       count++;
       minutes += l.duration_min;
     }
-    if (l.billable) cents += lessonCents(l.rate_cents, l.duration_min, headcount(l));
+    if (l.billable) cents += lessonAmountCents(l) * headcount(l);
   }
   return { count, minutes, cents };
 }

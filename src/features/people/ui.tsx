@@ -5,7 +5,7 @@ import Animated, { useAnimatedStyle, useSharedValue, withTiming } from 'react-na
 
 import { useQuery } from '@/db/db';
 import { useT } from '@/i18n';
-import { Button, Chip, Field, Icon, Text } from '@/ui/kit';
+import { Button, Chip, ChipRow, Field, Icon, Text } from '@/ui/kit';
 import { ease } from '@/ui/motion';
 import { radius, space, useTheme } from '@/ui/theme';
 
@@ -71,11 +71,11 @@ export function SubjectField({ value, onChange }: { value: string; onChange: (v:
     <View style={{ gap: space.sm }}>
       <Field label={t('people.form.subject')} value={value} onChangeText={onChange} placeholder={t('people.form.subjectPlaceholder')} autoCapitalize="words" />
       {suggestions.length ? (
-        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.sm }}>
+        <ChipRow>
           {suggestions.map((s) => (
             <Chip key={s} label={s} onPress={() => onChange(s)} />
           ))}
-        </View>
+        </ChipRow>
       ) : null}
     </View>
   );

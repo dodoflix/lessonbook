@@ -31,7 +31,8 @@ function Body({ initial, nextColor }: { initial: Student | null; nextColor: numb
   const t = useT();
   const f = useFormat();
   const { c, palette } = useTheme();
-  const { currency, defaultRateCents } = useSettings();
+  const { currency, defaultRateCents, billingUnit } = useSettings();
+  const lesson = billingUnit === 'lesson';
   const [name, setName] = useState(initial?.name ?? '');
   const [subject, setSubject] = useState(initial?.subject ?? '');
   const [color, setColor] = useState(initial?.color ?? nextColor % palette.length);
@@ -97,13 +98,13 @@ function Body({ initial, nextColor }: { initial: Student | null; nextColor: numb
         <Swatches value={color} onChange={setColor} />
       </View>
       <Field
-        label={t('people.form.rate')}
+        label={t(lesson ? 'money.rate.perLesson' : 'people.form.rate')}
         value={rate}
         onChangeText={setRate}
         keyboardType="decimal-pad"
-        placeholder={defaultRateCents > 0 ? t('people.form.rateDefault', { rate: f.money(defaultRateCents, currency) }) : t('people.form.rateNone')}
+        placeholder={defaultRateCents > 0 ? t(lesson ? 'money.rate.defaultLesson' : 'people.form.rateDefault', { rate: f.money(defaultRateCents, currency) }) : t('people.form.rateNone')}
         error={rateBad ? t('people.form.rateInvalid') : undefined}
-        hint={rate.trim() === '' ? undefined : t('people.form.ratePer')}
+        hint={rate.trim() === '' ? undefined : t(lesson ? 'money.rate.hintLesson' : 'people.form.ratePer')}
       />
       {more ? (
         <>

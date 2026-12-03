@@ -4,42 +4,73 @@
   "skip": "Skip",
   "progress": "Step {{step}} of {{total}}",
   "welcome": {
-    "title": "Welcome to Lessonbook",
-    "subtitle": "Your lessons, students and earnings — in one happy place. Works offline.",
-    "language": "Choose your language"
+    "title": "Lessonbook",
+    "subtitle": "Your lessons, in one happy place.",
+    "language": "Language"
   },
   "profile": {
-    "title": "Nice to meet you!",
-    "subtitle": "A few details so Lessonbook feels like yours. All optional.",
+    "title": "Who are you?",
     "name": "Your name",
     "namePlaceholder": "e.g. Ms. Rivera",
-    "rate": "Default hourly rate",
-    "rateHint": "Used for new lessons. You can set a different rate for each student.",
     "currency": "Currency",
-    "character": "Your character",
+    "currencyOther": "Other",
     "randomize": "Shuffle",
     "customize": "Customize",
     "done": "Done"
   },
+  "billing": {
+    "title": "How do you charge?",
+    "hour": "By the hour",
+    "hourHint": "Price per hour",
+    "lesson": "Per lesson",
+    "lessonHint": "One price each",
+    "hourRate": "Hourly rate",
+    "lessonPrice": "Price per lesson",
+    "length": "Lesson length",
+    "minutes": "{{m}} min",
+    "otherLength": "Other",
+    "customMinutes": "Minutes"
+  },
+  "pay": {
+    "title": "How do you get paid?",
+    "each": "Each pays me",
+    "eachHint": "Students or classes",
+    "monthly": "Monthly",
+    "monthlyHint": "School or centre",
+    "payday": "Payday",
+    "lastDay": "Last day",
+    "dayOfMonth": "Day {{day}}"
+  },
+  "students": {
+    "title": "Add your students",
+    "hint": "Type a name, press Enter",
+    "placeholder": "Student name",
+    "add": "Add",
+    "remove": "Remove {{name}}",
+    "count_one": "{{count}} student",
+    "count_other": "{{count}} students"
+  },
   "sync": {
-    "title": "Keep your lessons safe",
-    "subtitle": "Back up and sync, or keep everything on this device. Your choice.",
-    "googleTitle": "Connect Google Account",
-    "googleBody": "Automatic backup and sync across your devices. Your data goes only to your own Google Drive's hidden app folder.",
-    "localTitle": "Use offline (local only)",
-    "localBody": "Everything stays on this device. No account needed.",
+    "title": "Keep it safe",
+    "googleTitle": "Google account",
+    "googleBody": "Backup and sync on all your devices, privately in your own Drive.",
+    "localTitle": "This device only",
+    "localBody": "Offline. No account needed.",
+    "syncing": "Getting your lessons…",
     "connecting": "Connecting…",
     "connected": "Connected as {{account}}",
     "connectedNoAccount": "Connected to Google",
-    "failed": "We couldn't connect to Google. Check your internet connection and try again.",
+    "failed": "Couldn't connect. Check your internet and try again.",
     "continueOffline": "Continue offline",
-    "changeAnytime": "You can change this anytime in Settings."
+    "changeAnytime": "Change anytime in Settings."
   },
   "finish": {
     "title": "You're all set!",
     "titleNamed": "You're all set, {{name}}!",
-    "subtitle": "Log your first lesson in seconds with the + button.",
+    "subtitle": "Tap + to log your first lesson.",
+    "backTitle": "Welcome back!",
+    "backSubtitle": "Your lessons are here.",
     "start": "Start teaching",
-    "sample": "Explore with sample data"
+    "sample": "Try sample data"
   }
 }

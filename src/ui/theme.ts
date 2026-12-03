@@ -1,79 +1,127 @@
 /**
  * Lessonbook visual tokens — "sunny classroom".
- * Warm cream (light) / cozy aubergine (dark) base, one violet brand accent for actions, and a friendly
- * hue per app section (Today orange, Calendar teal, Students pink, Earnings green, Settings blue). Baloo 2 display
- * face for headings, Nunito for text (both cover Turkish). Every text pair is ≥ 4.5:1.
+ * Calm neutral surfaces (soft warm off-white / soft charcoal). Color lives in a friendly hue per app
+ * section (Today orange, Calendar teal, Students pink, Earnings green, Settings blue): inside a section
+ * `c.accent` (buttons, selected chips, links, focus) IS that section's hue, so every primitive follows it.
+ * Outside any section (onboarding) the accent is neutral ink. Brand moments use a multicolor rainbow.
+ * Baloo 2 display face for headings, Nunito for text (both cover Turkish). Every text pair is ≥ 4.5:1.
  */
-import { type TextStyle, useColorScheme, useWindowDimensions, type ViewStyle } from 'react-native';
+import { createContext, type ReactNode, use, useSyncExternalStore, createElement } from 'react';
+import { Platform, type TextStyle, useColorScheme, useWindowDimensions, type ViewStyle } from 'react-native';
 
 const lightColors = {
-  bg: '#FFF7EC', // warm cream
+  bg: '#FAF7F2', // soft warm off-white
   surface: '#FFFFFF', // raised card
-  surfaceAlt: '#F7EBDA', // inset fields, chips, hover
-  border: '#EBDDC8',
-  borderStrong: '#D8C6AA',
-  text: '#2A1F3D', // plum ink
-  muted: '#5E5075', // secondary text
-  faint: '#6F6286', // placeholders, disabled
-  accent: '#6240E8', // brand violet
+  surfaceAlt: '#F1EDE6', // inset fields, chips, hover
+  border: '#E8E2D8',
+  borderStrong: '#D6CEC0',
+  text: '#2B2A33', // soft ink
+  muted: '#5F5B66', // secondary text
+  faint: '#6C6872', // placeholders, disabled
+  accent: '#2B2A33', // overridden per section
   accentText: '#FFFFFF', // text on accent
-  accentSoft: '#EDE7FF', // selected chip / highlight
+  accentSoft: '#ECE8E0', // selected chip / highlight
   success: '#167A4A',
-  successSoft: '#D9F7E6',
+  successSoft: '#DDF3E7',
   warning: '#8F4E00',
-  warningSoft: '#FFF0CC',
+  warningSoft: '#FBEED2',
   danger: '#BE2F28',
-  dangerSoft: '#FFE1DD',
-  overlay: 'rgba(42,31,61,0.42)',
-  shadow: 'rgba(70,40,120,0.14)',
+  dangerSoft: '#FBE4E1',
+  overlay: 'rgba(36,32,28,0.38)',
+  shadow: 'rgba(60,50,40,0.13)',
   sun: '#FFC83D', // celebration yellow (decor only, never text)
 };
 
 export type Colors = typeof lightColors;
 
 const darkColors: Colors = {
-  bg: '#17122B',
-  surface: '#221B3D',
-  surfaceAlt: '#2E2650',
-  border: '#3A3160',
-  borderStrong: '#52468A',
-  text: '#F6F1FF',
-  muted: '#BDB2D6',
-  faint: '#9A8FB8',
-  accent: '#A58BFF',
-  accentText: '#170F33',
-  accentSoft: '#352A66',
-  success: '#5FE0A0',
-  successSoft: '#17382C',
-  warning: '#FFC15C',
-  warningSoft: '#3E2E10',
-  danger: '#FF8F85',
-  dangerSoft: '#4A1E24',
-  overlay: 'rgba(8,4,20,0.62)',
+  bg: '#1C1B1F', // soft charcoal
+  surface: '#26252A',
+  surfaceAlt: '#323036',
+  border: '#37353C',
+  borderStrong: '#4C4954',
+  text: '#ECE9F0',
+  muted: '#B5B1BD',
+  faint: '#9A96A3',
+  accent: '#ECE9F0',
+  accentText: '#1C1B1F',
+  accentSoft: '#3A3841',
+  success: '#6BD9A0',
+  successSoft: '#1D3329',
+  warning: '#F2BE6A',
+  warningSoft: '#3A2E19',
+  danger: '#F59A90',
+  dangerSoft: '#43232A',
+  overlay: 'rgba(8,8,10,0.62)',
   shadow: 'rgba(0,0,0,0.5)',
   sun: '#FFD25F',
 };
 
-/** Hue per app section. fg = text-safe ink, bg = soft wash, solid = vivid fill, ink = text on solid. */
+/** Hue per app section. fg = text-safe ink and button fill, bg = soft wash, solid = vivid decorative fill, ink = text on solid. */
 export interface SectionHue { fg: string; bg: string; solid: string; ink: string }
 export type SectionKey = 'today' | 'calendar' | 'students' | 'money' | 'settings';
 
 const SECTIONS = {
   light: {
-    today: { fg: '#B54708', bg: '#FFEBD6', solid: '#FF8A3D', ink: '#2A1F3D' },
-    calendar: { fg: '#0B766E', bg: '#D4F5F0', solid: '#2BC4B4', ink: '#2A1F3D' },
-    students: { fg: '#B4236B', bg: '#FFE3F0', solid: '#FF5FA2', ink: '#2A1F3D' },
-    money: { fg: '#12744A', bg: '#D9F7E6', solid: '#2FCB82', ink: '#2A1F3D' },
-    settings: { fg: '#1F5FBF', bg: '#DDEBFF', solid: '#4C9AFF', ink: '#2A1F3D' },
+    today: { fg: '#B83A0A', bg: '#FFEDD5', solid: '#FF8A3D', ink: '#2B2A33' },
+    calendar: { fg: '#0F766E', bg: '#D5F5F0', solid: '#2BC4B4', ink: '#2B2A33' },
+    students: { fg: '#BE185D', bg: '#FCE7F3', solid: '#FF5FA2', ink: '#2B2A33' },
+    money: { fg: '#137536', bg: '#DCFCE7', solid: '#2FCB82', ink: '#2B2A33' },
+    settings: { fg: '#1D4ED8', bg: '#DBEAFE', solid: '#4C9AFF', ink: '#2B2A33' },
   },
   dark: {
-    today: { fg: '#FFB27A', bg: '#47281A', solid: '#FF8A3D', ink: '#170F33' },
-    calendar: { fg: '#5FE0D2', bg: '#10383A', solid: '#2BC4B4', ink: '#170F33' },
-    students: { fg: '#FF9CC8', bg: '#4A1F3A', solid: '#FF5FA2', ink: '#170F33' },
-    money: { fg: '#6BE3A8', bg: '#173A2C', solid: '#2FCB82', ink: '#170F33' },
-    settings: { fg: '#8CBBFF', bg: '#1B2F54', solid: '#4C9AFF', ink: '#170F33' },
+    today: { fg: '#FDBA74', bg: '#4A2A18', solid: '#FF8A3D', ink: '#1C1B1F' },
+    calendar: { fg: '#5EEAD4', bg: '#12403C', solid: '#2BC4B4', ink: '#1C1B1F' },
+    students: { fg: '#F9A8D4', bg: '#4A1F38', solid: '#FF5FA2', ink: '#1C1B1F' },
+    money: { fg: '#86EFAC', bg: '#17402A', solid: '#2FCB82', ink: '#1C1B1F' },
+    settings: { fg: '#93C5FD', bg: '#1E3358', solid: '#4C9AFF', ink: '#1C1B1F' },
   },
 } satisfies Record<'light' | 'dark', Record<SectionKey, SectionHue>>;
+
+/** Brand rainbow, used only for brand moments (log button ring, confetti). */
+export const RAINBOW = ['#FF6B6B', '#FFA24C', '#FFD23F', '#46D39A', '#3FB6E8', '#7C8CFF', '#E66BD8'] as const;
+
+/** Per-section color sets, built once: base neutrals with the section's accent folded in. */
+const THEMED: Record<'light' | 'dark', Record<SectionKey | 'ink', Colors>> = { light: build(lightColors, SECTIONS.light), dark: build(darkColors, SECTIONS.dark) };
+
+function build(base: Colors, hues: Record<SectionKey, SectionHue>): Record<SectionKey | 'ink', Colors> {
+  const out = { ink: base } as Record<SectionKey | 'ink', Colors>;
+  for (const k of Object.keys(hues) as SectionKey[]) {
+    const h = hues[k];
+    out[k] = { ...base, accent: h.fg, accentSoft: h.bg, accentText: base.accentText };
+  }
+  return out;
+}
+
+// ---- active section: context for the screen tree, plus a module store so sheets (opened from a screen)
+// ---- inherit the last section the user was in.
+const SectionContext = createContext<SectionKey | null>(null);
+
+export function SectionProvider({ section, children }: { section: SectionKey; children: ReactNode }) {
+  return createElement(SectionContext, { value: section }, children);
+}
+
+let lastSection: SectionKey | null = null;
+const listeners = new Set<() => void>();
+const subscribe = (fn: () => void) => {
+  listeners.add(fn);
+  return () => void listeners.delete(fn);
+};
+const getLast = () => lastSection;
+
+/** Remember which section is on screen; sheets and web focus rings follow it. */
+export function setActiveSection(k: SectionKey) {
+  if (lastSection === k) return;
+  lastSection = k;
+  if (Platform.OS === 'web' && typeof document !== 'undefined') {
+    const r = document.documentElement.style;
+    r.setProperty('--accent', SECTIONS.light[k].fg);
+    r.setProperty('--accent-dark', SECTIONS.dark[k].fg);
+    r.setProperty('--select', SECTIONS.light[k].bg);
+    r.setProperty('--select-dark', SECTIONS.dark[k].bg);
+  }
+  listeners.forEach((fn) => fn());
+}
 
 /** Student/group identity colors; index stored in `color`. Each has ink (fg) and wash (bg) per scheme. */
 export const PALETTE = {
@@ -102,11 +150,11 @@ export const PALETTE = {
 export const space = { xs: 4, sm: 8, md: 12, lg: 16, xl: 24, xxl: 32, xxxl: 48 } as const;
 export const radius = { sm: 10, md: 16, lg: 24, xl: 32, pill: 999 } as const;
 
-/** Layered, offset soft shadows (violet-tinted in light mode). */
+/** Layered, offset soft shadows (warm-tinted in light mode). */
 export interface Shadows { card: ViewStyle; raised: ViewStyle; float: ViewStyle }
 
 function makeShadows(dark: boolean): Shadows {
-  const k = dark ? '0,0,0' : '70,40,120';
+  const k = dark ? '0,0,0' : '60,50,40';
   const [a, b, c] = dark ? [0.28, 0.36, 0.5] : [0.06, 0.1, 0.18];
   return {
     card: { boxShadow: `0 1px 2px rgba(${k},${a}), 0 6px 16px rgba(${k},${a})` },
@@ -144,6 +192,8 @@ export interface Theme {
   palette: (typeof PALETTE)['light'];
   sections: Record<SectionKey, SectionHue>;
   shadows: Shadows;
+  /** Section whose hue `c.accent` currently follows; null = neutral ink. */
+  section: SectionKey | null;
 }
 
 const LIGHT_SHADOWS = makeShadows(false);
@@ -151,12 +201,16 @@ const DARK_SHADOWS = makeShadows(true);
 
 export function useTheme(): Theme {
   const dark = useColorScheme() === 'dark';
+  const ctx = use(SectionContext);
+  const last = useSyncExternalStore(subscribe, getLast, getLast);
+  const key = ctx ?? last ?? 'ink';
   return {
     dark,
-    c: dark ? darkColors : lightColors,
+    c: THEMED[dark ? 'dark' : 'light'][key],
     palette: dark ? PALETTE.dark : PALETTE.light,
     sections: dark ? SECTIONS.dark : SECTIONS.light,
     shadows: dark ? DARK_SHADOWS : LIGHT_SHADOWS,
+    section: key === 'ink' ? null : key,
   };
 }
 

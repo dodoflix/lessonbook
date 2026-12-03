@@ -11,7 +11,7 @@ type Cell = string | number;
 export const METHODS = ["cash", "transfer", "card", "other"] as const;
 /** Stored method is free text; the four standard ones are shown translated. */
 export const methodLabel = (m: string) =>
-  (METHODS as readonly string[]).includes(m) ? t(`money.methods.${m}`) : m;
+  m === "payday" ? t("money.payday.title") : (METHODS as readonly string[]).includes(m) ? t(`money.methods.${m}`) : m;
 
 /** RFC 4180 quoting; text starting with = + - @ gets a leading apostrophe so spreadsheets don't run it as a formula. */
 export function toCsv(rows: Cell[][]): string {
@@ -30,10 +30,12 @@ const lessonName = (ledger: Ledger, l: Lesson) =>
     ? (ledger.students.get(l.student_id)?.name ?? "")
     : (ledger.groups.get(l.group_id ?? "")?.name ?? "");
 const payerName = (ledger: Ledger, p: Ledger["payments"][number]) =>
-  accountInfo(
-    ledger,
-    p.student_id ? { studentId: p.student_id } : { groupId: p.group_id! },
-  ).name;
+  p.student_id || p.group_id
+    ? accountInfo(
+        ledger,
+        p.student_id ? { studentId: p.student_id } : { groupId: p.group_id! },
+      ).name
+    : t("money.payday.title");
 
 export function lessonsCsv(ledger: Ledger, range: Range): string {
   const rows: Cell[][] = [
@@ -43,6 +45,7 @@ export function lessonsCsv(ledger: Ledger, range: Range): string {
       t("money.csv.who"),
       t("money.csv.topic"),
       t("money.csv.duration"),
+      t("money.csv.lessons"),
       t("money.csv.rate"),
       t("money.csv.amount"),
       t("money.csv.status"),
@@ -57,6 +60,7 @@ export function lessonsCsv(ledger: Ledger, range: Range): string {
       lessonName(ledger, l),
       l.topic,
       l.duration_min,
+      l.lesson_count ?? "",
       money(l.rate_cents),
       money(amount),
       l.billable || l.status === "cancelled"
@@ -125,7 +129,7 @@ export function statementHtml(
       const time = l.start_time ? ` ${formatTime(l.start_time)}` : "";
       lines.push({
         date: l.date,
-        text: `${esc(what || t("money.statement.lesson"))} <span class="m">${formatDuration(l.duration_min)}${esc(time)}${l.status === "no_show" ? ` · ${esc(t("money.status.no_show"))}` : ""}</span>`,
+        text: `${esc(what || t("money.statement.lesson"))} <span class="m">${l.lesson_count === null ? formatDuration(l.duration_min) : t("money.lesson.n", { count: l.lesson_count })}${esc(time)}${l.status === "no_show" ? ` · ${esc(t("money.status.no_show"))}` : ""}</span>`,
         cents,
       });
     }

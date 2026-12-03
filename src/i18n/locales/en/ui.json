@@ -15,5 +15,10 @@
   "nav": {
     "calendar": "Calendar",
     "settings": "Settings"
-  }
+  },
+  "select": {
+    "empty": "No match"
+  },
+  "more": "Show all {{count}}",
+  "less": "Show less"
 }

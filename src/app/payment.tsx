@@ -6,15 +6,15 @@ import { newId, remove, save } from "@/db/db";
 import { useSettings } from "@/db/settings";
 import { type Account, accountKey, summarize } from "@/domain/charges";
 import { addDays, fromISODate, toISODate, today } from "@/domain/dates";
+import { isPaydayId } from "@/domain/payday";
 import { useFormat } from "@/domain/format";
 import { parseMoney } from "@/domain/money";
 import { accountInfo, useLedger } from "@/features/money/balance";
 import { METHODS, methodLabel } from "@/features/money/report";
 import { useT } from "@/i18n";
-import { Avatar, Button, Chip, Field, Sheet, Text } from "@/ui/kit";
+import { Avatar, Button, Chip, Field, Icon, Select, Sheet, Text } from "@/ui/kit";
 import { space, useTheme } from "@/ui/theme";
 
-const FILTER_AFTER = 8;
 const close = () =>
   router.canGoBack() ? router.back() : router.replace("/money");
 const plain = (cents: number) =>
@@ -44,12 +44,15 @@ export default function PaymentSheet() {
   const ledger = useLedger();
   const [draft, setDraft] = useState<Draft>({});
   const [confirmDelete, setConfirmDelete] = useState(false);
-  const [filter, setFilter] = useState("");
   const [busy, setBusy] = useState(false);
   const [draftId] = useState(newId); // one id per sheet: a repeated save upserts instead of duplicating
 
   const title = t(
-    params.id ? "money.payment.editTitle" : "money.payment.newTitle",
+    params.id && isPaydayId(params.id)
+      ? "money.payday.editTitle"
+      : params.id
+        ? "money.payment.editTitle"
+        : "money.payment.newTitle",
   );
   if (!ledger)
     return (
@@ -66,12 +69,15 @@ export default function PaymentSheet() {
     : params.groupId
       ? { groupId: params.groupId }
       : undefined;
+  const payday = !!existing && !existing.student_id && !existing.group_id; // a payday payment has no payer account
   const account: Account | undefined =
     draft.account ??
     (existing
-      ? existing.student_id
-        ? { studentId: existing.student_id }
-        : { groupId: existing.group_id! }
+      ? payday
+        ? undefined
+        : existing.student_id
+          ? { studentId: existing.student_id }
+          : { groupId: existing.group_id! }
       : fromParams);
 
   const balances = new Map(
@@ -101,10 +107,26 @@ export default function PaymentSheet() {
   const accounts = [
     ...[...ledger.students.values()]
       .filter((s) => !s.archived)
-      .map((s) => ({ account: { studentId: s.id } as Account, name: s.name })),
+      .map((s) => ({
+        account: { studentId: s.id } as Account,
+        name: s.name,
+        avatar: (
+          <Avatar
+            name={s.name}
+            avatar={s.avatar}
+            seed={s.id}
+            color={s.color}
+            size={36}
+          />
+        ),
+      })),
     ...[...ledger.groups.values()]
       .filter((g) => !g.archived)
-      .map((g) => ({ account: { groupId: g.id } as Account, name: g.name })),
+      .map((g) => ({
+        account: { groupId: g.id } as Account,
+        name: g.name,
+        avatar: <Avatar name={g.name} color={g.color} size={36} group />,
+      })),
   ]
     .sort(
       (a, b) =>
@@ -112,19 +134,28 @@ export default function PaymentSheet() {
           (balances.get(accountKey(a.account)) ?? 0) ||
         a.name.localeCompare(b.name),
     )
-    .filter((a) => a.name.toLowerCase().includes(filter.trim().toLowerCase()));
+    .map((a) => {
+      const owedCents = balances.get(accountKey(a.account)) ?? 0;
+      return {
+        account: a.account,
+        value: accountKey(a.account),
+        label: a.name,
+        subtitle: owedCents > 0 ? f.money(owedCents, currency) : undefined,
+        leading: a.avatar,
+      };
+    });
 
   const info = account ? accountInfo(ledger, account) : undefined;
   const pick = !existing && !fromParams;
 
   const onSave = async () => {
-    if (busy || !account || !amountOk) return; // guards double tap / Ctrl+Enter repeat → duplicate payment
+    if (busy || (!account && !payday) || !amountOk) return; // guards double tap / Ctrl+Enter repeat → duplicate payment
     setBusy(true);
     try {
       await save("payments", {
         id: existing?.id ?? draftId,
-        student_id: account.studentId ?? null,
-        group_id: account.groupId ?? null,
+        student_id: account?.studentId ?? null,
+        group_id: account?.groupId ?? null,
         date,
         amount_cents: cents,
         method,
@@ -144,44 +175,40 @@ export default function PaymentSheet() {
         label: t("common.actions.save"),
         onPress: onSave,
         loading: busy,
-        disabled: !account || !amountOk || !dateOk,
+        disabled: (!account && !payday) || !amountOk || !dateOk,
       }}
     >
       {pick ? (
-        <View style={{ gap: space.sm }}>
-          <Text variant="label">{t("money.payment.who")}</Text>
-          {ledger.students.size + ledger.groups.size > FILTER_AFTER ? (
-            <Field
-              placeholder={t("money.payment.filter")}
-              value={filter}
-              onChangeText={setFilter}
-              accessibilityLabel={t("money.payment.filter")}
-            />
-          ) : null}
-          {accounts.length || filter ? (
-            <View
-              style={{ flexDirection: "row", flexWrap: "wrap", gap: space.sm }}
-            >
-              {accounts.map((a) => (
-                <Chip
-                  key={accountKey(a.account)}
-                  label={a.name}
-                  selected={
-                    !!account && accountKey(account) === accountKey(a.account)
-                  }
-                  onPress={() => set({ account: a.account })}
-                />
-              ))}
-            </View>
-          ) : (
-            <Text color={c.muted}>{t("money.payment.noAccounts")}</Text>
-          )}
+        accounts.length ? (
+          <Select
+            label={t("money.payment.who")}
+            value={account ? accountKey(account) : null}
+            options={accounts}
+            onChange={(k) =>
+              set({ account: accounts.find((a) => a.value === k)!.account })
+            }
+          />
+        ) : (
+          <Text color={c.muted}>{t("money.payment.noAccounts")}</Text>
+        )
+      ) : payday ? (
+        <View
+          style={{ flexDirection: "row", alignItems: "center", gap: space.md }}
+        >
+          <Icon name="calendar" size={22} color={c.accent} />
+          <Text variant="bodyStrong">{t("money.payday.title")}</Text>
         </View>
       ) : info ? (
         <View
           style={{ flexDirection: "row", alignItems: "center", gap: space.md }}
         >
-          <Avatar name={info.name} avatar={info.avatar} seed={info.id} color={info.color} group={info.isGroup} />
+          <Avatar
+            name={info.name}
+            avatar={info.avatar}
+            seed={info.id}
+            color={info.color}
+            group={info.isGroup}
+          />
           <Text variant="bodyStrong">{info.name}</Text>
         </View>
       ) : null}
@@ -229,6 +256,7 @@ export default function PaymentSheet() {
         </View>
       </View>
 
+      {payday ? null : (
       <View style={{ gap: space.sm }}>
         <Text variant="label">{t("money.payment.method")}</Text>
         <View style={{ flexDirection: "row", flexWrap: "wrap", gap: space.sm }}>
@@ -242,6 +270,7 @@ export default function PaymentSheet() {
           ))}
         </View>
       </View>
+      )}
 
       <Field
         label={t("money.payment.note")}
@@ -255,8 +284,12 @@ export default function PaymentSheet() {
           icon="trash-2"
           label={t(
             confirmDelete
-              ? "money.payment.deleteConfirm"
-              : "money.payment.delete",
+              ? payday
+                ? "money.payday.undoConfirm"
+                : "money.payment.deleteConfirm"
+              : payday
+                ? "money.payday.undo"
+                : "money.payment.delete",
           )}
           onPress={async () => {
             if (!confirmDelete) return setConfirmDelete(true);

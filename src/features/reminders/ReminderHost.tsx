@@ -2,6 +2,7 @@ import { useRootNavigationState } from 'expo-router';
 import { useEffect } from 'react';
 import { View } from 'react-native';
 
+import { usePaydays } from '@/features/money/payday';
 import { useOnboarded } from '@/features/onboarding/state';
 import { useLanguage, useT } from '@/i18n';
 import { Button, Card, Icon, IconButton, Reveal, Text } from '@/ui/kit';
@@ -17,6 +18,7 @@ export function useReminders() {
   const navReady = !!useRootNavigationState()?.key;
   const language = useLanguage();
 
+  usePaydays(onboarded);
   useEffect(() => (onboarded && navReady ? startReminders(respond) : undefined), [onboarded, navReady]);
   // Notification text is translated when planned.
   useEffect(() => requestSync(0, 'start'), [language]);

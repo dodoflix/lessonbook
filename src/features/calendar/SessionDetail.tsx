@@ -161,10 +161,10 @@ export function SessionDetail({ occKey, date, mode: first = 'view' }: { occKey: 
 function Reschedule({ occ, owners, onClose }: { occ: Occurrence; owners: Owner[]; onClose: () => void }) {
   const t = useT();
   const { c } = useTheme();
-  const { defaultDurationMin } = useSettings();
+  const { lessonMinutes } = useSettings();
   const [when, setWhen] = useState<WhenDraft>({ date: occ.date, time: occ.startTime ?? '', duration: occ.durationMin });
   const time = parseTime(when.time);
-  const dur = when.duration ?? defaultDurationMin;
+  const dur = when.duration ?? lessonMinutes;
   const valid = !!time && dur > 0 && /^\d{4}-\d{2}-\d{2}$/.test(when.date);
   const clash = useDraftConflict({ date: when.date, time: when.time, durationMin: dur, ignoreKey: occ.key });
   return (
@@ -192,13 +192,13 @@ function EditSeries({ occ, owner, owners, series, from, onClose }: { occ: Occurr
   const t = useT();
   const f = useFormat();
   const { c } = useTheme();
-  const { defaultDurationMin } = useSettings();
+  const { lessonMinutes } = useSettings();
   const [who, setWho] = useState<Owner | null>(owner);
   const [weekdays, setWeekdays] = useState(series.map((s) => s.weekday));
   const [time, setTime] = useState(series[0].start_time);
   const [duration, setDuration] = useState<number | null>(series[0].duration_min);
   const start = parseTime(time);
-  const dur = duration ?? defaultDurationMin;
+  const dur = duration ?? lessonMinutes;
   const valid = !!who && !!start && dur > 0 && weekdays.length > 0;
   const clash = useDraftConflict({ date: from, time, durationMin: dur, weekdays, endsOn: series[0].ends_on, ignoreKey: occ.key });
   return (

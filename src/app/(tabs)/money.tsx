@@ -4,10 +4,12 @@ import { View } from "react-native";
 
 import { type Account, accountKey } from "@/domain/charges";
 import { today } from "@/domain/dates";
+import { isPaydayId, openPeriod } from "@/domain/payday";
 import { summarize } from "@/domain/charges";
 import { useFormat } from "@/domain/format";
 import { useSettings } from "@/db/settings";
 import { accountInfo, useLedger } from "@/features/money/balance";
+import { earnedIn, paydayDates } from "@/features/money/payday";
 import {
   type Period,
   buckets,
@@ -26,9 +28,11 @@ import { useT } from "@/i18n";
 import {
   Avatar,
   Button,
+  Capped,
   Card,
   Divider,
   EmptyState,
+  Icon,
   IconButton,
   ListRow,
   Loading,
@@ -56,7 +60,7 @@ export default function Earnings() {
   const t = useT();
   const f = useFormat();
   const { c, sections } = useTheme();
-  const { currency, teacherName } = useSettings();
+  const { currency, teacherName, payMode, paydayDay } = useSettings();
   const ledger = useLedger();
   const [period, setPeriod] = useState<Period>("month");
   const [anchor, setAnchor] = useState(today);
@@ -109,6 +113,10 @@ export default function Earnings() {
   const payments = ledger.payments.filter(
     (p) => p.date >= range.from && p.date <= range.to,
   );
+  const paydayMode = payMode === "payday";
+  const open = openPeriod(paydayDay, today(), paydayDates(ledger.payments));
+  const soFar = earnedIn(ledger, { from: open.from, to: today() });
+  const paydays = ledger.payments.filter((p) => isPaydayId(p.id));
 
   const bars = buckets(period, range, f).map((b) => ({
     ...b,
@@ -137,7 +145,15 @@ export default function Earnings() {
         <ListRow
           title={a.name}
           subtitle={subtitle}
-          leading={<Avatar name={a.name} avatar={a.avatar} seed={a.id} color={a.color} group={a.isGroup} />}
+          leading={
+            <Avatar
+              name={a.name}
+              avatar={a.avatar}
+              seed={a.id}
+              color={a.color}
+              group={a.isGroup}
+            />
+          }
           trailing={trailing}
           onPress={() => router.push(detailHref(a.account))}
         />
@@ -172,6 +188,26 @@ export default function Earnings() {
 
   return (
     <Screen title={t("common.tabs.earnings")} section="money">
+      {paydayMode ? (
+        <Card
+          style={{
+            marginTop: space.md,
+            flexDirection: "row",
+            alignItems: "center",
+            gap: space.md,
+          }}
+        >
+          <Icon name="calendar" size={22} color={c.accent} />
+          <View style={{ flex: 1 }}>
+            <Text color={c.muted}>
+              {t("money.payday.next", { date: f.date(open.to) })}
+            </Text>
+            <Text variant="heading" tabular>
+              {t("money.payday.soFar", { amount: f.money(soFar, currency) })}
+            </Text>
+          </View>
+        </Card>
+      ) : null}
       <View style={{ gap: space.md, marginTop: space.md }}>
         <Segmented
           value={period}
@@ -228,18 +264,22 @@ export default function Earnings() {
           />,
         )}
         <Divider />
-        {ledgerRow(
-          t("money.summary.outstanding"),
-          <Money
-            cents={summary.outstandingCents}
-            currency={currency}
-            variant="bodyStrong"
-            tabular
-            color={summary.outstandingCents ? c.warning : undefined}
-          />,
-          t("money.summary.outstandingHint"),
+        {paydayMode ? null : (
+          <>
+            {ledgerRow(
+              t("money.summary.outstanding"),
+              <Money
+                cents={summary.outstandingCents}
+                currency={currency}
+                variant="bodyStrong"
+                tabular
+                color={summary.outstandingCents ? c.warning : undefined}
+              />,
+              t("money.summary.outstandingHint"),
+            )}
+            <Divider />
+          </>
         )}
-        <Divider />
         {ledgerRow(
           t("money.summary.hours"),
           <Text variant="bodyStrong" tabular>
@@ -279,7 +319,9 @@ export default function Earnings() {
                     style={{
                       height: Math.max(2, (b.cents / top) * BAR_AREA),
                       borderRadius: radius.md,
-                      backgroundColor: b.cents ? sections.money.solid : c.border,
+                      backgroundColor: b.cents
+                        ? sections.money.solid
+                        : c.border,
                     }}
                   />
                 </View>
@@ -296,103 +338,170 @@ export default function Earnings() {
         )}
       </Card>
 
+      {paydayMode ? null : (
       <Section title={t("money.owes.title")} icon="alert-circle" tint="money">
         {owing.length ? (
-          owing.map((a) => (
-            <View
-              key={accountKey(a.account)}
-              style={{ paddingBottom: space.sm }}
-            >
-              {accountLine(
-                a,
-                <Money
-                  cents={a.balanceCents}
-                  currency={currency}
-                  variant="bodyStrong"
-                  tabular
-                />,
-              )}
-              <View style={{ paddingLeft: space.lg + 36 + space.md }}>
-                <Button
-                  label={t("money.owes.record")}
-                  icon="plus"
-                  onPress={() => router.push(payHref(a.account))}
-                  style={{ alignSelf: "flex-start" }}
-                />
-              </View>
-            </View>
-          ))
+          <Capped items={owing} limit={5}>
+            {(shown) =>
+              shown.map((a) => (
+                <View
+                  key={accountKey(a.account)}
+                  style={{ paddingBottom: space.sm }}
+                >
+                  {accountLine(
+                    a,
+                    <Money
+                      cents={a.balanceCents}
+                      currency={currency}
+                      variant="bodyStrong"
+                      tabular
+                    />,
+                  )}
+                  <View style={{ paddingLeft: space.lg + 36 + space.md }}>
+                    <Button
+                      label={t("money.owes.record")}
+                      icon="plus"
+                      onPress={() => router.push(payHref(a.account))}
+                      style={{ alignSelf: "flex-start" }}
+                    />
+                  </View>
+                </View>
+              ))
+            }
+          </Capped>
         ) : (
           <Text color={c.muted}>{t("money.owes.none")}</Text>
         )}
       </Section>
+      )}
 
       {active.length ? (
         <Section title={t("money.breakdown.title")} icon="users" tint="money">
-          {active.map((a) =>
-            accountLine(
-              a,
-              <View style={{ alignItems: "flex-end" }}>
-                <Money
-                  cents={a.billedCents}
-                  currency={currency}
-                  variant="bodyStrong"
-                  tabular
-                />
-                {a.receivedCents ? (
-                  <Text variant="small" color={c.muted} tabular>
-                    {t("money.breakdown.received", {
-                      amount: f.money(a.receivedCents, currency),
-                    })}
-                  </Text>
-                ) : null}
-              </View>,
-              `${t("money.summary.lessons", { count: a.lessons })} · ${f.duration(a.minutes)}`,
-            ),
-          )}
+          <Capped items={active} limit={5}>
+            {(shown) =>
+              shown.map((a) =>
+                accountLine(
+                  a,
+                  <View style={{ alignItems: "flex-end" }}>
+                    <Money
+                      cents={a.billedCents}
+                      currency={currency}
+                      variant="bodyStrong"
+                      tabular
+                    />
+                    {a.receivedCents ? (
+                      <Text variant="small" color={c.muted} tabular>
+                        {t("money.breakdown.received", {
+                          amount: f.money(a.receivedCents, currency),
+                        })}
+                      </Text>
+                    ) : null}
+                  </View>,
+                  `${t("money.summary.lessons", { count: a.lessons })} · ${f.duration(a.minutes)}`,
+                ),
+              )
+            }
+          </Capped>
         </Section>
       ) : null}
 
-      {payments.length ? (
-        <Section title={t("money.payments.title")} icon="credit-card" tint="money">
-          {payments.map((p) => {
-            const info = accountInfo(
-              ledger,
-              p.student_id
-                ? { studentId: p.student_id }
-                : { groupId: p.group_id! },
-            );
-            return (
-              <ListRow
-                key={p.id}
-                title={info.name}
-                subtitle={[f.date(p.date), p.method && methodLabel(p.method)]
-                  .filter(Boolean)
-                  .join(" · ")}
-                leading={
-                  <Avatar
-                    name={info.name}
-                    avatar={info.avatar}
-                    seed={info.id}
-                    color={info.color}
-                    group={info.isGroup}
+      {!paydayMode && payments.length ? (
+        <Section
+          title={t("money.payments.title")}
+          icon="credit-card"
+          tint="money"
+        >
+          <Capped items={payments} limit={6}>
+            {(shown) =>
+              shown.map((p) => {
+                const payer = p.student_id || p.group_id;
+                const info = accountInfo(
+                  ledger,
+                  p.student_id
+                    ? { studentId: p.student_id }
+                    : { groupId: p.group_id! },
+                );
+                return (
+                  <ListRow
+                    key={p.id}
+                    title={payer ? info.name : t("money.payday.title")}
+                    subtitle={[
+                      f.date(p.date),
+                      p.method && methodLabel(p.method),
+                    ]
+                      .filter(Boolean)
+                      .join(" · ")}
+                    leading={
+                      payer ? (
+                        <Avatar
+                          name={info.name}
+                          avatar={info.avatar}
+                          seed={info.id}
+                          color={info.color}
+                          group={info.isGroup}
+                        />
+                      ) : (
+                        <Icon name="calendar" size={22} color={c.accent} />
+                      )
+                    }
+                    trailing={
+                      <Money
+                        cents={p.amount_cents}
+                        currency={currency}
+                        variant="bodyStrong"
+                        tabular
+                        color={c.success}
+                      />
+                    }
+                    onPress={() =>
+                      router.push({
+                        pathname: "/payment",
+                        params: { id: p.id },
+                      })
+                    }
                   />
-                }
-                trailing={
-                  <Money
-                    cents={p.amount_cents}
-                    currency={currency}
-                    variant="bodyStrong"
-                    tabular
-                    color={c.success}
+                );
+              })
+            }
+          </Capped>
+        </Section>
+      ) : null}
+
+      {paydayMode ? (
+        <Section title={t("money.payday.list")} icon="calendar" tint="money">
+          {paydays.length ? (
+            <Capped items={paydays} limit={6}>
+              {(shown) =>
+                shown.map((p) => (
+                  <ListRow
+                    key={p.id}
+                    title={f.date(p.date, "long")}
+                    subtitle={t("money.payday.received")}
+                    leading={
+                      <Icon name="check-circle" size={22} color={c.success} />
+                    }
+                    trailing={
+                      <Money
+                        cents={p.amount_cents}
+                        currency={currency}
+                        variant="bodyStrong"
+                        tabular
+                        color={c.success}
+                      />
+                    }
+                    onPress={() =>
+                      router.push({
+                        pathname: "/payment",
+                        params: { id: p.id },
+                      })
+                    }
                   />
-                }
-                onPress={() =>
-                  router.push({ pathname: "/payment", params: { id: p.id } })
-                }
-              />
-            );
-          })}
+                ))
+              }
+            </Capped>
+          ) : (
+            <Text color={c.muted}>{t("money.payday.none")}</Text>
+          )}
         </Section>
       ) : null}
 

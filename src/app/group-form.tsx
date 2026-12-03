@@ -10,7 +10,7 @@ import { parseMoney } from '@/domain/money';
 import { deleteGroup } from '@/features/people/data';
 import { ConfirmDelete, SubjectField, Swatches } from '@/features/people/ui';
 import { useT } from '@/i18n';
-import { Button, Chip, Field, Segmented, Sheet, Text } from '@/ui/kit';
+import { Avatar, Button, Field, MultiSelect, Segmented, Sheet, Text } from '@/ui/kit';
 import { space, useTheme } from '@/ui/theme';
 
 const close = () => router.back();
@@ -31,7 +31,8 @@ function Body({ initial, nextColor, students, memberIds }: { initial: Group | nu
   const t = useT();
   const f = useFormat();
   const { c, palette } = useTheme();
-  const { currency, defaultRateCents } = useSettings();
+  const { currency, defaultRateCents, billingUnit } = useSettings();
+  const lesson = billingUnit === 'lesson';
   const [name, setName] = useState(initial?.name ?? '');
   const [subject, setSubject] = useState(initial?.subject ?? '');
   const [color, setColor] = useState(initial?.color ?? nextColor % palette.length);
@@ -43,13 +44,6 @@ function Body({ initial, nextColor, students, memberIds }: { initial: Group | nu
   const rateCents = parseMoney(rate);
   const rateBad = rate.trim() !== '' && rateCents === null;
   const canSave = name.trim() !== '' && !rateBad;
-  const toggle = (id: string) =>
-    setPicked((p) => {
-      const next = new Set(p);
-      if (!next.delete(id)) next.add(id);
-      return next;
-    });
-
   const submit = async () => {
     if (!canSave || busy) return;
     setBusy(true);
@@ -93,27 +87,28 @@ function Body({ initial, nextColor, students, memberIds }: { initial: Group | nu
         </Text>
       </View>
       <Field
-        label={t('people.form.rate')}
+        label={t(lesson ? 'money.rate.perLesson' : 'people.form.rate')}
         value={rate}
         onChangeText={setRate}
         keyboardType="decimal-pad"
-        placeholder={defaultRateCents > 0 ? t('people.form.rateDefault', { rate: f.money(defaultRateCents, currency) }) : t('people.form.rateNone')}
+        placeholder={defaultRateCents > 0 ? t(lesson ? 'money.rate.defaultLesson' : 'people.form.rateDefault', { rate: f.money(defaultRateCents, currency) }) : t('people.form.rateNone')}
         error={rateBad ? t('people.form.rateInvalid') : undefined}
       />
-      <View style={{ gap: space.sm }}>
-        <Text variant="label" color={c.muted}>
-          {t('people.form.members', { count: picked.size })}
-        </Text>
-        {students.length ? (
-          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.sm }}>
-            {students.map((s) => (
-              <Chip key={s.id} label={s.name} icon={picked.has(s.id) ? 'check' : undefined} selected={picked.has(s.id)} onPress={() => toggle(s.id)} />
-            ))}
-          </View>
-        ) : (
-          <Text color={c.muted}>{t('people.form.noStudents')}</Text>
-        )}
-      </View>
+      {students.length ? (
+        <MultiSelect
+          label={t('people.form.members', { count: picked.size })}
+          values={[...picked]}
+          onChange={(ids) => setPicked(new Set(ids))}
+          options={students.map((s) => ({
+            value: s.id,
+            label: s.name,
+            subtitle: s.subject || undefined,
+            leading: <Avatar name={s.name} avatar={s.avatar} seed={s.id} color={s.color} size={36} />,
+          }))}
+        />
+      ) : (
+        <Text color={c.muted}>{t('people.form.noStudents')}</Text>
+      )}
       {initial ? (
         <View style={{ gap: space.md, marginTop: space.md }}>
           <Button

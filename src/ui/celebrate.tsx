@@ -13,7 +13,7 @@ import { useT } from '@/i18n';
 
 import { ease } from './motion';
 import { Icon, type IconName, Text } from './kit';
-import { radius, space, useTheme } from './theme';
+import { radius, RAINBOW, space, useTheme } from './theme';
 
 export type Celebration =
   | { kind: 'lesson'; name: string }
@@ -53,10 +53,9 @@ function Piece({ t, p, colors }: { t: SharedValue<number>; p: Particle; colors: 
 }
 
 function Burst({ big }: { big: boolean }) {
-  const { c, sections } = useTheme();
   const t = useSharedValue(0);
   const [parts] = useState(() => (big ? makeParticles(40, 90, 230, 150) : makeParticles(16, 50, 110, 30)));
-  const colors = [sections.today.solid, sections.students.solid, sections.money.solid, sections.settings.solid, sections.calendar.solid, c.sun, c.accent];
+  const colors = RAINBOW as unknown as string[];
   useEffect(() => {
     t.value = withTiming(1, { duration: big ? 1500 : 1000, easing: Easing.linear });
   }, [big, t]);

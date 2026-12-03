@@ -6,7 +6,7 @@ import type { Assessment } from '@/db/schema';
 import { today } from '@/domain/dates';
 import { useFormat } from '@/domain/format';
 import { useT } from '@/i18n';
-import { Button, Card, Field, ListRow, Section, Text } from '@/ui/kit';
+import { Button, Capped, Card, Field, ListRow, Section, Text } from '@/ui/kit';
 import { space, useTheme } from '@/ui/theme';
 
 import { useAssessments } from './data';
@@ -27,18 +27,24 @@ export function ScoresSection({ studentId }: { studentId: string }) {
   const chrono = [...rows].reverse().slice(-8);
   const pcts = chrono.map(scorePct);
   const trend = scoreTrend(rows.slice().reverse().map(scorePct));
-  const form = (a?: Assessment) => (
-    <ScoreForm key={a?.id ?? 'new'} studentId={studentId} initial={a} defaultMax={rows[0]?.max_score} onDone={() => setEditing(null)} />
-  );
+  const form = (a?: Assessment) => <ScoreForm key={a?.id ?? 'new'} studentId={studentId} initial={a} defaultMax={rows[0]?.max_score} onDone={() => setEditing(null)} />;
 
   return (
-    <Section title={t('people.scores.title')} icon="award" tint="students" action={editing === null ? <Button kind="ghost" icon="plus" label={t('people.scores.add')} onPress={() => setEditing('new')} /> : undefined}>
+    <Section
+      title={t('people.scores.title')}
+      icon="award"
+      tint="students"
+      action={editing === null ? <Button kind="ghost" icon="plus" label={t('people.scores.add')} onPress={() => setEditing('new')} /> : undefined}
+    >
       {editing === 'new' ? form() : null}
       {!rows.length && editing !== 'new' ? <Text color={c.muted}>{t('people.scores.empty')}</Text> : null}
       {pcts.length > 1 ? (
         <View style={{ flexDirection: 'row', alignItems: 'flex-end', gap: 6, height: BAR, marginBottom: space.xs }} accessibilityElementsHidden>
           {pcts.map((p, i) => (
-            <View key={chrono[i].id} style={{ flex: 1, maxWidth: 28, height: Math.max(3, (Math.min(p, 100) / 100) * BAR), borderRadius: 6, backgroundColor: i === pcts.length - 1 ? sections.students.solid : c.border }} />
+            <View
+              key={chrono[i].id}
+              style={{ flex: 1, maxWidth: 28, height: Math.max(3, (Math.min(p, 100) / 100) * BAR), borderRadius: 6, backgroundColor: i === pcts.length - 1 ? sections.students.solid : c.border }}
+            />
           ))}
           {trend ? (
             <Text variant="small" color={trend === 'up' ? c.success : trend === 'down' ? c.warning : c.muted} style={{ marginLeft: space.sm }}>
@@ -47,23 +53,27 @@ export function ScoresSection({ studentId }: { studentId: string }) {
           ) : null}
         </View>
       ) : null}
-      {rows.map((a) =>
-        editing === a.id ? (
-          form(a)
-        ) : (
-          <ListRow
-            key={a.id}
-            title={a.title || t('people.scores.untitled')}
-            subtitle={f.date(a.date)}
-            onPress={() => setEditing(a.id)}
-            trailing={
-              <Text tabular>
-                {t('people.scores.of', { score: num(a.score), max: num(a.max_score) })} · {t('people.percent', { value: Math.round(scorePct(a)) })}
-              </Text>
-            }
-          />
-        ),
-      )}
+      <Capped items={rows} limit={5}>
+        {(shown) =>
+          shown.map((a) =>
+            editing === a.id ? (
+              form(a)
+            ) : (
+              <ListRow
+                key={a.id}
+                title={a.title || t('people.scores.untitled')}
+                subtitle={f.date(a.date)}
+                onPress={() => setEditing(a.id)}
+                trailing={
+                  <Text tabular>
+                    {t('people.scores.of', { score: num(a.score), max: num(a.max_score) })} · {t('people.percent', { value: Math.round(scorePct(a)) })}
+                  </Text>
+                }
+              />
+            ),
+          )
+        }
+      </Capped>
     </Section>
   );
 }

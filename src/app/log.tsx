@@ -36,6 +36,7 @@ export default function Log() {
     date: lesson?.date ?? occ?.date ?? dateParam(p.date),
     time: lesson?.start_time ?? occ?.startTime ?? '',
     duration: lesson?.duration_min ?? occ?.durationMin ?? null,
+    count: lesson?.lesson_count ?? null,
     topic: lesson?.topic ?? '',
     notes: lesson?.notes ?? '',
     homework: lesson?.homework ?? '',

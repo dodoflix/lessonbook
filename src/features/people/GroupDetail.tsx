@@ -9,7 +9,7 @@ import { useFormat } from '@/domain/format';
 import { ScheduleSection } from '@/features/calendar/ScheduleSection';
 import { useAccountBalance } from '@/features/money/balance';
 import { useT } from '@/i18n';
-import { Avatar, Button, IconButton, ListRow, Screen, Section, Text } from '@/ui/kit';
+import { Avatar, Button, Capped, IconButton, ListRow, Picker, Screen, Section, Text } from '@/ui/kit';
 import { resolveRate } from '@/domain/money';
 import { space, useTheme } from '@/ui/theme';
 
@@ -36,7 +36,7 @@ export function GroupDetail({ id }: { id: string }) {
 
   const rateCents = resolveRate(null, group, defaultRateCents);
   const billing = group.billing === 'group' ? t('people.group.billingGroup') : t('people.group.billingEach');
-  const candidates = (everyone ?? []).filter((s) => !members.some((m) => m.id === s.id));
+  const memberIds = members.map((m) => m.id);
   const open = (sid: string) => router.push({ pathname: '/students/[id]', params: { id: sid } });
 
   return (
@@ -59,39 +59,37 @@ export function GroupDetail({ id }: { id: string }) {
         title={t('people.group.members')}
         icon="users"
         tint="students"
-        action={<Button kind="ghost" icon={adding ? 'check' : 'user-plus'} label={adding ? t('common.actions.done') : t('people.group.addStudent')} onPress={() => setAdding(!adding)} />}>
+        action={<Button kind="ghost" icon="user-plus" label={t('people.group.addStudent')} onPress={() => setAdding(true)} />}>
         {members.length ? null : <Text color={c.muted}>{t('people.group.noMembers')}</Text>}
-        {members.map((m) => {
-          const s = attendanceStats(attendance.filter((a) => a.student_id === m.id).map((a) => a.status));
-          return (
-            <View key={m.id} style={{ flexDirection: 'row', alignItems: 'center' }}>
-              <View style={{ flex: 1 }}>
-                <ListRow
-                  title={m.name}
-                  subtitle={s.rate !== null ? t('people.group.attendance', { attended: s.attended, total: s.total, pct: t('people.percent', { value: Math.round(s.rate * 100) }) }) : undefined}
-                  leading={<Avatar name={m.name} avatar={m.avatar} seed={m.id} color={m.color} />}
-                  onPress={() => open(m.id)}
-                />
-              </View>
-              <IconButton icon="user-minus" label={t('people.group.remove', { name: m.name })} onPress={() => remove('group_members', `${id}:${m.id}`)} />
-            </View>
-          );
-        })}
-        {adding ? (
-          <View style={{ marginTop: space.sm }}>
-            {candidates.length ? null : <Text color={c.muted}>{t('people.group.noneToAdd')}</Text>}
-            {candidates.map((s) => (
-              <ListRow
-                key={s.id}
-                title={s.name}
-                subtitle={s.subject || undefined}
-                leading={<Avatar name={s.name} avatar={s.avatar} seed={s.id} color={s.color} />}
-                trailing={<Text color={c.accent}>{t('common.actions.add')}</Text>}
-                onPress={() => save('group_members', { id: `${id}:${s.id}`, group_id: id, student_id: s.id })}
-              />
-            ))}
-          </View>
-        ) : null}
+        <Capped items={members} limit={8}>
+          {(shown) =>
+            shown.map((m) => {
+              const s = attendanceStats(attendance.filter((a) => a.student_id === m.id).map((a) => a.status));
+              return (
+                <View key={m.id} style={{ flexDirection: 'row', alignItems: 'center' }}>
+                  <View style={{ flex: 1 }}>
+                    <ListRow
+                      title={m.name}
+                      subtitle={s.rate !== null ? t('people.group.attendance', { attended: s.attended, total: s.total, pct: t('people.percent', { value: Math.round(s.rate * 100) }) }) : undefined}
+                      leading={<Avatar name={m.name} avatar={m.avatar} seed={m.id} color={m.color} />}
+                      onPress={() => open(m.id)}
+                    />
+                  </View>
+                  <IconButton icon="user-minus" label={t('people.group.remove', { name: m.name })} onPress={() => remove('group_members', `${id}:${m.id}`)} />
+                </View>
+              );
+            })
+          }
+        </Capped>
+        <Picker
+          open={adding}
+          onClose={() => setAdding(false)}
+          title={t('people.group.members')}
+          multiple
+          selected={memberIds}
+          sections={[{ options: (everyone ?? []).map((s) => ({ value: s.id, label: s.name, subtitle: s.subject || undefined, leading: <Avatar name={s.name} avatar={s.avatar} seed={s.id} color={s.color} size={36} /> })) }]}
+          onSelect={(sid) => (memberIds.includes(sid) ? remove('group_members', `${id}:${sid}`) : save('group_members', { id: `${id}:${sid}`, group_id: id, student_id: sid }))}
+        />
       </Section>
 
       <ScheduleSection owner={{ groupId: id }} />

@@ -5,7 +5,7 @@ import { remove, save } from '@/db/db';
 import { today } from '@/domain/dates';
 import { useFormat } from '@/domain/format';
 import { useT } from '@/i18n';
-import { Button, Field, Icon, IconButton, Section, Text } from '@/ui/kit';
+import { Button, Capped, Field, Icon, IconButton, Section, Text } from '@/ui/kit';
 import { space, useTheme } from '@/ui/theme';
 
 import { type Owner, ownerColumn, ownerId, useSyllabus } from './data';
@@ -47,7 +47,8 @@ export function SyllabusSection({ owner }: { owner: Owner }) {
       title={t('people.syllabus.title')}
       icon="check-square"
       tint="students"
-      action={items.length ? <Button kind="ghost" size="md" label={editing ? t('common.actions.done') : t('common.actions.edit')} onPress={() => setEditing(!editing)} /> : undefined}>
+      action={items.length ? <Button kind="ghost" size="md" label={editing ? t('common.actions.done') : t('common.actions.edit')} onPress={() => setEditing(!editing)} /> : undefined}
+    >
       {items.length ? (
         <View style={{ gap: space.sm, marginBottom: space.sm }}>
           <Text variant="small" color={c.muted} tabular>
@@ -60,33 +61,38 @@ export function SyllabusSection({ owner }: { owner: Owner }) {
           {t('people.syllabus.empty')}
         </Text>
       )}
-      {items.map((item, i) => (
-        <View key={item.id} style={{ flexDirection: 'row', alignItems: 'center', minHeight: 48, gap: space.xs }}>
-          <Pressable
-            accessibilityRole="checkbox"
-            accessibilityLabel={item.title}
-            accessibilityState={{ checked: !!item.covered_on }}
-            onPress={() => save('syllabus_items', { id: item.id, covered_on: item.covered_on ? null : today(), lesson_id: null })}
-            style={{ flex: 1, flexDirection: 'row', alignItems: 'center', gap: space.md, minHeight: 48 }}>
-            <Icon name={item.covered_on ? 'check-square' : 'square'} size={22} color={item.covered_on ? c.accent : c.faint} />
-            <View style={{ flex: 1 }}>
-              <Text color={item.covered_on ? c.muted : c.text}>{item.title}</Text>
-              {item.covered_on ? (
-                <Text variant="caption" color={c.muted}>
-                  {t('people.syllabus.coveredOn', { date: f.date(item.covered_on) })}
-                </Text>
+      <Capped items={items} limit={12}>
+        {(shown) =>
+          shown.map((item, i) => (
+            <View key={item.id} style={{ flexDirection: 'row', alignItems: 'center', minHeight: 48, gap: space.xs }}>
+              <Pressable
+                accessibilityRole="checkbox"
+                accessibilityLabel={item.title}
+                accessibilityState={{ checked: !!item.covered_on }}
+                onPress={() => save('syllabus_items', { id: item.id, covered_on: item.covered_on ? null : today(), lesson_id: null })}
+                style={{ flex: 1, flexDirection: 'row', alignItems: 'center', gap: space.md, minHeight: 48 }}
+              >
+                <Icon name={item.covered_on ? 'check-square' : 'square'} size={22} color={item.covered_on ? c.accent : c.faint} />
+                <View style={{ flex: 1 }}>
+                  <Text color={item.covered_on ? c.muted : c.text}>{item.title}</Text>
+                  {item.covered_on ? (
+                    <Text variant="caption" color={c.muted}>
+                      {t('people.syllabus.coveredOn', { date: f.date(item.covered_on) })}
+                    </Text>
+                  ) : null}
+                </View>
+              </Pressable>
+              {editing ? (
+                <>
+                  <IconButton icon="arrow-up" label={t('people.syllabus.moveUp')} disabled={i === 0} onPress={() => move(i, -1)} />
+                  <IconButton icon="arrow-down" label={t('people.syllabus.moveDown')} disabled={i === items.length - 1} onPress={() => move(i, 1)} />
+                  <IconButton icon="trash-2" label={t('people.syllabus.remove', { title: item.title })} color={c.danger} onPress={() => remove('syllabus_items', item.id)} />
+                </>
               ) : null}
             </View>
-          </Pressable>
-          {editing ? (
-            <>
-              <IconButton icon="arrow-up" label={t('people.syllabus.moveUp')} disabled={i === 0} onPress={() => move(i, -1)} />
-              <IconButton icon="arrow-down" label={t('people.syllabus.moveDown')} disabled={i === items.length - 1} onPress={() => move(i, 1)} />
-              <IconButton icon="trash-2" label={t('people.syllabus.remove', { title: item.title })} color={c.danger} onPress={() => remove('syllabus_items', item.id)} />
-            </>
-          ) : null}
-        </View>
-      ))}
+          ))
+        }
+      </Capped>
       <View style={{ flexDirection: 'row', gap: space.sm, alignItems: 'center', marginTop: space.sm }}>
         <View style={{ flex: 1 }}>
           <Field value={draft} onChangeText={setDraft} onSubmitEditing={add} placeholder={t('people.syllabus.add')} returnKeyType="done" submitBehavior="submit" />

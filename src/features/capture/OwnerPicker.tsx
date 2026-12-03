@@ -2,12 +2,12 @@ import { useState } from 'react';
 import { Pressable, View } from 'react-native';
 
 import { useT } from '@/i18n';
-import { Avatar, Button, Chip, Field, Text, type PressState } from '@/ui/kit';
+import { Avatar, Button, Chip, ChipRow, Picker, type SelectSection, Text, type PressState } from '@/ui/kit';
 import { radius, space, useTheme } from '@/ui/theme';
 
 import type { Owner } from './data';
 
-const SHOWN = 8;
+const QUICK = 5;
 
 function OwnerChip({ owner, onPress }: { owner: Owner; onPress: () => void }) {
   const { c } = useTheme();
@@ -32,9 +32,18 @@ function OwnerChip({ owner, onPress }: { owner: Owner; onPress: () => void }) {
 }
 
 /**
- * Student/group chooser: recent people as chips, search to reach the rest.
+ * Student/group chooser: a row of recent people, a searchable picker for the rest.
  * Once chosen it collapses to one line with a Change action (unless `locked`).
  */
+function ownerOption(o: Owner, groupLabel: string) {
+  return {
+    value: o.id,
+    label: o.name,
+    subtitle: o.kind === 'group' ? [groupLabel, o.subject].filter(Boolean).join(' · ') : o.subject || undefined,
+    leading: <Avatar name={o.name} avatar={o.avatar} seed={o.id} color={o.color} size={36} group={o.kind === 'group'} />,
+  };
+}
+
 export function OwnerPicker({
   owners,
   value,
@@ -50,7 +59,7 @@ export function OwnerPicker({
 }) {
   const t = useT();
   const { c } = useTheme();
-  const [q, setQ] = useState('');
+  const [open, setOpen] = useState(false);
 
   if (value) {
     return (
@@ -71,39 +80,26 @@ export function OwnerPicker({
     );
   }
 
-  const needle = q.trim().toLowerCase();
   const active = owners.filter((o) => !o.archived);
-  const matches = needle ? active.filter((o) => `${o.name} ${o.subject}`.toLowerCase().includes(needle)) : active.slice(0, SHOWN);
-  const hidden = needle ? 0 : active.length - matches.length;
+  const quick = active.slice(0, QUICK);
+  const toOption = (o: Owner) => ownerOption(o, t('capture.owner.group'));
+  const sections: SelectSection[] = [
+    { title: t('capture.owner.recent'), options: quick.filter((o) => o.last).map(toOption) },
+    { title: t('capture.owner.all'), options: [...active].sort((a, b) => a.name.localeCompare(b.name)).map(toOption) },
+  ];
 
   return (
     <View style={{ gap: space.md }}>
-      {active.length > SHOWN ? (
-        <Field
-          value={q}
-          onChangeText={setQ}
-          placeholder={t('capture.owner.search')}
-          accessibilityLabel={t('capture.owner.search')}
-          autoCorrect={false}
-          returnKeyType="search"
-          onSubmitEditing={() => matches.length === 1 && onChange(matches[0])}
-        />
-      ) : null}
-      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.sm }}>
-        {matches.map((o) => (
+      <ChipRow>
+        {quick.map((o) => (
           <OwnerChip key={o.id} owner={o} onPress={() => onChange(o)} />
         ))}
+      </ChipRow>
+      <View style={{ flexDirection: 'row', gap: space.sm }}>
+        {active.length > QUICK ? <Chip label={t('capture.owner.search')} icon="search" onPress={() => setOpen(true)} /> : null}
         {onNew ? <Chip label={t('capture.owner.newStudent')} icon="plus" onPress={onNew} /> : null}
       </View>
-      {hidden > 0 ? (
-        <Text variant="small" color={c.muted}>
-          {t('capture.owner.more', { count: hidden })}
-        </Text>
-      ) : needle && !matches.length ? (
-        <Text variant="small" color={c.muted}>
-          {t('capture.owner.noMatch')}
-        </Text>
-      ) : null}
+      <Picker open={open} onClose={() => setOpen(false)} title={t('capture.owner.title')} sections={sections} selected={[]} onSelect={(id) => onChange(active.find((o) => o.id === id)!)} />
     </View>
   );
 }

@@ -12,7 +12,6 @@
   },
   "billing": {
     "title": "Lessons and billing",
-    "currency": "Currency (e.g. {{example}})",
     "rate": "Default hourly rate",
     "rateHint": "Used when a student or group has no rate of its own. Leave empty if you don't charge.",
     "duration": "Default lesson length",

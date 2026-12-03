@@ -1,5 +1,5 @@
 import type { Attendance, GroupBilling, Lesson, Payment } from "@/db/schema";
-import { amountCents } from "./money";
+import { lessonAmountCents } from "./money";
 
 /** A billing account: a student or a group (school, centre) that pays. */
 export type Account =
@@ -21,6 +21,7 @@ type ChargeableLesson = Pick<
   | "student_id"
   | "group_id"
   | "duration_min"
+  | "lesson_count"
   | "status"
   | "billable"
   | "rate_cents"
@@ -32,7 +33,7 @@ export function lessonCharges(
   ctx: ChargeContext = {},
 ): Charge[] {
   if (lesson.status === "cancelled" || !lesson.billable) return [];
-  const cents = amountCents(lesson.rate_cents, lesson.duration_min);
+  const cents = lessonAmountCents(lesson);
   if (lesson.student_id) return [{ studentId: lesson.student_id, cents }];
   if (!lesson.group_id) return [];
   if (ctx.billing !== "per_student")
@@ -140,13 +141,15 @@ export function summarize(
     }
   }
   for (const p of payments) {
-    const a = get(
-      p.student_id ? { studentId: p.student_id } : { groupId: p.group_id! },
-    );
-    a.totalReceivedCents += p.amount_cents;
-    if (!inRange(p.date)) continue;
-    a.receivedCents += p.amount_cents;
-    s.receivedCents += p.amount_cents;
+    // Payday payments (no payer account) settle a whole period; they never touch per-account balances.
+    if (p.student_id || p.group_id) {
+      const a = get(
+        p.student_id ? { studentId: p.student_id } : { groupId: p.group_id! },
+      );
+      a.totalReceivedCents += p.amount_cents;
+      if (inRange(p.date)) a.receivedCents += p.amount_cents;
+    }
+    if (inRange(p.date)) s.receivedCents += p.amount_cents;
   }
   for (const a of byKey.values()) {
     a.balanceCents = a.totalBilledCents - a.totalReceivedCents;

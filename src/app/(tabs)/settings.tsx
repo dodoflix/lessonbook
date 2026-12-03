@@ -5,15 +5,13 @@ import { Linking, View } from 'react-native';
 
 import { loadSampleData } from '@/db/sample';
 import { setSetting, useSettings } from '@/db/settings';
-import { useFormat } from '@/domain/format';
-import { parseMoney } from '@/domain/money';
+import { BillingSettings } from '@/features/money/BillingSettings';
 import { chooseLanguage, LANGUAGES, type Language, useLanguage, useT } from '@/i18n';
 import { ReminderSettings } from '@/features/reminders';
 import { BackupSection, REPO_URL, SyncSection } from '@/sync/SyncSettings';
-import { Avatar, Button, Card, Chip, Field, Icon, ListRow, Screen, Section, Segmented, Text } from '@/ui/kit';
+import { CurrencySelect } from '@/ui/currency';
+import { Avatar, Button, Card, Field, Icon, ListRow, Screen, Section, Segmented, Text } from '@/ui/kit';
 import { space, useTheme } from '@/ui/theme';
-
-const CURRENCIES = ['USD', 'EUR', 'GBP', 'TRY', 'CAD', 'AUD', 'NZD', 'CHF', 'JPY', 'CNY', 'INR', 'BRL', 'MXN', 'ZAR', 'SEK', 'NOK', 'DKK', 'PLN', 'CZK', 'HUF', 'RON', 'AED', 'SAR', 'EGP', 'SGD', 'KRW'];
 
 const wrap = { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm } as const;
 
@@ -32,24 +30,12 @@ function useDraft(saved: string, commit: (v: string) => void) {
 
 export default function SettingsScreen() {
   const t = useT();
-  const f = useFormat();
   const { c } = useTheme();
   const language = useLanguage();
   const s = useSettings();
   const [sampleState, setSampleState] = useState<'idle' | 'loading' | 'done'>('idle');
 
   const name = useDraft(s.teacherName, (v) => setSetting('teacherName', v.trim()));
-  const rate = useDraft(s.defaultRateCents ? String(s.defaultRateCents / 100) : '', (v) => setSetting('defaultRateCents', Math.max(0, parseMoney(v) ?? 0)));
-  const durations = useDraft(s.durations.join(', '), (v) => {
-    const list = [...new Set(v.split(/[^\d]+/).map(Number).filter((n) => n >= 5 && n <= 600))].sort((a, b) => a - b);
-    if (!list.length) return;
-    setSetting('durations', list);
-    if (!list.includes(s.defaultDurationMin)) {
-      setSetting('defaultDurationMin', list.reduce((a, b) => (Math.abs(b - s.defaultDurationMin) < Math.abs(a - s.defaultDurationMin) ? b : a)));
-    }
-  });
-
-  const currencies = CURRENCIES.includes(s.currency) ? CURRENCIES : [s.currency, ...CURRENCIES];
 
   return (
     <Screen title={t('settings.title')}>
@@ -71,28 +57,8 @@ export default function SettingsScreen() {
 
       <Section title={t('settings.billing.title')}>
         <Card style={{ gap: space.lg }}>
-          <View style={{ gap: space.sm }}>
-            <Text variant="label" color={c.muted}>
-              {t('settings.billing.currency', { example: f.money(123456, s.currency) })}
-            </Text>
-            <View style={wrap}>
-              {currencies.map((code) => (
-                <Chip key={code} label={code} selected={code === s.currency} onPress={() => setSetting('currency', code)} />
-              ))}
-            </View>
-          </View>
-          <Field label={t('settings.billing.rate')} hint={t('settings.billing.rateHint')} keyboardType="decimal-pad" placeholder="0" {...rate} />
-          <View style={{ gap: space.sm }}>
-            <Text variant="label" color={c.muted}>
-              {t('settings.billing.duration')}
-            </Text>
-            <View style={wrap}>
-              {s.durations.map((m) => (
-                <Chip key={m} label={f.duration(m)} selected={m === s.defaultDurationMin} onPress={() => setSetting('defaultDurationMin', m)} />
-              ))}
-            </View>
-          </View>
-          <Field label={t('settings.billing.durations')} hint={t('settings.billing.durationsHint')} keyboardType="numbers-and-punctuation" {...durations} />
+          <CurrencySelect value={s.currency} onChange={(code) => setSetting('currency', code)} />
+          <BillingSettings />
         </Card>
       </Section>
 
