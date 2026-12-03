@@ -4,8 +4,8 @@
   "guardian": "Veli",
   "student": "Öğrenci",
   "actions": {
-    "payment": "Ödeme kaydet",
-    "report": "Gelişim raporu"
+    "payment": "Ödeme",
+    "report": "Rapor"
   },
   "stats": {
     "attendance": "Katılım {{pct}}",
@@ -14,12 +14,10 @@
     "lessons_other": "{{count}} ders"
   },
   "notFound": {
-    "title": "Kayıt bulunamadı",
-    "body": "Silinmiş olabilir. Listeden başka bir kayıt seçin."
+    "title": "Kayıt bulunamadı"
   },
   "pick": {
-    "title": "Bir öğrenci ya da grup seçin",
-    "body": "Müfredat, dersler ve ilerleme burada görünür."
+    "title": "Bir öğrenci seçin"
   },
   "list": {
     "students": "Öğrenciler",
@@ -28,37 +26,30 @@
     "addGroup": "Grup ekle",
     "clearSearch": "Aramayı temizle",
     "searchHint": "Ara ( / )",
-    "lastLesson": "Son ders {{day}}",
-    "noLessons": "Henüz ders yok",
     "members_one": "{{count}} öğrenci",
     "members_other": "{{count}} öğrenci",
     "noStudents": "Henüz öğrenci yok",
-    "noStudentsBody": "İlk öğrencinizi ekleyin. Adı yeterli.",
     "noGroups": "Henüz grup yok",
-    "noGroupsBody": "Sınıf, kurs ya da küçük bir grup oluşturun; derslerini ve ücretini birlikte takip edin.",
-    "noMatches": "Aramanızla eşleşen kayıt yok",
-    "showArchived": "Arşivlenenleri göster ({{count}})",
-    "hideArchived": "Arşivlenenleri gizle"
+    "noMatches": "Eşleşme yok",
+    "showArchived": "Arşiv ({{count}})",
+    "hideArchived": "Arşivi gizle"
   },
   "leftOff": {
-    "title": "Kaldığınız yer",
-    "empty": "Henüz ders kaydı yok. Son ders burada görünecek.",
+    "title": "Son ders",
     "homework": "Ödev"
   },
   "syllabus": {
     "title": "Müfredat",
-    "empty": "Henüz konu yok. Aşağıdan ekleyin, işledikçe işaretleyin.",
-    "progress": "{{total}} konunun {{covered}} tanesi işlendi",
-    "coveredOn": "İşlendi: {{date}}",
-    "add": "Konu ekle",
+    "progress": "{{covered}}/{{total}}",
+    "coveredOn": "{{date}}",
+    "add": "Yeni konu",
     "addLabel": "Konuyu ekle",
     "moveUp": "Yukarı taşı",
     "moveDown": "Aşağı taşı",
     "remove": "{{title}} konusunu sil"
   },
   "lessons": {
-    "title": "Dersler",
-    "empty": "Henüz ders yok.",
+    "title": "Önceki",
     "noTopic": "Konu girilmedi",
     "cancelled": "İptal",
     "noShow": "Habersiz gelmedi",
@@ -71,9 +62,7 @@
   },
   "scores": {
     "title": "Sınav notları",
-    "add": "Sınav notu ekle",
-    "empty": "Henüz sınav notu yok. İlerlemeyi görmek için sınav ya da quiz sonuçlarını ekleyin.",
-    "titleLabel": "Başlık",
+    "add": "Ekle",
     "titlePlaceholder": "Quiz, sınav, kompozisyon…",
     "untitled": "Değerlendirme",
     "score": "Puan",
@@ -96,11 +85,10 @@
   "group": {
     "members": "Üyeler",
     "addStudent": "Öğrenci ekle",
-    "noMembers": "Henüz üye yok. Öğrenci ekleyerek başlayın.",
-    "attendance": "Katılım: {{attended}}/{{total}} ({{pct}})",
+    "attendance": "{{attended}}/{{total}} · {{pct}}",
     "remove": "{{name}} adlı öğrenciyi gruptan çıkar",
     "billingGroup": "Grup öder",
-    "billingEach": "Her öğrenci öder",
+    "billingEach": "Her biri öder",
     "rate": "{{rate}}/saat"
   },
   "form": {
@@ -111,47 +99,37 @@
     "name": "Ad soyad",
     "groupName": "Grup adı",
     "subject": "Ders",
-    "subjectPlaceholder": "Matematik, Piyano, İngilizce…",
     "color": "Renk",
     "colorN": "Renk {{n}}",
     "rate": "Saatlik ücret",
-    "rateDefault": "Varsayılan ücret: {{rate}}/saat",
-    "rateNone": "Ücret belirlenmedi (dersler ücretsiz)",
-    "rateInvalid": "Bir tutar girin, örn. 400",
-    "ratePer": "Saat başına",
-    "more": "Daha fazla bilgi",
-    "guardianName": "Veli adı",
-    "guardianContact": "Veli telefonu veya e-postası",
-    "studentContact": "Öğrenci telefonu veya e-postası",
+    "rateDefault": "Varsayılan {{rate}}/saat",
+    "rateNone": "Ücret yok",
+    "rateInvalid": "Geçersiz tutar",
+    "more": "Ayrıntı ekle",
+    "guardianName": "Veli",
+    "guardianContact": "Veli iletişim",
+    "studentContact": "Öğrenci iletişim",
     "notes": "Notlar",
-    "billing": "Ücreti kim öder?",
     "billingGroup": "Grup öder",
-    "billingEach": "Her öğrenci öder",
-    "billingGroupHint": "Her ders için tüm gruba tek ücret yazılır (okul, kurum).",
-    "billingEachHint": "Derse katılan her öğrenciye ayrı ücret yazılır.",
-    "members": "Üyeler ({{count}})",
-    "noStudents": "Henüz öğrenci yok. Önce öğrenci ekleyin, sonra gruba katın.",
+    "billingEach": "Her biri öder",
+    "noStudents": "Henüz öğrenci yok",
     "archiveStudent": "Öğrenciyi arşivle",
     "restoreStudent": "Öğrenciyi geri al",
     "archiveGroup": "Grubu arşivle",
     "restoreGroup": "Grubu geri al",
-    "archiveHint": "Arşivlenen öğrenci listelerden kalkar; dersleri ve ödemeleri saklanır.",
-    "restoreHint": "Öğrenci listelerde yeniden görünür.",
     "deleteStudent": "Öğrenciyi sil",
     "deleteGroup": "Grubu sil",
-    "deleteStudentWarning": "{{name}} tüm dersleri, notları ve ödemeleriyle birlikte silinsin mi? Geçmişi korumak için arşivleyin.",
-    "deleteGroupWarning": "{{name}} grubu tüm dersleri, müfredatı ve ödemeleriyle birlikte silinsin mi? Geçmişi korumak için arşivleyin."
+    "deleteStudentWarning": "{{name}} ve tüm verileri silinsin mi?",
+    "deleteGroupWarning": "{{name}} ve tüm verileri silinsin mi?"
   },
   "report": {
-    "screenTitle": "Gelişim raporu",
+    "screenTitle": "Rapor",
     "title": "Gelişim raporu: {{name}}",
     "thisMonth": "Bu ay",
     "lastMonth": "Geçen ay",
     "term": "Son 90 gün",
     "all": "Tüm zamanlar",
-    "noteLabel": "Veliye not (isteğe bağlı)",
-    "notePlaceholder": "örn. Bu ay çok emek verdi…",
-    "print": "Yazdır / PDF kaydet",
+    "noteLabel": "Veliye not",
     "copied": "Kopyalandı",
     "summary": "Özet",
     "noLessons": "Bu dönemde kayıtlı ders yok.",

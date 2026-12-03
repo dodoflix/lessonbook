@@ -11,7 +11,8 @@ import type { Owner } from '@/features/capture/data';
 import { isValidDate, parseTime } from '@/features/capture/schedule';
 import { LessonCountField } from '@/features/money/LessonCount';
 import { useT } from '@/i18n';
-import { Chip, Field, Icon, Text } from '@/ui/kit';
+import { Chip, ChipRow, Field, Icon, Text } from '@/ui/kit';
+import { PressableScale } from '@/ui/motion';
 import { radius, space, useTheme } from '@/ui/theme';
 
 import { endTimeOf, expandOccurrences, findConflicts, type Occurrence, useOccurrences } from './occurrences';
@@ -26,24 +27,14 @@ export interface WhenDraft {
 
 /** Session length: lesson-count chips under lesson billing (length = count × lesson minutes), else minutes. */
 export function DurationField({ value, onChange }: { value: number | null; onChange: (m: number | null) => void }) {
-  const t = useT();
-  const { c } = useTheme();
   const { billingUnit, lessonMinutes } = useSettings();
   if (billingUnit !== 'lesson') return <MinutesField value={value} onChange={onChange} />;
-  return (
-    <View style={{ gap: space.sm }}>
-      <Text variant="label" color={c.muted}>
-        {t('money.lesson.count')}
-      </Text>
-      <LessonCountField value={value ? lessonCountFor(value, lessonMinutes) : 1} onChange={(n) => onChange(n * lessonMinutes)} />
-    </View>
-  );
+  return <LessonCountField value={value ? lessonCountFor(value, lessonMinutes) : 1} onChange={(n) => onChange(n * lessonMinutes)} />;
 }
 
 function MinutesField({ value, onChange }: { value: number | null; onChange: (m: number | null) => void }) {
   const t = useT();
   const f = useFormat();
-  const { c } = useTheme();
   const settings = useSettings();
   const durations = durationChips(settings.durations, settings.lessonMinutes);
   const dur = value ?? settings.lessonMinutes;
@@ -52,24 +43,26 @@ function MinutesField({ value, onChange }: { value: number | null; onChange: (m:
   const [text, setText] = useState(String(dur));
   return (
     <View style={{ gap: space.sm }}>
-      <Text variant="label" color={c.muted}>
-        {t('calendar.form.duration')}
-      </Text>
-      <View style={row}>
-        {durations.map((m) => (
-          <Chip key={m} label={f.duration(m)} selected={dur === m && !open} onPress={() => { onChange(m); setOpen(false); setText(String(m)); }} />
-        ))}
-        <Chip label={t('calendar.form.durationOther')} selected={open || custom} onPress={() => setOpen(true)} />
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.sm }}>
+        <View style={{ flexShrink: 1, minWidth: 0 }}>
+          <ChipRow>
+            {durations.map((m) => (
+              <Chip key={m} label={f.duration(m)} selected={dur === m && !open} onPress={() => { onChange(m); setOpen(false); setText(String(m)); }} />
+            ))}
+          </ChipRow>
+        </View>
+        <Chip icon="edit-2" label="" a11y={t('calendar.form.durationOther')} selected={open || custom} onPress={() => setOpen(true)} />
       </View>
       {open || custom ? (
         <Field
-          label={t('calendar.form.minutes')}
+          accessibilityLabel={t('calendar.form.minutes')}
           value={text}
           keyboardType="number-pad"
           onChangeText={(v) => {
             setText(v);
             onChange(parseInt(v, 10) > 0 ? parseInt(v, 10) : 0);
           }}
+          placeholder={t('calendar.form.minutes')}
           style={{ maxWidth: 160 }}
         />
       ) : null}
@@ -77,31 +70,31 @@ function MinutesField({ value, onChange }: { value: number | null; onChange: (m:
   );
 }
 
-/** Date chips for the coming week + a typed date, start time and duration. */
+/** Today / Tomorrow / typed date, start time and duration. */
 export function WhenFields({ value, onChange, showDate = true }: { value: WhenDraft; onChange: (v: WhenDraft) => void; showDate?: boolean }) {
   const t = useT();
   const f = useFormat();
-  const days = Array.from({ length: 7 }, (_, i) => addDays(today(), i));
+  const days = [today(), addDays(today(), 1)];
   const [other, setOther] = useState(!days.includes(value.date));
   const time = parseTime(value.time);
   const patch = (x: Partial<WhenDraft>) => onChange({ ...value, ...x });
   return (
-    <View style={{ gap: space.lg }}>
+    <View style={{ gap: space.md }}>
       {showDate ? (
         <View style={{ gap: space.sm }}>
           <View style={row}>
             {days.map((d) => (
               <Chip key={d} label={f.relativeDay(d)} selected={value.date === d && !other} onPress={() => { patch({ date: d }); setOther(false); }} />
             ))}
-            <Chip label={t('calendar.form.otherDate')} icon="calendar" selected={other} onPress={() => setOther(true)} />
+            <Chip label={t('calendar.form.date')} icon="calendar" selected={other} onPress={() => setOther(true)} />
           </View>
           {other ? (
-            <Field label={t('calendar.form.date')} value={value.date} onChangeText={(date) => patch({ date })} placeholder="YYYY-MM-DD" error={isValidDate(value.date) ? undefined : t('calendar.form.dateError')} style={{ maxWidth: 200 }} />
+            <Field accessibilityLabel={t('calendar.form.date')} value={value.date} onChangeText={(date) => patch({ date })} placeholder="YYYY-MM-DD" error={isValidDate(value.date) ? undefined : t('calendar.form.dateError')} style={{ maxWidth: 200 }} />
           ) : null}
         </View>
       ) : null}
       <Field
-        label={t('calendar.form.startTime')}
+        accessibilityLabel={t('calendar.form.startTime')}
         value={value.time}
         onChangeText={(v) => patch({ time: v })}
         onBlur={() => time && patch({ time })}
@@ -115,13 +108,28 @@ export function WhenFields({ value, onChange, showDate = true }: { value: WhenDr
   );
 }
 
+/** Seven equal pills so the week never wraps. */
 export function WeekdayChips({ value, onChange }: { value: number[]; onChange: (w: number[]) => void }) {
   const f = useFormat();
+  const { c } = useTheme();
   return (
-    <View style={row}>
-      {[1, 2, 3, 4, 5, 6, 7].map((w) => (
-        <Chip key={w} label={f.weekday(w, 'short')} selected={value.includes(w)} onPress={() => onChange(value.includes(w) ? value.filter((x) => x !== w) : [...value, w])} />
-      ))}
+    <View style={{ flexDirection: 'row', gap: 4 }}>
+      {[1, 2, 3, 4, 5, 6, 7].map((w) => {
+        const on = value.includes(w);
+        return (
+          <PressableScale
+            key={w}
+            accessibilityRole="button"
+            accessibilityState={{ selected: on }}
+            scaleTo={0.93}
+            onPress={() => onChange(on ? value.filter((x) => x !== w) : [...value, w])}
+            style={{ flex: 1, minHeight: 44, alignItems: 'center', justifyContent: 'center', borderRadius: radius.pill, borderWidth: 1.5, backgroundColor: on ? c.accentSoft : c.surfaceAlt, borderColor: on ? c.accent : 'transparent' }}>
+            <Text variant="label" color={on ? c.accent : c.text}>
+              {f.weekday(w, 'short')}
+            </Text>
+          </PressableScale>
+        );
+      })}
     </View>
   );
 }

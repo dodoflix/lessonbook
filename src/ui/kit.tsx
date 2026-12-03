@@ -288,11 +288,12 @@ export function IconButton({
 }
 
 /** Selectable pill. Use for durations, statuses, filters. */
-export function Chip({ label, selected, onPress, icon, color }: { label: string; selected?: boolean; onPress?: () => void; icon?: IconName; color?: string }) {
+export function Chip({ label, selected, onPress, icon, color, a11y }: { label: string; selected?: boolean; onPress?: () => void; icon?: IconName; color?: string; a11y?: string }) {
   const { c } = useTheme();
   return (
     <PressableScale
       accessibilityRole="button"
+      accessibilityLabel={a11y}
       accessibilityState={{ selected: !!selected }}
       onPress={onPress}
       scaleTo={0.93}
@@ -302,9 +303,11 @@ export function Chip({ label, selected, onPress, icon, color }: { label: string;
         hovered && !selected && { borderColor: c.borderStrong },
       ]}>
       {icon ? <Icon name={icon} size={15} color={selected ? c.accent : (color ?? c.muted)} /> : null}
-      <Text variant="label" tabular color={selected ? c.accent : (color ?? c.text)}>
-        {label}
-      </Text>
+      {label ? (
+        <Text variant="label" tabular color={selected ? c.accent : (color ?? c.text)}>
+          {label}
+        </Text>
+      ) : null}
     </PressableScale>
   );
 }
@@ -518,6 +521,7 @@ export function Sheet({
   primary,
   children,
   width = 560,
+  stable,
 }: {
   title: string;
   onClose: () => void;
@@ -525,6 +529,8 @@ export function Sheet({
   primary?: { label: string; onPress: () => void; disabled?: boolean; loading?: boolean };
   children: ReactNode;
   width?: number;
+  /** Always full height, so the sheet's edge never jumps as fields appear (forms that grow). */
+  stable?: boolean;
 }) {
   const { c, shadows } = useTheme();
   const t = useT();
@@ -570,9 +576,10 @@ export function Sheet({
     : wide
       ? { width: '100%' as const, maxWidth: width, maxHeight: '88%' as const, borderRadius: radius.xl, ...shadows.float }
       : { width: '100%' as const, maxHeight: '94%' as const, borderTopLeftRadius: radius.xl, borderTopRightRadius: radius.xl, ...shadows.float };
+  const minHeight = stable && !native ? (wide ? '88%' : '94%') : undefined;
 
   const panel = (
-    <Animated.View style={[{ backgroundColor: c.surface, overflow: 'hidden' }, panelStyle, native ? null : panelAnim]}>
+    <Animated.View style={[{ backgroundColor: c.surface, overflow: 'hidden', minHeight }, panelStyle, native ? null : panelAnim]}>
       <View style={styles.sheetHeader}>
         <IconButton icon="x" label={t('common.actions.close')} onPress={close} />
         <Text variant="heading" numberOfLines={1} style={{ flex: 1, textAlign: 'center' }}>

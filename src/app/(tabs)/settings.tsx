@@ -1,7 +1,7 @@
 import Constants from 'expo-constants';
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { Linking, View } from 'react-native';
+import { Linking, Pressable, View } from 'react-native';
 
 import { loadSampleData } from '@/db/sample';
 import { setSetting, useSettings } from '@/db/settings';
@@ -10,10 +10,8 @@ import { chooseLanguage, LANGUAGES, type Language, useLanguage, useT } from '@/i
 import { ReminderSettings } from '@/features/reminders';
 import { BackupSection, REPO_URL, SyncSection } from '@/sync/SyncSettings';
 import { CurrencySelect } from '@/ui/currency';
-import { Avatar, Button, Card, Field, Icon, ListRow, Screen, Section, Segmented, Text } from '@/ui/kit';
+import { Avatar, Button, Card, Divider, Field, Icon, ListRow, Screen, Section, Segmented, Text } from '@/ui/kit';
 import { space, useTheme } from '@/ui/theme';
-
-const wrap = { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm } as const;
 
 /** Text field that edits freely and commits once, on blur. */
 function useDraft(saved: string, commit: (v: string) => void) {
@@ -41,17 +39,18 @@ export default function SettingsScreen() {
     <Screen title={t('settings.title')}>
       <Section title={t('settings.profile.title')}>
         <Card style={{ gap: space.lg }}>
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.lg }}>
-            <Avatar name={s.teacherName} avatar={s.teacherAvatar} seed="teacher" size={56} />
-            <Button icon="smile" label={t('settings.profile.customize')} onPress={() => router.push('/avatar?teacher=1' as never)} />
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.md }}>
+            <Pressable accessibilityRole="button" accessibilityLabel={t('avatar.edit')} onPress={() => router.push('/avatar?teacher=1' as never)}>
+              <Avatar name={s.teacherName} avatar={s.teacherAvatar} seed="teacher" size={56} />
+              <View style={{ position: 'absolute', right: -2, bottom: -2, width: 24, height: 24, borderRadius: 12, alignItems: 'center', justifyContent: 'center', backgroundColor: c.accent }}>
+                <Icon name="edit-2" size={12} color={c.accentText} />
+              </View>
+            </Pressable>
+            <View style={{ flex: 1 }}>
+              <Field placeholder={t('settings.profile.name')} accessibilityLabel={t('settings.profile.name')} autoComplete="name" {...name} />
+            </View>
           </View>
-          <Field label={t('settings.profile.name')} hint={t('settings.profile.nameHint')} placeholder={t('settings.profile.namePlaceholder')} autoComplete="name" {...name} />
-          <View style={{ gap: space.xs }}>
-            <Text variant="label" color={c.muted}>
-              {t('settings.language.title')}
-            </Text>
-            <Segmented<Language> value={language} options={LANGUAGES.map((l) => ({ value: l.code, label: l.name }))} onChange={chooseLanguage} />
-          </View>
+          <Segmented<Language> value={language} options={LANGUAGES.map((l) => ({ value: l.code, label: l.name }))} onChange={chooseLanguage} />
         </Card>
       </Section>
 
@@ -64,47 +63,33 @@ export default function SettingsScreen() {
 
       <ReminderSettings />
       <SyncSection />
-      <BackupSection />
-
-      <Section title={t('settings.sample.title')}>
-        <Card style={{ gap: space.md }}>
-          <Text color={c.muted}>{t('settings.sample.body')}</Text>
-          <View style={wrap}>
-            <Button
-              icon="package"
-              label={t('settings.sample.load')}
-              loading={sampleState === 'loading'}
-              onPress={async () => {
-                setSampleState('loading');
-                await loadSampleData();
-                setSampleState('done');
-              }}
-            />
-          </View>
-          {sampleState === 'done' ? (
-            <Text variant="small" color={c.success}>
-              {t('settings.sample.done')}
-            </Text>
-          ) : null}
-        </Card>
-      </Section>
+      <BackupSection
+        extra={
+          <Button
+            icon="package"
+            label={sampleState === 'done' ? t('settings.sample.done') : t('settings.sample.load')}
+            loading={sampleState === 'loading'}
+            disabled={sampleState === 'done'}
+            onPress={async () => {
+              setSampleState('loading');
+              await loadSampleData();
+              setSampleState('done');
+            }}
+          />
+        }
+      />
 
       <Section title={t('settings.about.title')}>
-        <Card style={{ gap: space.md }}>
-          <View style={{ flexDirection: 'row', gap: space.md, alignItems: 'flex-start' }}>
-            <Icon name="lock" size={20} color={c.accent} />
-            <Text style={{ flex: 1 }}>{t('settings.about.privacy')}</Text>
-          </View>
+        <Card style={{ gap: space.xs }}>
+          <ListRow title={t('settings.about.privacy')} leading={<Icon name="lock" size={20} color={c.accent} />} />
+          <Divider />
           <ListRow
             title={t('settings.about.source')}
-            subtitle={REPO_URL.replace('https://', '')}
+            subtitle={t('settings.about.version', { version: Constants.expoConfig?.version ?? '' })}
             leading={<Icon name="github" size={20} />}
             trailing={<Icon name="external-link" size={16} color={c.faint} />}
             onPress={() => Linking.openURL(REPO_URL)}
           />
-          <Text variant="small" color={c.muted}>
-            {t('settings.about.version', { version: Constants.expoConfig?.version ?? '' })}
-          </Text>
         </Card>
       </Section>
     </Screen>

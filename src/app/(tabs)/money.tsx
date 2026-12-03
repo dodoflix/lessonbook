@@ -78,11 +78,11 @@ export default function Earnings() {
           icon="bar-chart-2"
           tint="money"
           title={t("money.empty.title")}
-          body={t("money.empty.body")}
           action={
             <Button
               kind="primary"
-              label={t("money.empty.action")}
+              icon="plus"
+              label={t("common.logLesson")}
               onPress={() => router.push("/log")}
             />
           }
@@ -136,6 +136,7 @@ export default function Earnings() {
     a: (typeof named)[number],
     trailing: ReactNode,
     subtitle?: string,
+    pay?: boolean,
   ) => (
     <View
       key={accountKey(a.account)}
@@ -158,31 +159,34 @@ export default function Earnings() {
           onPress={() => router.push(detailHref(a.account))}
         />
       </View>
-      <IconButton
-        icon="file-text"
-        label={t("money.statement.action", { name: a.name })}
-        onPress={() => statement(a.account)}
-      />
+      {pay ? (
+        <IconButton
+          icon="plus-circle"
+          color={c.accent}
+          label={t("money.owes.record")}
+          onPress={() => router.push(payHref(a.account))}
+        />
+      ) : (
+        <IconButton
+          icon="file-text"
+          label={t("money.statement.action", { name: a.name })}
+          onPress={() => statement(a.account)}
+        />
+      )}
     </View>
   );
 
-  const ledgerRow = (name: string, value: React.ReactNode, hint?: string) => (
-    <View
-      key={name}
-      style={{
-        flexDirection: "row",
-        alignItems: "baseline",
-        justifyContent: "space-between",
-        paddingVertical: space.sm,
-      }}
-    >
-      <Text color={c.muted}>
-        {name}
-        {hint ? (
-          <Text variant="small" color={c.faint}>{`  ${hint}`}</Text>
-        ) : null}
+  const stat = (label: string, value: ReactNode, sub?: string) => (
+    <View key={label} style={{ flex: 1, minWidth: 0, gap: 2 }}>
+      <Text variant="small" color={c.muted} numberOfLines={1}>
+        {label}
       </Text>
       {value}
+      {sub ? (
+        <Text variant="small" color={c.muted} numberOfLines={1}>
+          {sub}
+        </Text>
+      ) : null}
     </View>
   );
 
@@ -243,50 +247,49 @@ export default function Earnings() {
         </View>
       </View>
 
-      <Card style={{ marginTop: space.lg }}>
-        {ledgerRow(
-          t("money.summary.earned"),
+      <Card style={{ marginTop: space.lg, gap: space.md }}>
+        <View>
+          <Text variant="label" color={c.muted}>
+            {t("money.summary.earned")}
+          </Text>
           <Money
             cents={summary.billedCents}
             currency={currency}
-            variant="bodyStrong"
+            variant="display"
             tabular
-          />,
-        )}
+          />
+        </View>
         <Divider />
-        {ledgerRow(
-          t("money.summary.received"),
-          <Money
-            cents={summary.receivedCents}
-            currency={currency}
-            variant="bodyStrong"
-            tabular
-          />,
-        )}
-        <Divider />
-        {paydayMode ? null : (
-          <>
-            {ledgerRow(
-              t("money.summary.outstanding"),
-              <Money
-                cents={summary.outstandingCents}
-                currency={currency}
-                variant="bodyStrong"
-                tabular
-                color={summary.outstandingCents ? c.warning : undefined}
-              />,
-              t("money.summary.outstandingHint"),
-            )}
-            <Divider />
-          </>
-        )}
-        {ledgerRow(
-          t("money.summary.hours"),
-          <Text variant="bodyStrong" tabular>
-            {f.duration(summary.minutes)} ·{" "}
-            {t("money.summary.lessons", { count: summary.lessons })}
-          </Text>,
-        )}
+        <View style={{ flexDirection: "row", gap: space.md }}>
+          {stat(
+            t("money.summary.received"),
+            <Money
+              cents={summary.receivedCents}
+              currency={currency}
+              variant="bodyStrong"
+              tabular
+            />,
+          )}
+          {paydayMode
+            ? null
+            : stat(
+                t("money.summary.outstanding"),
+                <Money
+                  cents={summary.outstandingCents}
+                  currency={currency}
+                  variant="bodyStrong"
+                  tabular
+                  color={summary.outstandingCents ? c.warning : undefined}
+                />,
+              )}
+          {stat(
+            t("money.summary.hours"),
+            <Text variant="bodyStrong" tabular>
+              {f.duration(summary.minutes)}
+            </Text>,
+            t("money.summary.lessons", { count: summary.lessons }),
+          )}
+        </View>
       </Card>
 
       <Card style={{ marginTop: space.lg }}>
@@ -333,46 +336,39 @@ export default function Earnings() {
           </View>
         ) : (
           <Text color={c.muted}>
-            {t("money.chart.empty", { period: label })}
+            {t("money.chart.empty")}
           </Text>
         )}
       </Card>
 
       {paydayMode ? null : (
-      <Section title={t("money.owes.title")} icon="alert-circle" tint="money">
-        {owing.length ? (
-          <Capped items={owing} limit={5}>
-            {(shown) =>
-              shown.map((a) => (
-                <View
-                  key={accountKey(a.account)}
-                  style={{ paddingBottom: space.sm }}
-                >
-                  {accountLine(
+        <Section title={t("money.owes.title")} icon="alert-circle" tint="money">
+          {owing.length ? (
+            <Capped items={owing} limit={5}>
+              {(shown) =>
+                shown.map((a) =>
+                  accountLine(
                     a,
                     <Money
                       cents={a.balanceCents}
                       currency={currency}
                       variant="bodyStrong"
                       tabular
+                      color={c.warning}
                     />,
-                  )}
-                  <View style={{ paddingLeft: space.lg + 36 + space.md }}>
-                    <Button
-                      label={t("money.owes.record")}
-                      icon="plus"
-                      onPress={() => router.push(payHref(a.account))}
-                      style={{ alignSelf: "flex-start" }}
-                    />
-                  </View>
-                </View>
-              ))
-            }
-          </Capped>
-        ) : (
-          <Text color={c.muted}>{t("money.owes.none")}</Text>
-        )}
-      </Section>
+                    undefined,
+                    true,
+                  ),
+                )
+              }
+            </Capped>
+          ) : (
+            <View style={{ flexDirection: "row", alignItems: "center", gap: space.sm }}>
+              <Icon name="check-circle" size={20} color={c.success} />
+              <Text color={c.muted}>{t("money.owes.none")}</Text>
+            </View>
+          )}
+        </Section>
       )}
 
       {active.length ? (

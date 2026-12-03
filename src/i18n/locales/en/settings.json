@@ -1,30 +1,19 @@
 {
   "title": "Settings",
   "profile": {
-    "title": "About you",
-    "name": "Your name",
-    "nameHint": "Shown on progress reports and statements.",
-    "namePlaceholder": "e.g. Ms. Taylor",
-    "customize": "Customize character"
-  },
-  "language": {
-    "title": "Language"
+    "title": "Profile",
+    "name": "Your name"
   },
   "billing": {
-    "title": "Lessons and billing",
-    "rate": "Default hourly rate",
-    "rateHint": "Used when a student or group has no rate of its own. Leave empty if you don't charge.",
-    "duration": "Default lesson length",
-    "durations": "Quick lengths (minutes)",
-    "durationsHint": "Separate with commas, e.g. 30, 45, 60, 90."
+    "title": "Billing"
   },
   "sync": {
-    "title": "Sync between devices",
+    "title": "Sync",
     "syncing": "Syncing…",
-    "lastSynced": "Last synced {{ago}}",
-    "notYet": "Waiting for the first sync…",
-    "skipped_one": "{{count}} file from another device couldn't be read yet. It will be retried.",
-    "skipped_other": "{{count}} files from other devices couldn't be read yet. They will be retried.",
+    "lastSynced": "Synced {{ago}}",
+    "notYet": "Waiting…",
+    "skipped_one": "{{count}} file skipped, will retry",
+    "skipped_other": "{{count}} files skipped, will retry",
     "syncNow": "Sync now",
     "badge": {
       "local": "Local only",
@@ -45,58 +34,51 @@
     },
     "errors": {
       "offline": {
-        "message": "Couldn't reach the sync location.",
-        "hint": "Your changes are safe on this device and will sync when you're back online."
+        "message": "Offline",
+        "hint": "Will sync when you're back online."
       },
       "auth": {
-        "message": "Google needs you to sign in again.",
-        "hint": "Tap “Sign in to Google again”. Nothing is lost."
+        "message": "Google sign-in expired",
+        "hint": "Sign in again. Nothing is lost."
       },
       "server": {
-        "message": "The sync location returned an error.",
-        "hint": "Try again in a moment. If it keeps happening, check free space and permissions there."
+        "message": "Google returned an error",
+        "hint": "Try again in a moment."
       },
       "unknown": {
-        "message": "Sync stopped because of an unexpected problem.",
-        "hint": "Your data on this device is fine. Try “Sync now”."
+        "message": "Sync stopped",
+        "hint": "Your data is safe. Try Sync now."
       }
     },
-    "pitch": "Keep your lessons, students and payments on all your devices. Sign in with Google once; Lessonbook does the rest.",
-    "connect": "Connect Google Account",
-    "connectFailed": "Couldn't connect to Google. Check your connection and try again.",
-    "local": "Not connected? Everything stays on this device only.",
+    "connect": "Connect Google",
+    "connectFailed": "Couldn't connect. Try again.",
+    "local": "This device only",
     "advanced": "Advanced",
-    "clientId": "Google client ID",
-    "clientIdOptional": "Your own Google client ID (optional)",
-    "clientIdHint": "Free to create in Google Cloud Console. Keeps sync under your own Google project.",
-    "clientIdRequired": "This build has no built-in Google sign-in. Paste your own client ID to connect.",
-    "howTo": "How to get a client ID",
-    "connected": "Connected to Google Drive",
-    "signInAgain": "Sign in to Google again",
+    "clientId": "Client ID",
+    "clientIdRequired": "Needed to connect in this build.",
+    "howTo": "How to get one",
+    "connected": "Google Drive",
+    "signInAgain": "Sign in again",
     "disconnect": "Disconnect"
   },
   "backup": {
-    "title": "Backup",
-    "body": "Save everything to a file you can keep anywhere, or merge a backup into this device. Restoring never overwrites newer changes.",
+    "title": "Data",
     "export": "Export backup",
-    "restore": "Restore from file",
+    "restore": "Restore backup",
     "shareTitle": "Lessonbook backup",
-    "exportFailed": "The backup couldn't be created. Please try again.",
-    "notBackup": "That file isn't a Lessonbook backup.",
-    "restoreFailed": "The backup couldn't be restored. Nothing was changed.",
-    "confirm_one": "This backup from {{device}} would add or update {{count}} record here.",
-    "confirm_other": "This backup from {{device}} would add or update {{count}} records here.",
-    "safe": "Anything newer on this device is kept.",
-    "merge": "Merge into this device",
-    "nothing": "This device already has everything in that backup.",
+    "exportFailed": "Export failed. Try again.",
+    "notBackup": "Not a Lessonbook backup.",
+    "restoreFailed": "Restore failed. Nothing changed.",
+    "confirm_one": "Add or update {{count}} record from {{device}}?",
+    "confirm_other": "Add or update {{count}} records from {{device}}?",
+    "merge": "Merge",
+    "nothing": "Nothing new in this backup.",
     "done_one": "Restored {{count}} record.",
     "done_other": "Restored {{count}} records."
   },
   "sample": {
-    "title": "Sample data",
-    "body": "Fill the app with a realistic month of lessons, students, payments and homework so you can explore. It is added to what you already have.",
     "load": "Add sample data",
-    "done": "Sample data added. Open Today or Students to look around.",
+    "done": "Sample data added",
     "subjects": {
       "maths": "Maths",
       "physics": "Physics",
@@ -122,8 +104,8 @@
   },
   "about": {
     "title": "About",
-    "privacy": "Your data never leaves your devices except to the storage you choose. There is no account and no Lessonbook server.",
-    "source": "Free and open source",
+    "privacy": "Data stays on your devices",
+    "source": "Open source",
     "version": "Lessonbook {{version}}"
   }
 }

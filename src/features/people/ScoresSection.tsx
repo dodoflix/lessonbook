@@ -37,7 +37,6 @@ export function ScoresSection({ studentId }: { studentId: string }) {
       action={editing === null ? <Button kind="ghost" icon="plus" label={t('people.scores.add')} onPress={() => setEditing('new')} /> : undefined}
     >
       {editing === 'new' ? form() : null}
-      {!rows.length && editing !== 'new' ? <Text color={c.muted}>{t('people.scores.empty')}</Text> : null}
       {pcts.length > 1 ? (
         <View style={{ flexDirection: 'row', alignItems: 'flex-end', gap: 6, height: BAR, marginBottom: space.xs }} accessibilityElementsHidden>
           {pcts.map((p, i) => (
@@ -94,7 +93,7 @@ function ScoreForm({ studentId, initial, defaultMax, onDone }: { studentId: stri
 
   return (
     <Card style={{ gap: space.md, marginBottom: space.sm }}>
-      <Field label={t('people.scores.titleLabel')} value={title} onChangeText={setTitle} placeholder={t('people.scores.titlePlaceholder')} autoFocus onSubmitEditing={submit} />
+      <Field value={title} onChangeText={setTitle} placeholder={t('people.scores.titlePlaceholder')} accessibilityLabel={t('people.scores.titlePlaceholder')} autoFocus onSubmitEditing={submit} />
       <View style={{ flexDirection: 'row', gap: space.md }}>
         <View style={{ flex: 1 }}>
           <Field label={t('people.scores.score')} value={score} onChangeText={setScore} keyboardType="decimal-pad" onSubmitEditing={submit} />
@@ -103,7 +102,7 @@ function ScoreForm({ studentId, initial, defaultMax, onDone }: { studentId: stri
           <Field label={t('people.scores.max')} value={max} onChangeText={setMax} keyboardType="decimal-pad" onSubmitEditing={submit} />
         </View>
       </View>
-      <Field label={t('people.scores.date')} value={date} onChangeText={setDate} placeholder="YYYY-MM-DD" autoCapitalize="none" onSubmitEditing={submit} />
+      <Field value={date} onChangeText={setDate} placeholder="YYYY-MM-DD" accessibilityLabel={t('people.scores.date')} autoCapitalize="none" onSubmitEditing={submit} />
       <View style={{ flexDirection: 'row', gap: space.sm }}>
         <Button kind="primary" label={t('common.actions.save')} disabled={!valid} onPress={submit} style={{ flex: 1 }} />
         <Button label={t('common.actions.cancel')} onPress={onDone} />

@@ -2,8 +2,7 @@ import { router } from 'expo-router';
 
 import { useFormat } from '@/domain/format';
 import { useT } from '@/i18n';
-import { Button, ListRow, Section, Text } from '@/ui/kit';
-import { useTheme } from '@/ui/theme';
+import { Button, ListRow, Section } from '@/ui/kit';
 
 import { endTimeOf, useUpcoming } from './occurrences';
 
@@ -11,7 +10,6 @@ import { endTimeOf, useUpcoming } from './occurrences';
 export function ScheduleSection({ owner }: { owner: { studentId: string } | { groupId: string } }) {
   const t = useT();
   const f = useFormat();
-  const { c } = useTheme();
   const id = 'studentId' in owner ? owner.studentId : owner.groupId;
   const next = useUpcoming(id, 3);
   return (
@@ -20,7 +18,6 @@ export function ScheduleSection({ owner }: { owner: { studentId: string } | { gr
       icon="calendar"
       tint="calendar"
       action={<Button kind="ghost" icon="plus" label={t('calendar.section.add')} onPress={() => router.push({ pathname: '/session', params: { new: '1', ...('studentId' in owner ? { studentId: id } : { groupId: id }) } })} />}>
-      {next && !next.length ? <Text color={c.muted}>{t('calendar.section.empty')}</Text> : null}
       {(next ?? []).map((o) => (
         <ListRow
           key={o.key}

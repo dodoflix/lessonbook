@@ -14,7 +14,7 @@ import { resolveRate } from '@/domain/money';
 import { space, useTheme } from '@/ui/theme';
 
 import { useGroup, useGroupAttendance, useGroupLessons, useGroupMembers } from './data';
-import { ActionRow, BalanceSection, DetailHeader, Loading, NotFound } from './DetailBits';
+import { Action, ActionRow, BalanceSection, DetailHeader, Loading, NotFound } from './DetailBits';
 import { LessonsSection } from './LessonsSection';
 import { attendanceStats } from './logic';
 import { SyllabusSection } from './SyllabusSection';
@@ -23,7 +23,7 @@ export function GroupDetail({ id }: { id: string }) {
   const t = useT();
   const f = useFormat();
   const { c } = useTheme();
-  const { currency, defaultRateCents } = useSettings();
+  const { currency, defaultRateCents, payMode } = useSettings();
   const group = useGroup(id);
   const lessons = useGroupLessons(id);
   const members = useGroupMembers(id);
@@ -49,9 +49,9 @@ export function GroupDetail({ id }: { id: string }) {
           {rateCents > 0 ? `${billing} · ${t('people.group.rate', { rate: f.money(rateCents, currency) })}` : billing}
         </Text>
         <ActionRow>
-          <Button kind="primary" icon="plus" label={t('common.logLesson')} onPress={() => router.push({ pathname: '/log', params: { groupId: id } })} />
-          {group.billing === 'group' ? <Button icon="credit-card" label={t('people.actions.payment')} onPress={() => router.push({ pathname: '/payment', params: { groupId: id } })} /> : null}
-          <Button icon="edit-2" label={t('common.actions.edit')} onPress={() => router.push({ pathname: '/group-form', params: { id } })} />
+          <Action primary icon="plus" label={t('common.logLesson')} onPress={() => router.push({ pathname: '/log', params: { groupId: id } })} />
+          {group.billing === 'group' && payMode !== 'payday' ? <Action icon="credit-card" label={t('people.actions.payment')} onPress={() => router.push({ pathname: '/payment', params: { groupId: id } })} /> : null}
+          <Action icon="edit-2" label={t('common.actions.edit')} onPress={() => router.push({ pathname: '/group-form', params: { id } })} />
         </ActionRow>
       </DetailHeader>
 
@@ -60,7 +60,6 @@ export function GroupDetail({ id }: { id: string }) {
         icon="users"
         tint="students"
         action={<Button kind="ghost" icon="user-plus" label={t('people.group.addStudent')} onPress={() => setAdding(true)} />}>
-        {members.length ? null : <Text color={c.muted}>{t('people.group.noMembers')}</Text>}
         <Capped items={members} limit={8}>
           {(shown) =>
             shown.map((m) => {

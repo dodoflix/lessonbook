@@ -11,9 +11,7 @@ import { usePrefs } from './prefs';
 import { askPermission, sendTest, updatePrefs } from './scheduler';
 import { BEFORE_OPTIONS } from './types';
 
-const wrap = { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm } as const;
-
-/** Settings → Reminders: pre-class lead time, post-class check-in, notification permission, test. */
+/** Settings → Reminders: lead time and a check-in toggle; permission shows up only while it is missing. */
 export function ReminderSettings() {
   const t = useT();
   const f = useFormat();
@@ -22,80 +20,57 @@ export function ReminderSettings() {
   const permission = usePermission();
   const [tested, setTested] = useState(false);
   const web = Platform.OS === 'web';
-  const granted = permission.status === 'granted';
   const blocked = permission.status === 'denied';
-
-  const status = granted
-    ? t('reminders.settings.granted')
-    : permission.status === 'unsupported'
-      ? t('reminders.settings.unsupported')
-      : blocked
-        ? t(web ? 'reminders.settings.deniedWeb' : 'reminders.settings.denied')
-        : t('reminders.settings.undetermined');
+  const canAsk = permission.status === 'undetermined' || (blocked && permission.canAskAgain);
+  const note =
+    permission.status === 'unsupported' ? t('reminders.settings.unsupported') : blocked && !canAsk ? t(web ? 'reminders.settings.deniedWeb' : 'reminders.settings.denied') : null;
 
   return (
-    <Section title={t('reminders.settings.title')}>
+    <Section
+      title={t('reminders.settings.title')}
+      action={
+        <Button
+          kind="ghost"
+          icon="send"
+          label={t('reminders.settings.test')}
+          disabled={blocked && !web}
+          onPress={async () => {
+            await sendTest();
+            setTested(true);
+          }}
+        />
+      }>
       <Card style={{ gap: space.lg }}>
         <View style={{ gap: space.sm }}>
           <Text variant="label" color={c.muted}>
             {t('reminders.settings.before')}
           </Text>
-          <View style={wrap}>
-            {BEFORE_OPTIONS.map((m) => (
-              <Chip key={m} label={m ? f.duration(m) : t('reminders.settings.off')} selected={m === prefs.before} onPress={() => updatePrefs({ before: m })} />
-            ))}
-          </View>
-        </View>
-
-        <View style={{ gap: space.sm }}>
-          <Text variant="label" color={c.muted}>
-            {t('reminders.settings.checkIn')}
-          </Text>
-          <Segmented<'on' | 'off'>
-            value={prefs.checkIn ? 'on' : 'off'}
-            options={[
-              { value: 'on', label: t('reminders.settings.on') },
-              { value: 'off', label: t('reminders.settings.off') },
-            ]}
-            onChange={(v) => updatePrefs({ checkIn: v === 'on' })}
+          <Segmented<string>
+            value={String(prefs.before)}
+            options={BEFORE_OPTIONS.map((m) => ({ value: String(m), label: m ? f.duration(m) : t('reminders.settings.off') }))}
+            onChange={(v) => updatePrefs({ before: BEFORE_OPTIONS.find((m) => String(m) === v)! })}
           />
-          <Text variant="small" color={c.muted}>
-            {t('reminders.settings.checkInHint')}
-          </Text>
         </View>
 
-        <View style={{ gap: space.sm }}>
-          <View style={{ flexDirection: 'row', gap: space.md, alignItems: 'flex-start' }}>
-            <Icon name={granted ? 'check-circle' : 'bell-off'} size={20} color={granted ? c.success : c.muted} />
-            <Text style={{ flex: 1 }}>{status}</Text>
-          </View>
-          {web ? (
-            <Text variant="small" color={c.muted}>
-              {t('reminders.settings.webNote')}
-            </Text>
-          ) : null}
-          <View style={wrap}>
-            {permission.status === 'undetermined' || (blocked && permission.canAskAgain) ? (
-              <Button kind="primary" icon="bell" label={t('reminders.settings.allow')} onPress={askPermission} />
-            ) : blocked && !web ? (
-              <Button icon="settings" label={t('reminders.settings.openSettings')} onPress={() => Linking.openSettings()} />
-            ) : null}
-            <Button
-              icon="send"
-              label={t('reminders.settings.test')}
-              disabled={blocked && !web}
-              onPress={async () => {
-                await sendTest();
-                setTested(true);
-              }}
-            />
-          </View>
-          {tested ? (
-            <Text variant="small" color={c.success}>
-              {t('reminders.settings.testSent')}
-            </Text>
-          ) : null}
+        <View style={{ alignSelf: 'flex-start' }}>
+          <Chip icon={prefs.checkIn ? 'check' : undefined} label={t('reminders.settings.checkIn')} selected={prefs.checkIn} onPress={() => updatePrefs({ checkIn: !prefs.checkIn })} />
         </View>
+
+        {canAsk ? <Button kind="primary" icon="bell" label={t('reminders.settings.allow')} onPress={askPermission} /> : null}
+        {blocked && !canAsk && !web ? <Button icon="settings" label={t('reminders.settings.openSettings')} onPress={() => Linking.openSettings()} /> : null}
+        {note ? (
+          <View style={{ flexDirection: 'row', gap: space.sm, alignItems: 'center' }}>
+            <Icon name="bell-off" size={18} color={c.muted} />
+            <Text variant="small" color={c.muted} style={{ flex: 1 }}>
+              {note}
+            </Text>
+          </View>
+        ) : null}
+        {tested ? (
+          <Text variant="small" color={c.success}>
+            {t('reminders.settings.testSent')}
+          </Text>
+        ) : null}
       </Card>
     </Section>
   );

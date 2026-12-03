@@ -7,7 +7,7 @@
   },
   "checkin": {
     "title": "{{name}} dersi nasıl geçti?",
-    "body": "Tek dokunuşla kaydedin ya da iptal edildiyse işaretleyin."
+    "body": "Tek dokunuşla kaydedin."
   },
   "test": {
     "title": "Deneme hatırlatıcısı",
@@ -18,8 +18,8 @@
     "cancelled": "İptal edildi"
   },
   "prompt": {
-    "title": "Dersleriniz için hatırlatıcı ister misiniz?",
-    "body": "Lessonbook her dersten önce sizi uyarabilir, ders bitince de yapılıp yapılmadığını sorabilir. Her şey cihazınızda kalır.",
+    "title": "Ders hatırlatıcıları?",
+    "body": "Dersten önce hatırlatma, sonra kayıt sorusu.",
     "later": "Şimdi değil",
     "allow": "Bildirimlere izin ver"
   },
@@ -30,18 +30,13 @@
     "title": "Hatırlatıcılar",
     "before": "Dersten önce",
     "off": "Kapalı",
-    "on": "Açık",
     "checkIn": "Dersten sonra",
-    "checkInHint": "Dersin yapılıp yapılmadığını sorar; tek dokunuşla ders ve kazancınız kaydedilir.",
-    "granted": "Bildirimlere izin verildi.",
-    "undetermined": "Hatırlatıcı almak için bildirimlere izin verin.",
-    "denied": "Lessonbook için bildirimler kapalı. Hatırlatıcı almak için cihazınızın ayarlarından bildirimleri açın.",
-    "deniedWeb": "Bu site için bildirimler engellendi. Tarayıcınızın site ayarlarından izin verin; Lessonbook açıkken hatırlatıcılar yine uygulamanın içinde görünür.",
-    "unsupported": "Bu tarayıcı sistem bildirimi gösteremiyor. Lessonbook açıkken hatırlatıcılar uygulamanın içinde görünür.",
-    "webNote": "Masaüstünde hatırlatıcılar Lessonbook açıkken görünür.",
+    "denied": "Bildirimler kapalı. Cihaz ayarlarından açın.",
+    "deniedWeb": "Tarayıcı ayarlarından engellenmiş.",
+    "unsupported": "Bu tarayıcıda desteklenmiyor.",
     "allow": "Bildirimlere izin ver",
     "openSettings": "Ayarları aç",
-    "test": "Deneme hatırlatıcısı gönder",
-    "testSent": "Deneme hatırlatıcınız 5 saniye içinde gelecek."
+    "test": "Deneme gönder",
+    "testSent": "Deneme gönderildi"
   }
 }

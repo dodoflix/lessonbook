@@ -1,6 +1,6 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
-import { View } from 'react-native';
+import { Pressable, View } from 'react-native';
 
 import { save, useFirst, useQuery } from '@/db/db';
 import { useSettings } from '@/db/settings';
@@ -12,7 +12,7 @@ import { avatarFromSeed, parseAvatar, randomAvatar, serializeAvatar } from '@/fe
 import { deleteStudent } from '@/features/people/data';
 import { ConfirmDelete, SubjectField, Swatches } from '@/features/people/ui';
 import { useT } from '@/i18n';
-import { Avatar, Button, Field, Sheet, Text } from '@/ui/kit';
+import { Avatar, Button, Field, IconButton, Sheet, Text } from '@/ui/kit';
 import { space, useTheme } from '@/ui/theme';
 
 const close = () => router.back();
@@ -41,7 +41,7 @@ function Body({ initial, nextColor }: { initial: Student | null; nextColor: numb
   const [guardianContact, setGuardianContact] = useState(initial?.guardian_contact ?? '');
   const [contact, setContact] = useState(initial?.contact ?? '');
   const [notes, setNotes] = useState(initial?.notes ?? '');
-  const [more, setMore] = useState(!!(initial && (initial.guardian_name || initial.guardian_contact || initial.contact || initial.notes)));
+  const [more, setMore] = useState(false);
   const [busy, setBusy] = useState(false);
   const [spec, setSpec] = useState(() => parseAvatar(initial?.avatar) ?? (initial ? avatarFromSeed(initial.id) : randomAvatar()));
   const [custom, setCustom] = useState(false);
@@ -75,70 +75,75 @@ function Body({ initial, nextColor }: { initial: Student | null; nextColor: numb
       title={initial ? t('people.form.editStudent') : t('people.form.newStudent')}
       onClose={close}
       primary={{ label: t('common.actions.save'), onPress: submit, disabled: !canSave, loading: busy }}>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.md }}>
+        <Pressable accessibilityRole="button" accessibilityLabel={t('avatar.edit')} onPress={() => setCustom(!custom)}>
+          <Avatar name={name} avatar={serializeAvatar(spec)} size={56} />
+        </Pressable>
+        <View style={{ flex: 1 }}>
+          <Field
+            placeholder={t('people.form.name')}
+            accessibilityLabel={t('people.form.name')}
+            value={name}
+            onChangeText={setName}
+            autoFocus
+            autoCapitalize="words"
+            onSubmitEditing={submit}
+            returnKeyType="done"
+          />
+        </View>
+        <IconButton icon="shuffle" label={t('avatar.randomize')} onPress={() => setSpec(randomAvatar())} />
+      </View>
       {custom ? (
         <>
           <AvatarCreator value={spec} onChange={setSpec} />
           <Button kind="ghost" icon="check" label={t('common.actions.done')} onPress={() => setCustom(false)} style={{ alignSelf: 'center' }} />
         </>
-      ) : (
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.lg }}>
-          <Avatar name={name} avatar={serializeAvatar(spec)} size={72} />
-          <View style={{ flex: 1, flexDirection: 'row', flexWrap: 'wrap', gap: space.sm }}>
-            <Button icon="shuffle" label={t('avatar.randomize')} onPress={() => setSpec(randomAvatar())} />
-            <Button kind="ghost" icon="edit-2" label={t('avatar.customize')} onPress={() => setCustom(true)} />
-          </View>
-        </View>
-      )}
-      <Field label={t('people.form.name')} value={name} onChangeText={setName} autoFocus autoCapitalize="words" onSubmitEditing={submit} returnKeyType="done" />
+      ) : null}
       <SubjectField value={subject} onChange={setSubject} />
-      <View style={{ gap: space.sm }}>
-        <Text variant="label" color={c.muted}>
-          {t('people.form.color')}
-        </Text>
-        <Swatches value={color} onChange={setColor} />
-      </View>
-      <Field
-        label={t(lesson ? 'money.rate.perLesson' : 'people.form.rate')}
-        value={rate}
-        onChangeText={setRate}
-        keyboardType="decimal-pad"
-        placeholder={defaultRateCents > 0 ? t(lesson ? 'money.rate.defaultLesson' : 'people.form.rateDefault', { rate: f.money(defaultRateCents, currency) }) : t('people.form.rateNone')}
-        error={rateBad ? t('people.form.rateInvalid') : undefined}
-        hint={rate.trim() === '' ? undefined : t(lesson ? 'money.rate.hintLesson' : 'people.form.ratePer')}
-      />
       {more ? (
         <>
+          <Field
+            label={t(lesson ? 'money.rate.perLesson' : 'people.form.rate')}
+            value={rate}
+            onChangeText={setRate}
+            keyboardType="decimal-pad"
+            placeholder={defaultRateCents > 0 ? t(lesson ? 'money.rate.defaultLesson' : 'people.form.rateDefault', { rate: f.money(defaultRateCents, currency) }) : t('people.form.rateNone')}
+            error={rateBad ? t('people.form.rateInvalid') : undefined}
+          />
           <Field label={t('people.form.guardianName')} value={guardianName} onChangeText={setGuardianName} autoCapitalize="words" />
           <Field label={t('people.form.guardianContact')} value={guardianContact} onChangeText={setGuardianContact} autoCapitalize="none" keyboardType="email-address" />
           <Field label={t('people.form.studentContact')} value={contact} onChangeText={setContact} autoCapitalize="none" keyboardType="email-address" />
           <Field label={t('people.form.notes')} value={notes} onChangeText={setNotes} multiline />
+          <View style={{ gap: space.sm }}>
+            <Text variant="label" color={c.muted}>
+              {t('people.form.color')}
+            </Text>
+            <Swatches value={color} onChange={setColor} />
+          </View>
+          {initial ? (
+            <View style={{ gap: space.md, marginTop: space.md }}>
+              <Button
+                icon={initial.archived ? 'rotate-ccw' : 'archive'}
+                label={initial.archived ? t('people.form.restoreStudent') : t('people.form.archiveStudent')}
+                onPress={async () => {
+                  await save('students', { id: initial.id, archived: initial.archived ? 0 : 1 });
+                  router.back();
+                }}
+              />
+              <ConfirmDelete
+                label={t('people.form.deleteStudent')}
+                warning={t('people.form.deleteStudentWarning', { name: initial.name })}
+                onConfirm={async () => {
+                  await deleteStudent(initial.id);
+                  router.replace('/students');
+                }}
+              />
+            </View>
+          ) : null}
         </>
       ) : (
-        <Button kind="ghost" icon="chevron-down" label={t('people.form.more')} onPress={() => setMore(true)} style={{ alignSelf: 'flex-start' }} />
+        <Button kind="ghost" icon="plus" label={t('people.form.more')} onPress={() => setMore(true)} style={{ alignSelf: 'flex-start' }} />
       )}
-      {initial ? (
-        <View style={{ gap: space.md, marginTop: space.md }}>
-          <Button
-            icon={initial.archived ? 'rotate-ccw' : 'archive'}
-            label={initial.archived ? t('people.form.restoreStudent') : t('people.form.archiveStudent')}
-            onPress={async () => {
-              await save('students', { id: initial.id, archived: initial.archived ? 0 : 1 });
-              router.back();
-            }}
-          />
-          <Text variant="small" color={c.muted}>
-            {initial.archived ? t('people.form.restoreHint') : t('people.form.archiveHint')}
-          </Text>
-          <ConfirmDelete
-            label={t('people.form.deleteStudent')}
-            warning={t('people.form.deleteStudentWarning', { name: initial.name })}
-            onConfirm={async () => {
-              await deleteStudent(initial.id);
-              router.replace('/students');
-            }}
-          />
-        </View>
-      ) : null}
     </Sheet>
   );
 }

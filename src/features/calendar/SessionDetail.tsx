@@ -60,22 +60,26 @@ export function SessionDetail({ occKey, date, mode: first = 'view' }: { occKey: 
   if (mode === 'cancel') {
     return (
       <Sheet title={t('calendar.cancel.title')} onClose={toView}>
-        <Text color={c.muted}>{t('calendar.cancel.body', { name: owner.name })}</Text>
-        <Button
-          icon="x-circle"
-          label={t('calendar.cancel.plain')}
-          onPress={async () => {
-            await cancelOccurrence(occ);
-            closeSheet();
-          }}
-        />
-        <Text variant="small" color={c.muted}>
-          {t('calendar.cancel.plainHint')}
-        </Text>
-        <Button icon="user-x" label={t('calendar.cancel.noShow')} onPress={() => logSheet({ eventKey: occ.key, date: occ.date, status: 'no_show' })} />
-        <Text variant="small" color={c.muted}>
-          {t('calendar.cancel.noShowHint')}
-        </Text>
+        <View style={{ gap: space.xs }}>
+          <Button
+            size="lg"
+            icon="x-circle"
+            label={t('calendar.cancel.plain')}
+            onPress={async () => {
+              await cancelOccurrence(occ);
+              closeSheet();
+            }}
+          />
+          <Text variant="small" color={c.muted} style={{ textAlign: 'center' }}>
+            {t('calendar.cancel.plainHint')}
+          </Text>
+        </View>
+        <View style={{ gap: space.xs }}>
+          <Button size="lg" icon="user-x" label={t('calendar.cancel.noShow')} onPress={() => logSheet({ eventKey: occ.key, date: occ.date, status: 'no_show' })} />
+          <Text variant="small" color={c.muted} style={{ textAlign: 'center' }}>
+            {t('calendar.cancel.noShowHint')}
+          </Text>
+        </View>
       </Sheet>
     );
   }
@@ -126,11 +130,7 @@ export function SessionDetail({ occKey, date, mode: first = 'view' }: { occKey: 
             {t('calendar.session.repeats', { days: series.map((s) => f.weekday(s.weekday, 'short')).join(', ') })}
             {slot?.ends_on ? ` · ${t('calendar.session.until', { date: f.date(slot.ends_on) })}` : ''}
           </Text>
-        ) : occ.slotId ? null : (
-          <Text variant="small" color={c.muted}>
-            {t('calendar.session.oneOff')}
-          </Text>
-        )}
+        ) : null}
       </View>
 
       {clash ? <ConflictNote with={day.find((o) => o.key !== occ.key && findConflicts([occ, o]).size > 0) ?? null} owners={owners} /> : null}
@@ -140,20 +140,28 @@ export function SessionDetail({ occKey, date, mode: first = 'view' }: { occKey: 
           <Text variant="small" color={c.muted}>
             {t(`capture.status.${occ.lesson.status}`)}
           </Text>
-          <Text variant="bodyStrong">{occ.lesson.topic || t('capture.today.noTopic')}</Text>
+          {occ.lesson.topic ? <Text variant="bodyStrong">{occ.lesson.topic}</Text> : null}
         </View>
       ) : null}
 
       <View style={{ gap: space.sm }}>
-        {occ.lesson ? <Button kind="primary" icon="edit-2" label={t('calendar.session.openLesson')} onPress={() => logSheet({ lessonId: occ.lesson!.id })} /> : null}
+        {occ.lesson ? <Button kind="primary" size="lg" icon="edit-2" label={t('calendar.session.openLesson')} onPress={() => logSheet({ lessonId: occ.lesson!.id })} /> : null}
         {open && !cancelledPlain ? <Button kind="primary" size="lg" icon="check" label={t('calendar.complete')} onPress={() => logSheet({ eventKey: occ.key, date: occ.date })} /> : null}
-        {cancelledPlain ? <Button kind="primary" icon="rotate-ccw" label={t('calendar.restore')} onPress={async () => { await restoreOccurrence(occ); closeSheet(); }} /> : null}
-        {open && !cancelledPlain ? <Button icon="calendar" label={t('calendar.session.reschedule')} onPress={() => setMode('reschedule')} /> : null}
-        {open && !cancelledPlain ? <Button icon="x-circle" label={t('calendar.session.cancel')} onPress={() => setMode('cancel')} /> : null}
+        {cancelledPlain ? <Button kind="primary" size="lg" icon="rotate-ccw" label={t('calendar.restore')} onPress={async () => { await restoreOccurrence(occ); closeSheet(); }} /> : null}
+        {open && !cancelledPlain ? (
+          <View style={{ flexDirection: 'row', gap: space.sm }}>
+            <Button icon="calendar" label={t('calendar.session.reschedule')} onPress={() => setMode('reschedule')} style={{ flex: 1 }} />
+            <Button icon="x-circle" label={t('calendar.session.cancel')} onPress={() => setMode('cancel')} style={{ flex: 1 }} />
+          </View>
+        ) : null}
         {slot && !occ.lesson ? <Button icon="repeat" label={t('calendar.session.editSeries')} onPress={() => setMode('series')} /> : null}
-        {slot ? <Button kind="danger" icon="slash" label={t('calendar.session.endSeries', { date: f.date(endFrom) })} onPress={end} /> : null}
-        {!occ.slotId && !occ.lesson ? <Button kind="danger" icon="trash-2" label={t('calendar.session.delete')} onPress={del} /> : null}
       </View>
+      {slot || (!occ.slotId && !occ.lesson) ? (
+        <View style={{ gap: space.sm, marginTop: space.md }}>
+          {slot ? <Button kind="danger" icon="slash" label={t('calendar.session.endSeries')} onPress={end} /> : null}
+          {!occ.slotId && !occ.lesson ? <Button kind="danger" icon="trash-2" label={t('calendar.session.delete')} onPress={del} /> : null}
+        </View>
+      ) : null}
     </Sheet>
   );
 }
@@ -180,9 +188,11 @@ function Reschedule({ occ, owners, onClose }: { occ: Occurrence; owners: Owner[]
         },
       }}>
       <WhenFields value={when} onChange={setWhen} />
-      <Text variant="small" color={c.muted}>
-        {t(occ.slotId ? 'calendar.session.rescheduleHintSeries' : 'calendar.session.rescheduleHint')}
-      </Text>
+      {occ.slotId ? (
+        <Text variant="small" color={c.muted}>
+          {t('calendar.session.rescheduleHint')}
+        </Text>
+      ) : null}
       <ConflictNote with={clash} owners={owners} />
     </Sheet>
   );

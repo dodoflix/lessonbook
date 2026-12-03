@@ -98,7 +98,6 @@ export default function Today() {
           icon="book-open"
           tint="today"
           title={t('capture.today.emptyTitle')}
-          body={t('capture.today.emptyBody')}
           action={
             <View style={{ gap: space.sm, alignItems: 'center' }}>
               <Button kind="primary" size="lg" icon="user-plus" label={t('capture.today.addStudent')} onPress={() => router.push('/student-form')} />
@@ -125,7 +124,7 @@ export default function Today() {
   const weekEnd = addDays(startOfWeek(now), 6);
   const week = weekSummary(lessons.filter((l) => l.date >= startOfWeek(now) && l.date <= weekEnd && byId.has(ownerId(l))), perStudent);
   const earlier = lessons.filter((l) => l.date < now && l.date >= addDays(now, -6) && byId.has(ownerId(l)));
-  const summary = [t('capture.today.lessonCount', { count: week.count }), f.duration(week.minutes), week.cents > 0 ? t('capture.today.earned', { amount: f.money(week.cents, settings.currency) }) : null].filter(Boolean).join(' · ');
+  const summary = [t('capture.today.lessonCount', { count: week.count }), week.cents > 0 ? f.money(week.cents, settings.currency) : null].filter(Boolean).join(' · ');
 
   const schedule = (
     <Section
@@ -144,7 +143,6 @@ export default function Today() {
                 <AgendaRow
                   item={item}
                   owner={owner}
-                  lastTopic={last.get(owner.id)}
                   now={clock}
                   onPress={() => (item.lesson ? logPath({ lessonId: item.lesson.id }) : router.push({ pathname: '/session', params: { key: item.occurrence!.key, date: item.occurrence!.date } }))}
                   onComplete={() => logPath({ eventKey: item.occurrence!.key, date: item.occurrence!.date })}
@@ -163,35 +161,31 @@ export default function Today() {
     </Section>
   );
 
-  const recent = (
+  const recent = earlier.length ? (
     <Section title={t('capture.today.recent')} icon="clock" tint="calendar" style={{ marginTop: desktop ? space.lg : space.xl }}>
-      {earlier.length ? (
-        <Capped items={earlier} limit={8}>
-          {(shown) =>
-            [...new Set(shown.map((l) => l.date))].map((day) => (
-              <View key={day} style={{ marginBottom: space.md, gap: space.xs }}>
-                <Text variant="label" color={c.muted} style={{ paddingLeft: space.xs }}>
-                  {f.relativeDay(day)}
-                </Text>
-                <Card padded={false}>
-                  {shown
-                    .filter((l) => l.date === day)
-                    .map((l, i) => (
-                      <Reveal key={l.id} index={i}>
-                        {i ? <Divider /> : null}
-                        <LessonRow lesson={l} owner={byId.get(ownerId(l))!} onPress={() => logPath({ lessonId: l.id })} />
-                      </Reveal>
-                    ))}
-                </Card>
-              </View>
-            ))
-          }
-        </Capped>
-      ) : (
-        <Text color={c.muted}>{t('capture.today.noRecent')}</Text>
-      )}
+      <Capped items={earlier} limit={8}>
+        {(shown) =>
+          [...new Set(shown.map((l) => l.date))].map((day) => (
+            <View key={day} style={{ marginBottom: space.md, gap: space.xs }}>
+              <Text variant="label" color={c.muted} style={{ paddingLeft: space.xs }}>
+                {f.relativeDay(day)}
+              </Text>
+              <Card padded={false}>
+                {shown
+                  .filter((l) => l.date === day)
+                  .map((l, i) => (
+                    <Reveal key={l.id} index={i}>
+                      {i ? <Divider /> : null}
+                      <LessonRow lesson={l} owner={byId.get(ownerId(l))!} onPress={() => logPath({ lessonId: l.id })} />
+                    </Reveal>
+                  ))}
+              </Card>
+            </View>
+          ))
+        }
+      </Capped>
     </Section>
-  );
+  ) : null;
 
   return (
     <Frame title={title} subtitle={subtitle}>

@@ -45,6 +45,7 @@ export default function PaymentSheet() {
   const [draft, setDraft] = useState<Draft>({});
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [noteOpen, setNoteOpen] = useState(false);
   const [draftId] = useState(newId); // one id per sheet: a repeated save upserts instead of duplicating
 
   const title = t(
@@ -219,13 +220,6 @@ export default function PaymentSheet() {
         onChangeText={(v) => set({ amount: v })}
         keyboardType="decimal-pad"
         inputMode="decimal"
-        hint={
-          !existing && owed > 0
-            ? t("money.payment.outstanding", {
-                amount: f.money(owed, currency),
-              })
-            : undefined
-        }
         error={
           amount.trim() && !amountOk
             ? t("money.payment.amountError")
@@ -235,7 +229,7 @@ export default function PaymentSheet() {
 
       <View style={{ gap: space.sm }}>
         <Field
-          label={t("money.payment.date")}
+          accessibilityLabel={t("money.payment.date")}
           value={date}
           onChangeText={(v) => set({ date: v })}
           placeholder={t("money.payment.dateHint")}
@@ -258,7 +252,6 @@ export default function PaymentSheet() {
 
       {payday ? null : (
       <View style={{ gap: space.sm }}>
-        <Text variant="label">{t("money.payment.method")}</Text>
         <View style={{ flexDirection: "row", flexWrap: "wrap", gap: space.sm }}>
           {METHODS.map((m) => (
             <Chip
@@ -272,11 +265,23 @@ export default function PaymentSheet() {
       </View>
       )}
 
-      <Field
-        label={t("money.payment.note")}
-        value={note}
-        onChangeText={(v) => set({ note: v })}
-      />
+      {noteOpen || note ? (
+        <Field
+          placeholder={t("money.payment.note")}
+          accessibilityLabel={t("money.payment.note")}
+          value={note}
+          onChangeText={(v) => set({ note: v })}
+          autoFocus={noteOpen && !note}
+        />
+      ) : (
+        <Button
+          kind="ghost"
+          icon="plus"
+          label={t("money.payment.addNote")}
+          onPress={() => setNoteOpen(true)}
+          style={{ alignSelf: "flex-start" }}
+        />
+      )}
 
       {existing ? (
         <Button

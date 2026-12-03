@@ -65,15 +65,15 @@ export function SubjectField({ value, onChange }: { value: string; onChange: (v:
   const rows = useQuery<{ subject: string }>(
     `SELECT subject FROM students WHERE deleted = 0 AND subject != '' UNION SELECT subject FROM groups WHERE deleted = 0 AND subject != '' ORDER BY subject COLLATE NOCASE`,
   );
-  const q = value.trim().toLowerCase();
-  const suggestions = (rows ?? []).map((r) => r.subject).filter((s) => s.toLowerCase() !== q && s.toLowerCase().includes(q)).slice(0, 6);
+  const subjects = (rows ?? []).map((r) => r.subject).slice(0, 6);
   return (
     <View style={{ gap: space.sm }}>
-      <Field label={t('people.form.subject')} value={value} onChangeText={onChange} placeholder={t('people.form.subjectPlaceholder')} autoCapitalize="words" />
-      {suggestions.length ? (
+      <Field value={value} onChangeText={onChange} placeholder={t('people.form.subject')} accessibilityLabel={t('people.form.subject')} autoCapitalize="words" />
+      {subjects.length ? (
+        // Always the same chips (selected one highlighted): typing never shifts the form.
         <ChipRow>
-          {suggestions.map((s) => (
-            <Chip key={s} label={s} onPress={() => onChange(s)} />
+          {subjects.map((s) => (
+            <Chip key={s} label={s} selected={s.toLowerCase() === value.trim().toLowerCase()} onPress={() => onChange(s)} />
           ))}
         </ChipRow>
       ) : null}

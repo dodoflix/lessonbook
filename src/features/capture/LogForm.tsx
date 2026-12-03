@@ -40,13 +40,6 @@ const HW: HomeworkStatus[] = ['done', 'partial', 'missed'];
 const ATT_ICON = { present: 'check', late: 'clock', absent: 'x', excused: 'minus-circle' } as const;
 const lc = (s: string) => s.trim().toLowerCase();
 
-/** Collapsed "+ Add …" until tapped or already filled, to keep optional fields light. */
-function Optional({ label, field, value, onChange, placeholder }: { label: string; field: string; value: string; onChange: (v: string) => void; placeholder?: string }) {
-  const [open, setOpen] = useState(false);
-  if (!open && !value) return <Button kind="ghost" icon="plus" label={label} onPress={() => setOpen(true)} style={{ alignSelf: 'flex-start', marginLeft: -space.md }} />;
-  return <Field label={field} value={value} onChangeText={onChange} placeholder={placeholder} multiline autoFocus={open && !value} />;
-}
-
 /** `eventKey` = scheduled session this new lesson completes (stored as `event_key`; the owner is then fixed). */
 export function LogForm({ init, lesson, eventKey }: { init: Draft; lesson?: Lesson; eventKey?: string }) {
   const t = useT();
@@ -63,6 +56,8 @@ export function LogForm({ init, lesson, eventKey }: { init: Draft; lesson?: Less
   const [showDate, setShowDate] = useState(init.date !== t0 && init.date !== y0);
   const [customOpen, setCustomOpen] = useState(false);
   const [minText, setMinText] = useState(String(init.duration ?? settings.lessonMinutes));
+  const [open, setOpen] = useState({ time: !!init.time, notes: !!init.notes, homework: !!init.homework }); // optional fields stay collapsed until asked for
+  const [billOpen, setBillOpen] = useState(false);
 
   const { owner } = d;
   const group = owner?.kind === 'group';
@@ -175,9 +170,18 @@ export function LogForm({ init, lesson, eventKey }: { init: Draft; lesson?: Less
 
   const hwShown = d.hw !== undefined ? d.hw : (prev?.homework_status ?? null);
   const status = d.status;
+  const closed = (['time', 'notes', 'homework'] as const).filter((k) => !open[k]);
+  const summary = !d.billable
+    ? t('capture.log.notBilled')
+    : rate === 0
+      ? t('capture.log.noRate')
+      : perStudent
+        ? t('capture.log.summaryPerStudent', { count: headcount, duration: amount, rate: f.money(rate, settings.currency), total: f.money(total, settings.currency) })
+        : t('capture.log.summary', { duration: amount, rate: f.money(rate, settings.currency), total: f.money(total, settings.currency) });
 
   return (
     <Sheet
+      stable
       title={t(lesson ? 'capture.log.titleEdit' : 'capture.log.titleNew')}
       onClose={closeSheet}
       primary={{ label: t('common.actions.save'), onPress: submit, disabled: !valid, loading: saving }}>
@@ -193,25 +197,27 @@ export function LogForm({ init, lesson, eventKey }: { init: Draft; lesson?: Less
       />
 
       {owner && prev ? (
-        <View style={{ gap: space.xs, padding: space.md, borderRadius: radius.md, backgroundColor: c.bg }}>
-          <Text variant="small" color={c.muted}>
-            {t('capture.log.lastTime', { date: f.relativeDay(prev.date) })}
-          </Text>
-          {prev.topic ? <Text variant="bodyStrong">{prev.topic}</Text> : null}
-          {prev.notes ? (
-            <Text variant="small" numberOfLines={3}>
-              {prev.notes}
+        <View style={{ gap: space.sm, padding: space.md, borderRadius: radius.md, backgroundColor: c.bg }}>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.sm }}>
+            <Icon name="clock" size={16} color={c.muted} />
+            <Text variant="small" color={c.muted}>
+              {f.relativeDay(prev.date)}
             </Text>
-          ) : null}
+            {prev.topic ? (
+              <Text variant="bodyStrong" numberOfLines={1} style={{ flex: 1 }}>
+                {prev.topic}
+              </Text>
+            ) : null}
+          </View>
           {prev.homework ? (
             <>
-              <Text variant="small" numberOfLines={3}>
-                {t('capture.log.homeworkSet', { text: prev.homework })}
-              </Text>
-              <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: space.sm, marginTop: space.xs }}>
-                <Text variant="small" color={c.muted}>
-                  {t('capture.log.homeworkPrompt')}
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.sm }}>
+                <Icon name="book-open" size={16} color={c.muted} />
+                <Text variant="small" numberOfLines={2} style={{ flex: 1 }}>
+                  {prev.homework}
                 </Text>
+              </View>
+              <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.sm }}>
                 {HW.map((s) => (
                   <Chip key={s} label={t(`capture.hw.${s}`)} selected={hwShown === s} onPress={() => patch({ hw: hwShown === s ? null : s })} />
                 ))}
@@ -223,16 +229,9 @@ export function LogForm({ init, lesson, eventKey }: { init: Draft; lesson?: Less
 
       {owner ? (
         <View style={{ gap: space.sm }}>
-          <Field
-            label={t('capture.log.topic')}
-            value={d.topic}
-            onChangeText={(topic) => patch({ topic })}
-            placeholder={t('capture.log.topicPlaceholder')}
-            autoFocus={!lesson}
-            hint={covered ? t('capture.log.ticksOff') : undefined}
-          />
+          <Field accessibilityLabel={t('capture.log.topic')} value={d.topic} onChangeText={(topic) => patch({ topic })} placeholder={t('capture.log.topic')} autoFocus={!lesson} />
           <ChipRow>
-            {!typed && nextUp ? <Chip icon="arrow-right" label={t('capture.log.nextUp', { title: clip(nextUp.title) })} onPress={() => patch({ topic: nextUp.title })} /> : null}
+            {!typed && nextUp ? <Chip icon="arrow-right" label={clip(nextUp.title)} onPress={() => patch({ topic: nextUp.title })} /> : null}
             {suggestions.map((s) => (
               <Chip key={s} label={clip(s)} onPress={() => patch({ topic: s })} />
             ))}
@@ -244,56 +243,64 @@ export function LogForm({ init, lesson, eventKey }: { init: Draft; lesson?: Less
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.sm }}>
           <Chip label={t('common.days.today')} selected={d.date === t0 && !showDate} onPress={() => { patch({ date: t0 }); setShowDate(false); }} />
           <Chip label={t('common.days.yesterday')} selected={d.date === y0 && !showDate} onPress={() => { patch({ date: y0 }); setShowDate(false); }} />
-          <Chip label={t('capture.log.otherDate')} icon="calendar" selected={showDate} onPress={() => setShowDate(true)} />
+          <Chip label={t('capture.log.date')} icon="calendar" selected={showDate} onPress={() => setShowDate(true)} />
         </View>
+        {showDate ? (
+          <Field accessibilityLabel={t('capture.log.date')} value={d.date} onChangeText={(date) => patch({ date })} placeholder="YYYY-MM-DD" error={isValidDate(d.date) ? undefined : t('capture.log.dateError')} style={{ maxWidth: 200 }} />
+        ) : null}
         {byLesson ? (
           <LessonCountField value={count} onChange={(n) => patch({ count: n })} />
         ) : (
           <>
-            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.sm }}>
-              {chips.map((m) => (
-                <Chip key={m} label={f.duration(m)} selected={dur === m && !customOpen && chips.includes(dur)} onPress={() => { patch({ duration: m }); setCustomOpen(false); setMinText(String(m)); }} />
-              ))}
-              <Chip label={t('capture.log.durationOther')} selected={customOpen || !chips.includes(dur)} onPress={() => setCustomOpen(true)} />
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.sm }}>
+              <View style={{ flexShrink: 1, minWidth: 0 }}>
+                <ChipRow>
+                  {chips.map((m) => (
+                    <Chip key={m} label={f.duration(m)} selected={dur === m && !customOpen && chips.includes(dur)} onPress={() => { patch({ duration: m }); setCustomOpen(false); setMinText(String(m)); }} />
+                  ))}
+                </ChipRow>
+              </View>
+              <Chip icon="edit-2" label="" a11y={t('capture.log.durationOther')} selected={customOpen || !chips.includes(dur)} onPress={() => setCustomOpen(true)} />
             </View>
             {customOpen || !chips.includes(dur) ? (
               <Field
-                label={t('capture.log.minutes')}
+                accessibilityLabel={t('capture.log.minutes')}
                 value={minText}
                 keyboardType="number-pad"
                 onChangeText={(v) => {
                   setMinText(v);
                   patch({ duration: parseInt(v, 10) > 0 ? parseInt(v, 10) : 0 });
                 }}
+                placeholder={t('capture.log.minutes')}
                 style={{ maxWidth: 160 }}
               />
             ) : null}
           </>
         )}
-        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.md }}>
-          {showDate ? (
-            <View style={{ flex: 1, minWidth: 150 }}>
-              <Field label={t('capture.log.date')} value={d.date} onChangeText={(date) => patch({ date })} placeholder="YYYY-MM-DD" error={isValidDate(d.date) ? undefined : t('capture.log.dateError')} />
-            </View>
-          ) : null}
-          <View style={{ flex: 1, minWidth: 150 }}>
-            <Field
-              label={t('capture.log.startTime')}
-              value={d.time}
-              onChangeText={(time) => patch({ time })}
-              onBlur={() => parseTime(d.time) && patch({ time: parseTime(d.time)! })}
-              placeholder={t('capture.log.timePlaceholder')}
-              keyboardType="numbers-and-punctuation"
-              error={!d.time.trim() || parseTime(d.time) ? undefined : t('capture.log.timeError')}
-            />
-          </View>
-        </View>
       </View>
 
-      <View style={{ gap: space.xs }}>
-        <Optional label={t('capture.log.addNotes')} field={t('capture.log.notes')} value={d.notes} onChange={(notes) => patch({ notes })} placeholder={t('capture.log.notesPlaceholder')} />
-        <Optional label={t('capture.log.addHomework')} field={t('capture.log.homework')} value={d.homework} onChange={(homework) => patch({ homework })} placeholder={t('capture.log.homeworkPlaceholder')} />
-      </View>
+      {open.time ? (
+        <Field
+          accessibilityLabel={t('capture.log.time')}
+          value={d.time}
+          onChangeText={(time) => patch({ time })}
+          onBlur={() => parseTime(d.time) && patch({ time: parseTime(d.time)! })}
+          placeholder={t('capture.log.timePlaceholder')}
+          keyboardType="numbers-and-punctuation"
+          autoFocus={!d.time}
+          error={!d.time.trim() || parseTime(d.time) ? undefined : t('capture.log.timeError')}
+          style={{ maxWidth: 200 }}
+        />
+      ) : null}
+      {open.notes ? <Field accessibilityLabel={t('capture.log.notes')} value={d.notes} onChangeText={(notes) => patch({ notes })} placeholder={t('capture.log.notes')} multiline autoFocus={!d.notes} /> : null}
+      {open.homework ? <Field accessibilityLabel={t('capture.log.homework')} value={d.homework} onChangeText={(homework) => patch({ homework })} placeholder={t('capture.log.homework')} multiline autoFocus={!d.homework} /> : null}
+      {closed.length ? (
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.sm }}>
+          {closed.map((k) => (
+            <Chip key={k} icon="plus" label={t(`capture.log.${k}`)} onPress={() => setOpen((s) => ({ ...s, [k]: true }))} />
+          ))}
+        </View>
+      ) : null}
 
       {group ? (
         <View style={{ gap: space.xs }}>
@@ -345,29 +352,33 @@ export function LogForm({ init, lesson, eventKey }: { init: Draft; lesson?: Less
           {status === 'cancelled' ? (
             <Text color={c.muted}>{t('capture.log.notCharged')}</Text>
           ) : (
-            <View style={{ flexDirection: 'row', alignItems: 'flex-end', flexWrap: 'wrap', gap: space.md }}>
-              <View style={{ flex: 1, minWidth: 160, gap: space.xs }}>
-                <Text variant="bodyStrong" tabular>
-                  {!d.billable
-                    ? t('capture.log.notBilled')
-                    : rate === 0
-                      ? t('capture.log.noRate')
-                      : perStudent
-                        ? t('capture.log.summaryPerStudent', { count: headcount, duration: amount, rate: f.money(rate, settings.currency), total: f.money(total, settings.currency) })
-                        : t('capture.log.summary', { duration: amount, rate: f.money(rate, settings.currency), total: f.money(total, settings.currency) })}
+            <>
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel={`${summary}, ${t(byLesson ? 'money.rate.perLesson' : 'capture.log.rate')}`}
+                accessibilityState={{ expanded: billOpen }}
+                onPress={() => setBillOpen((v) => !v)}
+                style={{ flexDirection: 'row', alignItems: 'center', gap: space.md, minHeight: 52, paddingHorizontal: space.md, borderRadius: radius.md, backgroundColor: c.surfaceAlt }}>
+                <Text variant="bodyStrong" tabular color={d.billable && rate === 0 ? c.warning : c.text} style={{ flex: 1 }}>
+                  {summary}
                 </Text>
-                <Chip label={t('capture.log.billable')} icon={d.billable ? 'check' : undefined} selected={d.billable} onPress={() => patch({ billable: !d.billable })} />
-              </View>
-              <View style={{ width: 130 }}>
-                <Field
-                  label={t(byLesson ? 'money.rate.perLesson' : 'capture.log.rate')}
-                  value={d.rate ?? (rate ? String(rate / 100) : '')}
-                  onChangeText={(rate) => patch({ rate })}
-                  keyboardType="decimal-pad"
-                  placeholder="0"
-                />
-              </View>
-            </View>
+                <Icon name={billOpen ? 'chevron-up' : 'edit-2'} size={18} color={c.muted} />
+              </Pressable>
+              {billOpen ? (
+                <View style={{ flexDirection: 'row', alignItems: 'flex-end', gap: space.md }}>
+                  <View style={{ flex: 1 }}>
+                    <Field
+                      label={t(byLesson ? 'money.rate.perLesson' : 'capture.log.rate')}
+                      value={d.rate ?? (rate ? String(rate / 100) : '')}
+                      onChangeText={(rate) => patch({ rate })}
+                      keyboardType="decimal-pad"
+                      placeholder="0"
+                    />
+                  </View>
+                  <Chip label={t('capture.log.billable')} icon={d.billable ? 'check' : undefined} selected={d.billable} onPress={() => patch({ billable: !d.billable })} />
+                </View>
+              ) : null}
+            </>
           )}
         </View>
       ) : null}

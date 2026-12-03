@@ -4,7 +4,7 @@ import { View } from 'react-native';
 import { useFormat } from '@/domain/format';
 import type { Owner } from '@/features/capture/data';
 import { useT } from '@/i18n';
-import { Avatar, Button, Section, Text } from '@/ui/kit';
+import { Avatar, Button, Icon, Section, Text } from '@/ui/kit';
 import { PressableScale } from '@/ui/motion';
 import { radius, space, useTheme } from '@/ui/theme';
 
@@ -13,7 +13,7 @@ import { countdown, type Now } from './ui';
 
 /**
  * Today's focus: the session in progress / awaiting check-in / next up, with where the last lesson
- * stopped. Turns into "How did it go?" with Complete / Cancelled once the session is over.
+ * stopped. Once it is over it offers Complete / Cancel.
  */
 export function UpNext({ occ, owner, lastTopic, now }: { occ: Occurrence; owner: Owner; lastTopic?: string; now: Now }) {
   const t = useT();
@@ -24,7 +24,7 @@ export function UpNext({ occ, owner, lastTopic, now }: { occ: Occurrence; owner:
   const over = state === 'checkin';
   const open = () => router.push({ pathname: '/session', params: { key: occ.key, date: occ.date } });
   const when = occ.startTime ? `${f.time(occ.startTime)} – ${f.time(endTimeOf(occ.startTime, occ.durationMin))}` : f.duration(occ.durationMin);
-  const note = over ? t('calendar.upNext.howDid') : state === 'now' ? [t('calendar.state.now'), countdown(occ, state, now, t, f)].join(' · ') : countdown(occ, state, now, t, f);
+  const note = countdown(occ, state, now, t, f);
 
   return (
     <Section title={t('calendar.upNext.title')} icon="clock" tint="calendar" style={{ marginTop: space.lg }}>
@@ -44,18 +44,19 @@ export function UpNext({ occ, owner, lastTopic, now }: { occ: Occurrence; owner:
               </Text>
             ) : null}
           </View>
+          {state === 'upcoming' ? <Icon name="chevron-right" size={20} color={p.fg} /> : null}
         </PressableScale>
-        {lastTopic ? <Text color={c.muted}>{t('calendar.upNext.leftOff', { topic: lastTopic })}</Text> : null}
-        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.sm }}>
-          {state === 'upcoming' ? (
-            <Button icon="info" label={t('calendar.upNext.details')} onPress={open} />
-          ) : (
-            <>
-              <Button kind="primary" size="lg" icon="check" label={t('calendar.complete')} onPress={() => router.push({ pathname: '/log', params: { eventKey: occ.key, date: occ.date } })} />
-              <Button size="lg" icon="x-circle" label={t('capture.status.cancelled')} onPress={() => router.push({ pathname: '/session', params: { key: occ.key, date: occ.date, mode: 'cancel' } })} />
-            </>
-          )}
-        </View>
+        {lastTopic ? (
+          <Text variant="small" color={c.muted} numberOfLines={1}>
+            {t('capture.today.last', { topic: lastTopic })}
+          </Text>
+        ) : null}
+        {state === 'upcoming' ? null : (
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.sm }}>
+            <Button kind="primary" size="lg" icon="check" label={t('calendar.complete')} onPress={() => router.push({ pathname: '/log', params: { eventKey: occ.key, date: occ.date } })} />
+            <Button size="lg" icon="x-circle" label={t('calendar.session.cancel')} onPress={() => router.push({ pathname: '/session', params: { key: occ.key, date: occ.date, mode: 'cancel' } })} />
+          </View>
+        )}
       </View>
     </Section>
   );

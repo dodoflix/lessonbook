@@ -1,30 +1,19 @@
 {
   "title": "Ayarlar",
   "profile": {
-    "title": "Sizin hakkınızda",
-    "name": "Adınız",
-    "nameHint": "İlerleme raporlarında ve hesap özetlerinde görünür.",
-    "namePlaceholder": "örn. Ayşe Öğretmen",
-    "customize": "Karakteri özelleştir"
-  },
-  "language": {
-    "title": "Dil"
+    "title": "Profil",
+    "name": "Adınız"
   },
   "billing": {
-    "title": "Dersler ve ücretlendirme",
-    "rate": "Varsayılan saatlik ücret",
-    "rateHint": "Öğrencinin ya da grubun kendi ücreti yoksa bu kullanılır. Ücret almıyorsanız boş bırakın.",
-    "duration": "Varsayılan ders süresi",
-    "durations": "Hızlı süreler (dakika)",
-    "durationsHint": "Virgülle ayırın, örn. 30, 45, 60, 90."
+    "title": "Ücretlendirme"
   },
   "sync": {
-    "title": "Cihazlar arası eşitleme",
+    "title": "Eşitleme",
     "syncing": "Eşitleniyor…",
-    "lastSynced": "Son eşitleme: {{ago}}",
-    "notYet": "İlk eşitleme bekleniyor…",
-    "skipped_one": "Başka cihazlardan gelen {{count}} dosya henüz okunamadı. Yeniden denenecek.",
-    "skipped_other": "Başka cihazlardan gelen {{count}} dosya henüz okunamadı. Yeniden denenecek.",
+    "lastSynced": "Eşitlendi: {{ago}}",
+    "notYet": "Bekleniyor…",
+    "skipped_one": "{{count}} dosya atlandı, yeniden denenecek",
+    "skipped_other": "{{count}} dosya atlandı, yeniden denenecek",
     "syncNow": "Şimdi eşitle",
     "badge": {
       "local": "Yalnızca bu cihazda",
@@ -45,58 +34,51 @@
     },
     "errors": {
       "offline": {
-        "message": "Eşitleme konumuna ulaşılamadı.",
-        "hint": "Değişiklikleriniz bu cihazda güvende; çevrimiçi olunca eşitlenecek."
+        "message": "Çevrimdışı",
+        "hint": "Bağlantı gelince eşitlenir."
       },
       "auth": {
-        "message": "Google yeniden giriş yapmanızı istiyor.",
-        "hint": "“Google'a yeniden giriş yap”a dokunun. Hiçbir şey kaybolmaz."
+        "message": "Google oturumu doldu",
+        "hint": "Yeniden giriş yapın. Hiçbir şey kaybolmaz."
       },
       "server": {
-        "message": "Eşitleme konumu bir hata verdi.",
-        "hint": "Biraz sonra tekrar deneyin. Sürerse orada boş alanı ve izinleri kontrol edin."
+        "message": "Google bir hata verdi",
+        "hint": "Biraz sonra tekrar deneyin."
       },
       "unknown": {
-        "message": "Beklenmedik bir sorun yüzünden eşitleme durdu.",
-        "hint": "Bu cihazdaki verileriniz sağlam. “Şimdi eşitle”yi deneyin."
+        "message": "Eşitleme durdu",
+        "hint": "Verileriniz güvende. “Şimdi eşitle”yi deneyin."
       }
     },
-    "pitch": "Derslerinizi, öğrencilerinizi ve ödemelerinizi tüm cihazlarınızda tutun. Google ile bir kez giriş yapın, gerisini Lessonbook halleder.",
-    "connect": "Google hesabını bağla",
-    "connectFailed": "Google'a bağlanılamadı. Bağlantınızı kontrol edip tekrar deneyin.",
-    "local": "Bağlanmazsanız her şey yalnızca bu cihazda kalır.",
+    "connect": "Google ile bağlan",
+    "connectFailed": "Bağlanılamadı. Tekrar deneyin.",
+    "local": "Yalnızca bu cihaz",
     "advanced": "Gelişmiş",
-    "clientId": "Google istemci kimliği",
-    "clientIdOptional": "Kendi Google istemci kimliğiniz (isteğe bağlı)",
-    "clientIdHint": "Google Cloud Console'da ücretsiz oluşturulur. Eşitlemeyi kendi Google projenizde tutar.",
-    "clientIdRequired": "Bu sürümde yerleşik Google girişi yok. Bağlanmak için kendi istemci kimliğinizi yapıştırın.",
-    "howTo": "İstemci kimliği nasıl alınır",
-    "connected": "Google Drive'a bağlı",
-    "signInAgain": "Google'a yeniden giriş yap",
+    "clientId": "İstemci kimliği",
+    "clientIdRequired": "Bu sürümde bağlanmak için gerekli.",
+    "howTo": "Nasıl alınır",
+    "connected": "Google Drive",
+    "signInAgain": "Yeniden giriş yap",
     "disconnect": "Bağlantıyı kes"
   },
   "backup": {
-    "title": "Yedekleme",
-    "body": "Her şeyi istediğiniz yerde saklayabileceğiniz bir dosyaya kaydedin ya da bir yedeği bu cihazla birleştirin. Geri yükleme daha yeni değişikliklerin üzerine asla yazmaz.",
+    "title": "Veri",
     "export": "Yedeği dışa aktar",
-    "restore": "Dosyadan geri yükle",
+    "restore": "Yedeği geri yükle",
     "shareTitle": "Lessonbook yedeği",
-    "exportFailed": "Yedek oluşturulamadı. Lütfen tekrar deneyin.",
-    "notBackup": "Bu dosya bir Lessonbook yedeği değil.",
-    "restoreFailed": "Yedek geri yüklenemedi. Hiçbir şey değişmedi.",
-    "confirm_one": "{{device}} cihazından alınan yedek bu cihaza {{count}} kayıt ekler veya günceller.",
-    "confirm_other": "{{device}} cihazından alınan yedek bu cihaza {{count}} kayıt ekler veya günceller.",
-    "safe": "Bu cihazdaki daha yeni her şey korunur.",
-    "merge": "Bu cihazla birleştir",
-    "nothing": "Bu cihazda o yedekteki her şey zaten var.",
+    "exportFailed": "Dışa aktarılamadı. Tekrar deneyin.",
+    "notBackup": "Lessonbook yedeği değil.",
+    "restoreFailed": "Geri yüklenemedi. Hiçbir şey değişmedi.",
+    "confirm_one": "{{device}} cihazından {{count}} kayıt eklensin veya güncellensin mi?",
+    "confirm_other": "{{device}} cihazından {{count}} kayıt eklensin veya güncellensin mi?",
+    "merge": "Birleştir",
+    "nothing": "Bu yedekte yeni bir şey yok.",
     "done_one": "{{count}} kayıt geri yüklendi.",
     "done_other": "{{count}} kayıt geri yüklendi."
   },
   "sample": {
-    "title": "Örnek veriler",
-    "body": "Uygulamayı gerçekçi bir ayın dersleri, öğrencileri, ödemeleri ve ödevleriyle doldurun, rahatça keşfedin. Mevcut verilerinize eklenir.",
     "load": "Örnek veri ekle",
-    "done": "Örnek veriler eklendi. Bugün veya Öğrenciler sekmesine göz atın.",
+    "done": "Örnek veriler eklendi",
     "subjects": {
       "maths": "Matematik",
       "physics": "Fizik",
@@ -122,8 +104,8 @@
   },
   "about": {
     "title": "Hakkında",
-    "privacy": "Verileriniz, seçtiğiniz depolama dışında cihazlarınızdan asla çıkmaz. Hesap yok, Lessonbook sunucusu yok.",
-    "source": "Ücretsiz ve açık kaynak",
+    "privacy": "Veriler cihazınızda kalır",
+    "source": "Açık kaynak",
     "version": "Lessonbook {{version}}"
   }
 }

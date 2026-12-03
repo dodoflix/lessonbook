@@ -5,17 +5,19 @@
   "prevWeek": "Önceki hafta",
   "nextWeek": "Sonraki hafta",
   "open": "Takvim",
-  "view": { "week": "Hafta", "agenda": "Liste" },
+  "view": {
+    "week": "Hafta",
+    "agenda": "Liste"
+  },
   "sessionCount_one": "{{count}} ders",
   "sessionCount_other": "{{count}} ders",
   "addOn": "{{date}} gününe ders ekle",
-  "nothing": "Planlanmış ders yok.",
   "complete": "Tamamla",
   "restore": "Geri al",
   "state": {
     "upcoming": "Yaklaşıyor",
     "now": "Şimdi",
-    "checkin": "Kayıt bekliyor",
+    "checkin": "Bekliyor",
     "done": "Yapıldı",
     "no_show": "Gelmedi",
     "cancelled": "İptal"
@@ -23,7 +25,7 @@
   "countdown": {
     "in": "{{time}} sonra",
     "left": "{{time}} kaldı",
-    "ended": "{{time}} önce bitti"
+    "ended": "{{time}} önce"
   },
   "conflict": {
     "badge": "Çakışıyor",
@@ -34,49 +36,43 @@
     "title": "Önce bir öğrenci ekleyin",
     "body": "Ders planlayabilmek için bir öğrenci ya da grup gerekir."
   },
-  "new": { "title": "Ders planla" },
+  "new": {
+    "title": "Ders planla"
+  },
   "form": {
     "date": "Tarih",
     "dateError": "Geçerli bir tarih girin (YYYY-AA-GG)",
-    "otherDate": "Başka tarih",
-    "startTime": "Başlangıç saati",
-    "duration": "Süre",
+    "startTime": "Saat",
     "durationOther": "Diğer",
     "minutes": "Dakika",
-    "once": "Tek seferlik",
-    "weekly": "Her hafta",
-    "repeatOn": "Tekrar günleri",
-    "endsNever": "Bitiş tarihi yok",
-    "endsOn": "Bir tarihte bitsin",
-    "endDate": "Son gün",
-    "endError": "İlk dersten sonraki geçerli bir tarih girin"
+    "once": "Tek sefer",
+    "weekly": "Haftalık",
+    "endsOn": "Bitiş tarihi",
+    "endError": "İlk dersten sonra olmalı"
   },
   "session": {
     "title": "Ders",
     "gone": "Bu ders artık yok.",
-    "oneOff": "Tek seferlik ders",
-    "repeats": "Her hafta: {{days}}",
+    "repeats": "Haftalık · {{days}}",
     "until": "{{date}} tarihine kadar",
-    "openLesson": "Kayıtlı dersi aç",
-    "reschedule": "Bu dersi ertele",
+    "openLesson": "Dersi aç",
+    "reschedule": "Ertele",
     "rescheduleHint": "Yalnızca bu ders taşınır.",
-    "rescheduleHintSeries": "Yalnızca bu ders taşınır; haftalık program aynı kalır.",
-    "cancel": "Bu dersi iptal et",
-    "editSeries": "Haftalık programı düzenle",
-    "endSeries": "{{date}} tarihinden itibaren programı bitir",
+    "cancel": "İptal",
+    "editSeries": "Programı düzenle",
+    "endSeries": "Programı bitir",
     "delete": "Dersi sil"
   },
   "cancel": {
     "title": "Dersi iptal et",
-    "body": "{{name}} dersinde ne oldu?",
-    "plain": "Dersi iptal et",
-    "plainHint": "Takvimde iptal olarak görünür, ücret yazılmaz.",
-    "noShow": "Gelmedi, ücretlendir",
-    "noShowHint": "Ders kaydı ekranını “Gelmedi” durumuyla açar; ücretini yazabilirsiniz."
+    "plain": "İptal",
+    "plainHint": "Ücretlendirilmez",
+    "noShow": "Gelmedi",
+    "noShowHint": "Kaydet ve ücretlendir"
   },
   "end": {
     "title": "Program bitirilsin mi?",
-    "body": "{{date}} tarihinden sonraki dersler takvimden kalkar. Daha önce kaydettiğiniz dersler silinmez.",
+    "body": "{{date}} sonrasındaki dersler kalkar. Kayıtlı dersler kalır.",
     "action": "Programı bitir"
   },
   "delete": {
@@ -84,17 +80,13 @@
     "body": "Bu ders takvimden kaldırılacak."
   },
   "series": {
-    "from": "Değişiklikler {{date}} tarihinden itibaren geçerli olur. Önceki dersler olduğu gibi kalır."
+    "from": "{{date}} itibarıyla"
   },
   "upNext": {
-    "title": "Sıradaki ders",
-    "howDid": "Ders nasıl geçti?",
-    "leftOff": "Kaldığınız yer: {{topic}}",
-    "details": "Ayrıntılar"
+    "title": "Sıradaki ders"
   },
   "section": {
     "title": "Program",
-    "add": "Ders planla",
-    "empty": "Henüz planlanmış ders yok."
+    "add": "Planla"
   }
 }

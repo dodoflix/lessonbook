@@ -10,34 +10,31 @@
     "next": "Next {{period}}"
   },
   "empty": {
-    "title": "No lessons logged yet",
-    "body": "Earnings appear here as you log lessons and record payments.",
-    "action": "Log a lesson"
+    "title": "No earnings yet"
   },
   "summary": {
     "earned": "Earned",
     "received": "Received",
-    "outstanding": "Still owed to you",
-    "outstandingHint": "all time",
-    "hours": "Hours taught",
+    "outstanding": "Owed",
+    "hours": "Time",
     "lessons_one": "{{count}} lesson",
     "lessons_other": "{{count}} lessons"
   },
   "chart": {
     "bar": "{{label}}: {{amount}}",
-    "empty": "Nothing earned in {{period}}."
+    "empty": "No earnings"
   },
   "owes": {
-    "title": "Who owes you",
-    "none": "Nobody owes you anything. All settled.",
+    "title": "Unpaid",
+    "none": "All settled",
     "record": "Record payment"
   },
   "breakdown": {
-    "title": "By student and group",
+    "title": "Breakdown",
     "received": "{{amount}} received"
   },
   "payments": {
-    "title": "Payments received"
+    "title": "Payments"
   },
   "export": {
     "title": "Export",
@@ -92,16 +89,15 @@
     "editTitle": "Edit payment",
     "who": "Who paid?",
     "amount": "Amount ({{currency}})",
-    "outstanding": "Still owed: {{amount}}",
-    "amountError": "Enter an amount above zero.",
+    "amountError": "Enter an amount.",
     "date": "Date",
     "dateHint": "YYYY-MM-DD",
-    "dateError": "Use the format YYYY-MM-DD.",
-    "method": "Method",
-    "note": "Note (optional)",
+    "dateError": "Use YYYY-MM-DD.",
+    "note": "Note",
     "delete": "Delete payment",
     "deleteConfirm": "Tap again to delete",
-    "noAccounts": "Add a student first, then record what they pay."
+    "noAccounts": "Add a student first.",
+    "addNote": "Add note"
   },
   "lesson": {
     "n_one": "{{count}} lesson",
@@ -111,18 +107,13 @@
   },
   "rate": {
     "perLesson": "Rate per lesson",
-    "defaultLesson": "Uses default {{rate}}/lesson",
-    "hintLesson": "Per lesson"
+    "defaultLesson": "Default {{rate}}/lesson"
   },
   "billing": {
     "unit": "Charge by",
     "hour": "Hour",
     "lesson": "Lesson",
-    "length": "Lesson length",
-    "defaultLength": "Default length",
-    "minutes": "Minutes",
-    "rateHour": "Default rate per hour ({{currency}})",
-    "rateLesson": "Default rate per lesson ({{currency}})",
+    "length": "Length (min)",
     "pay": "Get paid",
     "perAccount": "Per student",
     "payday": "Monthly payday",
@@ -135,7 +126,7 @@
     "soFar": "{{amount}} so far",
     "list": "Paydays",
     "received": "Received",
-    "none": "Your paydays will appear here.",
+    "none": "No paydays yet",
     "editTitle": "Edit payday",
     "undo": "Undo payday",
     "undoConfirm": "Tap again to undo",

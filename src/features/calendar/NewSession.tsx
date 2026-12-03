@@ -8,8 +8,8 @@ import { OwnerPicker } from '@/features/capture/OwnerPicker';
 import { isValidDate, parseTime } from '@/features/capture/schedule';
 import { closeSheet } from '@/features/capture/util';
 import { useT } from '@/i18n';
-import { Chip, Field, Segmented, Sheet, Text } from '@/ui/kit';
-import { space, useTheme } from '@/ui/theme';
+import { Chip, Field, IconButton, Segmented, Sheet } from '@/ui/kit';
+import { space } from '@/ui/theme';
 
 import { scheduleOneOff, scheduleWeekly } from './actions';
 import { ConflictNote, useDraftConflict, WeekdayChips, WhenFields, type WhenDraft } from './forms';
@@ -18,7 +18,6 @@ import { hhmm, minutes } from './occurrences';
 /** Schedule a one-off session or a weekly series (several weekdays at once). */
 export function NewSession({ date, time, ownerId }: { date: string; time?: string; ownerId?: string }) {
   const t = useT();
-  const { c } = useTheme();
   const { lessonMinutes } = useSettings();
   const owners = useOwners() ?? [];
   const [owner, setOwner] = useState<Owner | null>(() => owners.find((o) => o.id === ownerId) ?? null);
@@ -46,7 +45,7 @@ export function NewSession({ date, time, ownerId }: { date: string; time?: strin
   }
 
   return (
-    <Sheet title={t('calendar.new.title')} onClose={closeSheet} primary={{ label: t('common.actions.save'), onPress: submit, disabled: !valid, loading: saving }}>
+    <Sheet stable title={t('calendar.new.title')} onClose={closeSheet} primary={{ label: t('common.actions.save'), onPress: submit, disabled: !valid, loading: saving }}>
       <OwnerPicker owners={owners} value={owner} onChange={setOwner} />
       <WhenFields value={when} onChange={setWhen} />
       <Segmented<'once' | 'weekly'>
@@ -59,15 +58,19 @@ export function NewSession({ date, time, ownerId }: { date: string; time?: strin
       />
       {weekly ? (
         <View style={{ gap: space.md }}>
-          <Text variant="label" color={c.muted}>
-            {t('calendar.form.repeatOn')}
-          </Text>
           <WeekdayChips value={weekdays} onChange={setPicked} />
-          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.sm }}>
-            <Chip label={t('calendar.form.endsNever')} selected={!ends} onPress={() => setEnds(false)} />
-            <Chip label={t('calendar.form.endsOn')} icon="calendar" selected={ends} onPress={() => setEnds(true)} />
-          </View>
-          {ends ? <Field label={t('calendar.form.endDate')} value={endsOn} onChangeText={setEndsOn} placeholder="YYYY-MM-DD" error={endOk ? undefined : t('calendar.form.endError')} style={{ maxWidth: 200 }} /> : null}
+          {ends ? (
+            <View style={{ flexDirection: 'row', alignItems: 'flex-start', gap: space.sm }}>
+              <View style={{ flex: 1, maxWidth: 200 }}>
+                <Field accessibilityLabel={t('calendar.form.endsOn')} value={endsOn} onChangeText={setEndsOn} placeholder="YYYY-MM-DD" autoFocus error={endOk || !endsOn ? undefined : t('calendar.form.endError')} />
+              </View>
+              <IconButton icon="x" label={t('common.actions.close')} onPress={() => { setEnds(false); setEndsOn(''); }} style={{ marginTop: 2 }} />
+            </View>
+          ) : (
+            <View style={{ alignSelf: 'flex-start' }}>
+              <Chip icon="plus" label={t('calendar.form.endsOn')} onPress={() => setEnds(true)} />
+            </View>
+          )}
         </View>
       ) : null}
       <ConflictNote with={clash} owners={owners} />

@@ -2,27 +2,22 @@ import { useState } from 'react';
 import { View } from 'react-native';
 
 import { setSetting, useSettings } from '@/db/settings';
-import { useFormat } from '@/domain/format';
 import { parseMoney } from '@/domain/money';
 import { useT } from '@/i18n';
 import { changePaydayDay } from './payday';
-import { Chip, Field, Segmented, Select, Text } from '@/ui/kit';
+import { Field, Segmented, Select, Text } from '@/ui/kit';
 import { space, useTheme } from '@/ui/theme';
 
-const LENGTHS = [30, 40, 45, 50, 60];
 const DAYS = Array.from({ length: 31 }, (_, i) => i + 1);
 
 /** Settings rows for how the teacher charges and gets paid. Render inside the billing card. */
 export function BillingSettings() {
   const t = useT();
-  const f = useFormat();
   const { c } = useTheme();
   const s = useSettings();
   const [rate, setRate] = useState<string | null>(null);
   const [minutes, setMinutes] = useState<string | null>(null);
-  const [custom, setCustom] = useState(false);
   const lesson = s.billingUnit === 'lesson';
-  const typing = custom || !LENGTHS.includes(s.lessonMinutes);
 
   return (
     <>
@@ -40,19 +35,23 @@ export function BillingSettings() {
         />
       </View>
 
-      <View style={{ gap: space.sm }}>
-        <Text variant="label" color={c.muted}>
-          {t(lesson ? 'money.billing.length' : 'money.billing.defaultLength')}
-        </Text>
-        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.sm }}>
-          {LENGTHS.map((m) => (
-            <Chip key={m} label={f.duration(m)} selected={s.lessonMinutes === m && !custom} onPress={() => { setSetting('lessonMinutes', m); setCustom(false); setMinutes(null); }} />
-          ))}
-          <Chip label={t('money.lesson.other')} selected={typing} onPress={() => setCustom(true)} />
-        </View>
-        {typing ? (
+      <View style={{ flexDirection: 'row', gap: space.md }}>
+        <View style={{ flex: 1 }}>
           <Field
-            label={t('money.billing.minutes')}
+            label={t(lesson ? 'money.rate.perLesson' : 'people.form.rate')}
+            value={rate ?? (s.defaultRateCents ? String(s.defaultRateCents / 100) : '')}
+            onChangeText={setRate}
+            onBlur={() => {
+              if (rate !== null) setSetting('defaultRateCents', Math.max(0, parseMoney(rate) ?? 0));
+              setRate(null);
+            }}
+            keyboardType="decimal-pad"
+            placeholder="0"
+          />
+        </View>
+        <View style={{ flex: 1 }}>
+          <Field
+            label={t('money.billing.length')}
             value={minutes ?? String(s.lessonMinutes)}
             keyboardType="number-pad"
             onChangeText={(v) => {
@@ -61,22 +60,9 @@ export function BillingSettings() {
               if (m >= 5 && m <= 480) setSetting('lessonMinutes', m);
             }}
             onBlur={() => setMinutes(null)}
-            style={{ maxWidth: 160 }}
           />
-        ) : null}
+        </View>
       </View>
-
-      <Field
-        label={t(lesson ? 'money.billing.rateLesson' : 'money.billing.rateHour', { currency: s.currency })}
-        value={rate ?? (s.defaultRateCents ? String(s.defaultRateCents / 100) : '')}
-        onChangeText={setRate}
-        onBlur={() => {
-          if (rate !== null) setSetting('defaultRateCents', Math.max(0, parseMoney(rate) ?? 0));
-          setRate(null);
-        }}
-        keyboardType="decimal-pad"
-        placeholder="0"
-      />
 
       <View style={{ gap: space.sm }}>
         <Text variant="label" color={c.muted}>

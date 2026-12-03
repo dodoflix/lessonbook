@@ -10,34 +10,31 @@
     "next": "Sonraki {{period}}"
   },
   "empty": {
-    "title": "Henüz kayıtlı ders yok",
-    "body": "Ders kaydettikçe ve ödeme girdikçe kazancınız burada görünür.",
-    "action": "Ders kaydet"
+    "title": "Henüz kazanç yok"
   },
   "summary": {
     "earned": "Kazanç",
     "received": "Tahsil edilen",
-    "outstanding": "Tahsil edilecek",
-    "outstandingHint": "tüm zamanlar",
-    "hours": "Ders süresi",
+    "outstanding": "Alacak",
+    "hours": "Süre",
     "lessons_one": "{{count}} ders",
     "lessons_other": "{{count}} ders"
   },
   "chart": {
     "bar": "{{label}}: {{amount}}",
-    "empty": "{{period}} döneminde kazanç yok."
+    "empty": "Kazanç yok"
   },
   "owes": {
-    "title": "Ödeme bekleyenler",
-    "none": "Kimsenin borcu yok. Tüm hesaplar denk.",
+    "title": "Ödenmemiş",
+    "none": "Hepsi tamam",
     "record": "Ödeme kaydet"
   },
   "breakdown": {
-    "title": "Öğrenci ve gruba göre",
+    "title": "Dağılım",
     "received": "{{amount}} tahsil edildi"
   },
   "payments": {
-    "title": "Alınan ödemeler"
+    "title": "Ödemeler"
   },
   "export": {
     "title": "Dışa aktar",
@@ -92,16 +89,15 @@
     "editTitle": "Ödemeyi düzenle",
     "who": "Kim ödedi?",
     "amount": "Tutar ({{currency}})",
-    "outstanding": "Kalan borç: {{amount}}",
-    "amountError": "Sıfırdan büyük bir tutar girin.",
+    "amountError": "Bir tutar girin.",
     "date": "Tarih",
     "dateHint": "YYYY-AA-GG",
-    "dateError": "Tarihi YYYY-AA-GG biçiminde girin.",
-    "method": "Yöntem",
-    "note": "Not (isteğe bağlı)",
+    "dateError": "YYYY-AA-GG biçimini kullanın.",
+    "note": "Not",
     "delete": "Ödemeyi sil",
     "deleteConfirm": "Silmek için tekrar dokunun",
-    "noAccounts": "Önce bir öğrenci ekleyin, sonra aldığınız ödemeleri kaydedin."
+    "noAccounts": "Önce öğrenci ekleyin.",
+    "addNote": "Not ekle"
   },
   "lesson": {
     "n_one": "{{count}} ders",
@@ -111,18 +107,13 @@
   },
   "rate": {
     "perLesson": "Ders başı ücret",
-    "defaultLesson": "Varsayılan {{rate}}/ders kullanılır",
-    "hintLesson": "Ders başına"
+    "defaultLesson": "Varsayılan {{rate}}/ders"
   },
   "billing": {
-    "unit": "Ücretlendirme",
+    "unit": "Ücret birimi",
     "hour": "Saat",
     "lesson": "Ders",
-    "length": "Ders süresi",
-    "defaultLength": "Varsayılan süre",
-    "minutes": "Dakika",
-    "rateHour": "Varsayılan saat ücreti ({{currency}})",
-    "rateLesson": "Varsayılan ders ücreti ({{currency}})",
+    "length": "Süre (dk)",
     "pay": "Ödeme şekli",
     "perAccount": "Öğrenci başına",
     "payday": "Aylık maaş günü",
@@ -135,7 +126,7 @@
     "soFar": "şimdiye kadar {{amount}}",
     "list": "Maaş günleri",
     "received": "Alındı",
-    "none": "Maaş günleriniz burada görünür.",
+    "none": "Henüz maaş günü yok",
     "editTitle": "Maaş gününü düzenle",
     "undo": "Maaş gününü geri al",
     "undoConfirm": "Geri almak için tekrar dokunun",

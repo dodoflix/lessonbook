@@ -4,8 +4,8 @@ import { View } from 'react-native';
 import type { AttendanceStatus, HomeworkStatus, Lesson } from '@/db/schema';
 import { useFormat } from '@/domain/format';
 import { useT } from '@/i18n';
-import { Capped, ListRow, Section, Text } from '@/ui/kit';
-import { space, useTheme } from '@/ui/theme';
+import { Capped, ListRow, Section } from '@/ui/kit';
+import { space } from '@/ui/theme';
 
 import { effectiveAttendance } from './logic';
 import { Badge } from './ui';
@@ -14,14 +14,13 @@ import { Badge } from './ui';
 export function LessonsSection({ lessons }: { lessons: (Lesson & { att?: AttendanceStatus | null })[] }) {
   const t = useT();
   const f = useFormat();
-  const { c } = useTheme();
 
   const hw = (s: HomeworkStatus) => ({ done: t('people.lessons.hwDone'), partial: t('people.lessons.hwPartial'), missed: t('people.lessons.hwMissed') })[s];
   const tone = (s: HomeworkStatus) => (({ done: 'success', partial: 'warning', missed: 'danger' }) as const)[s];
 
+  if (!lessons.length) return null;
   return (
     <Section title={t('people.lessons.title')} icon="book-open" tint="students">
-      {lessons.length ? null : <Text color={c.muted}>{t('people.lessons.empty')}</Text>}
       <Capped items={lessons} limit={8}>
         {(rows) =>
           rows.map((l, i) => {

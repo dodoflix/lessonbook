@@ -7,7 +7,7 @@
   },
   "checkin": {
     "title": "How did the lesson with {{name}} go?",
-    "body": "Log it in one tap, or mark it as cancelled."
+    "body": "Log it in one tap."
   },
   "test": {
     "title": "Test reminder",
@@ -18,8 +18,8 @@
     "cancelled": "Cancelled"
   },
   "prompt": {
-    "title": "Get reminded about your lessons?",
-    "body": "Lessonbook can nudge you before each class and ask afterwards whether it happened. Everything stays on your device.",
+    "title": "Class reminders?",
+    "body": "A nudge before each class, a check-in after.",
     "later": "Not now",
     "allow": "Allow notifications"
   },
@@ -30,18 +30,13 @@
     "title": "Reminders",
     "before": "Before class",
     "off": "Off",
-    "on": "On",
     "checkIn": "After class",
-    "checkInHint": "Asks whether the lesson happened, so one tap logs it and your earnings.",
-    "granted": "Notifications are allowed.",
-    "undetermined": "Allow notifications to get reminders.",
-    "denied": "Notifications are blocked for Lessonbook. Turn them on in your device settings to get reminders.",
-    "deniedWeb": "Notifications are blocked for this site. Allow them in your browser's site settings; reminders still appear inside Lessonbook while it is open.",
-    "unsupported": "This browser can't show system notifications. Reminders appear inside Lessonbook while it is open.",
-    "webNote": "On desktop, reminders appear while Lessonbook is open.",
+    "denied": "Notifications are blocked. Turn them on in device settings.",
+    "deniedWeb": "Blocked in browser settings.",
+    "unsupported": "Not supported in this browser.",
     "allow": "Allow notifications",
     "openSettings": "Open settings",
-    "test": "Send a test reminder",
-    "testSent": "Your test reminder arrives in 5 seconds."
+    "test": "Send test",
+    "testSent": "Test sent"
   }
 }

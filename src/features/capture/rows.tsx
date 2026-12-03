@@ -14,7 +14,7 @@ import type { Owner } from './data';
 import type { AgendaItem } from './schedule';
 
 /** Session (or unscheduled lesson) on Today: one-tap Complete once it started, ✓ with the topic once logged. */
-export function AgendaRow({ item, owner, lastTopic, now, onPress, onComplete }: { item: AgendaItem; owner: Owner; lastTopic?: string; now: Now; onPress: () => void; onComplete: () => void }) {
+export function AgendaRow({ item, owner, now, onPress, onComplete }: { item: AgendaItem; owner: Owner; now: Now; onPress: () => void; onComplete: () => void }) {
   const t = useT();
   const f = useFormat();
   const { c } = useTheme();
@@ -22,12 +22,14 @@ export function AgendaRow({ item, owner, lastTopic, now, onPress, onComplete }: 
   const state: OccurrenceState = occurrence ? occurrenceState(occurrence, now.date, now.time) : lesson!.status;
   const cancelled = state === 'cancelled';
   const when = [item.time ? f.time(item.time) : null, f.duration(item.durationMin)].filter(Boolean).join(' · ');
-  const note = occurrence ? countdown(occurrence, state, now, t, f) : null;
+  const note = occurrence && state !== 'upcoming' ? countdown(occurrence, state, now, t, f) : null; // the Up next card already counts down
   const detail = lesson
     ? [lesson.status === 'done' ? null : t(`capture.status.${lesson.status}`), lesson.topic].filter(Boolean).join(' · ') || t('capture.today.logged')
     : cancelled
       ? null
-      : [state === 'checkin' ? t('calendar.state.checkin') : note, lastTopic ? t('capture.today.last', { topic: lastTopic }) : null].filter(Boolean).join(' · ') || null;
+      : state === 'checkin'
+        ? t('calendar.state.checkin')
+        : note;
   return (
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.md, paddingRight: space.md }}>
       <PressableScale
@@ -69,11 +71,11 @@ export function LessonRow({ lesson, owner, onPress }: { lesson: Lesson; owner: O
   const t = useT();
   const f = useFormat();
   const { c } = useTheme();
-  const topic = lesson.topic || t('capture.today.noTopic');
+  const subtitle = [lesson.status === 'done' ? null : t(`capture.status.${lesson.status}`), lesson.topic].filter(Boolean).join(' · ') || undefined;
   return (
     <ListRow
       title={owner.name}
-      subtitle={lesson.status === 'done' ? topic : `${t(`capture.status.${lesson.status}`)} · ${topic}`}
+      subtitle={subtitle}
       leading={<Avatar name={owner.name} avatar={owner.avatar} seed={owner.id} color={owner.color} group={owner.kind === 'group'} />}
       trailing={
         <Text variant="small" color={c.muted} tabular>

@@ -12,15 +12,11 @@ import { useT } from '@/i18n';
 import { Avatar, Button, Capped, Card, EmptyState, HeaderGlow, Icon, IconButton, ListRow, Segmented, TabBarInset, Text } from '@/ui/kit';
 import { radius, space, type, useLayout, useTheme } from '@/ui/theme';
 
-type StudentRow = Student & { last_date: string | null };
-type GroupRow = Group & { members: number; last_date: string | null };
-
-const LAST = (col: string, alias: string) => `(SELECT MAX(date) FROM lessons l WHERE l.${col} = ${alias}.id AND l.deleted = 0 AND l.status = 'done')`;
+type GroupRow = Group & { members: number };
 
 /** Students | Groups list with search and an archive toggle; the left pane on wide screens. */
 export function PeopleList() {
   const t = useT();
-  const f = useFormat();
   const { c, sections, shadows } = useTheme();
   const { wide } = useLayout();
   const insets = useSafeAreaInsets();
@@ -33,9 +29,9 @@ export function PeopleList() {
   const [archived, setArchived] = useState(false);
   const searchRef = useRef<ComponentRef<typeof TextInput>>(null);
 
-  const students = useQuery<StudentRow>(`SELECT s.*, ${LAST('student_id', 's')} AS last_date FROM students s WHERE s.deleted = 0 ORDER BY s.name COLLATE NOCASE`);
+  const students = useQuery<Student>('SELECT * FROM students WHERE deleted = 0 ORDER BY name COLLATE NOCASE');
   const groups = useQuery<GroupRow>(
-    `SELECT g.*, ${LAST('group_id', 'g')} AS last_date,
+    `SELECT g.*,
        (SELECT COUNT(*) FROM group_members m JOIN students s ON s.id = m.student_id AND s.deleted = 0 WHERE m.group_id = g.id AND m.deleted = 0) AS members
      FROM groups g WHERE g.deleted = 0 ORDER BY g.name COLLATE NOCASE`,
   );
@@ -124,7 +120,6 @@ export function PeopleList() {
             icon={tab === 'students' ? 'user-plus' : 'users'}
             tint="students"
             title={tab === 'students' ? t('people.list.noStudents') : t('people.list.noGroups')}
-            body={tab === 'students' ? t('people.list.noStudentsBody') : t('people.list.noGroupsBody')}
             action={<Button kind="primary" icon="plus" label={tab === 'students' ? t('people.list.addStudent') : t('people.list.addGroup')} onPress={add} />}
           />
         ) : rows.length === 0 && (students || groups) ? (
@@ -134,20 +129,18 @@ export function PeopleList() {
         ) : null}
 
         {rows.length ? (
-          <Capped items={rows as (StudentRow | GroupRow)[]} limit={25}>
+          <Capped items={rows as (Student | GroupRow)[]} limit={25}>
             {(shown) => (
               <Card padded={false} style={{ padding: space.xs }}>
                 {tab === 'students'
-                  ? (shown as readonly StudentRow[]).map((s, i) => (
+                  ? (shown as readonly Student[]).map((s, i) => (
                       <PersonRow
                         key={s.id}
                         index={i}
                         account={{ studentId: s.id }}
                         title={s.name}
                         avatar={<Avatar name={s.name} avatar={s.avatar} seed={s.id} color={s.color} />}
-                        subtitle={[s.subject, s.archived ? t('people.archived') : s.last_date ? t('people.list.lastLesson', { day: f.relativeDay(s.last_date) }) : t('people.list.noLessons')]
-                          .filter(Boolean)
-                          .join(' · ')}
+                        subtitle={[s.subject, s.archived ? t('people.archived') : ''].filter(Boolean).join(' · ')}
                         currency={currency}
                         selected={selected === s.id}
                         onPress={() => router.push({ pathname: '/students/[id]', params: { id: s.id } })}
@@ -160,12 +153,7 @@ export function PeopleList() {
                         account={g.billing === 'group' ? { groupId: g.id } : undefined}
                         title={g.name}
                         avatar={<Avatar name={g.name} color={g.color} group />}
-                        subtitle={[
-                          t('people.list.members', { count: g.members }),
-                          g.archived ? t('people.archived') : g.last_date ? t('people.list.lastLesson', { day: f.relativeDay(g.last_date) }) : '',
-                        ]
-                          .filter(Boolean)
-                          .join(' · ')}
+                        subtitle={[t('people.list.members', { count: g.members }), g.archived ? t('people.archived') : ''].filter(Boolean).join(' · ')}
                         currency={currency}
                         selected={selected === g.id}
                         onPress={() => router.push({ pathname: '/students/group/[id]', params: { id: g.id } })}

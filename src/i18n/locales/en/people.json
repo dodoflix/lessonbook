@@ -4,8 +4,8 @@
   "guardian": "Guardian",
   "student": "Student",
   "actions": {
-    "payment": "Record payment",
-    "report": "Progress report"
+    "payment": "Payment",
+    "report": "Report"
   },
   "stats": {
     "attendance": "Attendance {{pct}}",
@@ -14,12 +14,10 @@
     "lessons_other": "{{count}} lessons"
   },
   "notFound": {
-    "title": "Not found",
-    "body": "It may have been deleted. Pick another one from the list."
+    "title": "Not found"
   },
   "pick": {
-    "title": "Pick a student or group",
-    "body": "Their syllabus, lessons and progress show up here."
+    "title": "Pick a student"
   },
   "list": {
     "students": "Students",
@@ -28,37 +26,30 @@
     "addGroup": "Add group",
     "clearSearch": "Clear search",
     "searchHint": "Search ( / )",
-    "lastLesson": "Last lesson {{day}}",
-    "noLessons": "No lessons yet",
     "members_one": "{{count}} student",
     "members_other": "{{count}} students",
     "noStudents": "No students yet",
-    "noStudentsBody": "Add your first student. A name is all you need.",
     "noGroups": "No groups yet",
-    "noGroupsBody": "Create a class, course or small group to log lessons and billing together.",
-    "noMatches": "Nothing matches your search",
-    "showArchived": "Show archived ({{count}})",
+    "noMatches": "No matches",
+    "showArchived": "Archived ({{count}})",
     "hideArchived": "Hide archived"
   },
   "leftOff": {
-    "title": "Where we left off",
-    "empty": "No lessons logged yet. The latest one will show up here.",
+    "title": "Last lesson",
     "homework": "Homework"
   },
   "syllabus": {
     "title": "Syllabus",
-    "empty": "No topics yet. Add them below and tick them off as you cover them.",
-    "progress": "{{covered}} of {{total}} covered",
-    "coveredOn": "Covered {{date}}",
-    "add": "Add a topic",
+    "progress": "{{covered}}/{{total}}",
+    "coveredOn": "{{date}}",
+    "add": "New topic",
     "addLabel": "Add topic",
     "moveUp": "Move up",
     "moveDown": "Move down",
     "remove": "Remove {{title}}"
   },
   "lessons": {
-    "title": "Lessons",
-    "empty": "No lessons yet.",
+    "title": "Earlier",
     "noTopic": "No topic",
     "cancelled": "Cancelled",
     "noShow": "No-show",
@@ -71,9 +62,7 @@
   },
   "scores": {
     "title": "Scores",
-    "add": "Add score",
-    "empty": "No scores yet. Add quiz or test results to see progress.",
-    "titleLabel": "Title",
+    "add": "Add",
     "titlePlaceholder": "Quiz, test, essay…",
     "untitled": "Assessment",
     "score": "Score",
@@ -96,11 +85,10 @@
   "group": {
     "members": "Members",
     "addStudent": "Add student",
-    "noMembers": "No members yet. Add students to get started.",
-    "attendance": "Attended {{attended}} of {{total}} ({{pct}})",
+    "attendance": "{{attended}}/{{total}} · {{pct}}",
     "remove": "Remove {{name}} from the group",
     "billingGroup": "Group pays",
-    "billingEach": "Each student pays",
+    "billingEach": "Each pays",
     "rate": "{{rate}}/h"
   },
   "form": {
@@ -111,47 +99,37 @@
     "name": "Name",
     "groupName": "Group name",
     "subject": "Subject",
-    "subjectPlaceholder": "Maths, Piano, Spanish…",
     "color": "Color",
     "colorN": "Color {{n}}",
     "rate": "Hourly rate",
-    "rateDefault": "Uses default {{rate}}/h",
-    "rateNone": "No rate set (lessons unbilled)",
-    "rateInvalid": "Enter an amount, e.g. 40",
-    "ratePer": "Per hour",
-    "more": "More details",
-    "guardianName": "Parent / guardian name",
-    "guardianContact": "Parent phone or email",
-    "studentContact": "Student phone or email",
+    "rateDefault": "Default {{rate}}/h",
+    "rateNone": "No rate",
+    "rateInvalid": "Invalid amount",
+    "more": "Add details",
+    "guardianName": "Parent",
+    "guardianContact": "Parent contact",
+    "studentContact": "Student contact",
     "notes": "Notes",
-    "billing": "Who pays?",
     "billingGroup": "Group pays",
-    "billingEach": "Each student pays",
-    "billingGroupHint": "One charge per lesson to the whole group (school, centre).",
-    "billingEachHint": "Every student who attends is charged separately.",
-    "members": "Members ({{count}})",
-    "noStudents": "No students yet. Add students first, then put them in a group.",
+    "billingEach": "Each pays",
+    "noStudents": "No students yet",
     "archiveStudent": "Archive student",
     "restoreStudent": "Restore student",
     "archiveGroup": "Archive group",
     "restoreGroup": "Restore group",
-    "archiveHint": "Archived students leave your lists; their lessons and payments are kept.",
-    "restoreHint": "The student will show up in your lists again.",
     "deleteStudent": "Delete student",
     "deleteGroup": "Delete group",
-    "deleteStudentWarning": "Delete {{name}} with all lessons, scores and payments? Archive instead to keep the history.",
-    "deleteGroupWarning": "Delete {{name}} with all lessons, syllabus and payments? Archive instead to keep the history."
+    "deleteStudentWarning": "Delete {{name}} and all their data?",
+    "deleteGroupWarning": "Delete {{name}} and all its data?"
   },
   "report": {
-    "screenTitle": "Progress report",
+    "screenTitle": "Report",
     "title": "Progress report: {{name}}",
     "thisMonth": "This month",
     "lastMonth": "Last month",
     "term": "Last 90 days",
     "all": "All time",
-    "noteLabel": "Note for parents (optional)",
-    "notePlaceholder": "e.g. Worked hard this month…",
-    "print": "Print / Save PDF",
+    "noteLabel": "Note for parents",
     "copied": "Copied",
     "summary": "Summary",
     "noLessons": "No lessons recorded in this period.",

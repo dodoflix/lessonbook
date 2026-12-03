@@ -2,16 +2,17 @@ import { router } from 'expo-router';
 import { Pressable, View } from 'react-native';
 
 import { save } from '@/db/db';
+import { useSettings } from '@/db/settings';
 import type { HomeworkStatus } from '@/db/schema';
 import { useFormat } from '@/domain/format';
 import { ScheduleSection } from '@/features/calendar/ScheduleSection';
 import { useAccountBalance } from '@/features/money/balance';
 import { useT } from '@/i18n';
-import { Avatar, Button, Card, Chip, Screen, Section, Text } from '@/ui/kit';
+import { Avatar, Card, Chip, Screen, Section, Text } from '@/ui/kit';
 import { radius, space, useTheme } from '@/ui/theme';
 
 import { useStudent, useStudentLessons } from './data';
-import { ActionRow, BalanceSection, ContactLink, DetailHeader, Loading, NotFound } from './DetailBits';
+import { Action, ActionRow, BalanceSection, ContactLink, DetailHeader, Loading, NotFound } from './DetailBits';
 import { LessonsSection } from './LessonsSection';
 import { attendanceStats, effectiveAttendance, homeworkRate } from './logic';
 import { ScoresSection } from './ScoresSection';
@@ -24,6 +25,7 @@ export function StudentDetail({ id }: { id: string }) {
   const student = useStudent(id);
   const lessons = useStudentLessons(id);
   const balance = useAccountBalance({ studentId: id });
+  const { payMode } = useSettings();
   if (student === undefined || lessons === undefined) return <Loading />;
   if (student === null) return <NotFound />;
 
@@ -60,15 +62,15 @@ export function StudentDetail({ id }: { id: string }) {
           </View>
         ) : null}
         <ActionRow>
-          <Button kind="primary" icon="plus" label={t('common.logLesson')} onPress={() => router.push({ pathname: '/log', params: { studentId: id } })} />
-          <Button icon="credit-card" label={t('people.actions.payment')} onPress={() => router.push({ pathname: '/payment', params: { studentId: id } })} />
-          <Button icon="file-text" label={t('people.actions.report')} onPress={() => router.push({ pathname: '/report/[id]', params: { id } })} />
-          <Button icon="edit-2" label={t('common.actions.edit')} onPress={() => router.push({ pathname: '/student-form', params: { id } })} />
+          <Action primary icon="plus" label={t('common.logLesson')} onPress={() => router.push({ pathname: '/log', params: { studentId: id } })} />
+          {payMode === 'payday' ? null : <Action icon="credit-card" label={t('people.actions.payment')} onPress={() => router.push({ pathname: '/payment', params: { studentId: id } })} />}
+          <Action icon="file-text" label={t('people.actions.report')} onPress={() => router.push({ pathname: '/report/[id]', params: { id } })} />
+          <Action icon="edit-2" label={t('common.actions.edit')} onPress={() => router.push({ pathname: '/student-form', params: { id } })} />
         </ActionRow>
       </DetailHeader>
 
-      <Section title={t('people.leftOff.title')} icon="flag" tint="students">
-        {last ? (
+      {last ? (
+        <Section title={t('people.leftOff.title')} icon="flag" tint="students">
           <Card style={{ gap: space.xs }}>
             <Text variant="small" color={c.muted}>
               {f.relativeDay(last.date)} · {f.duration(last.duration_min)}
@@ -89,14 +91,12 @@ export function StudentDetail({ id }: { id: string }) {
               </View>
             ) : null}
           </Card>
-        ) : (
-          <Text color={c.muted}>{t('people.leftOff.empty')}</Text>
-        )}
-      </Section>
+        </Section>
+      ) : null}
 
       <ScheduleSection owner={{ studentId: id }} />
       <SyllabusSection owner={{ studentId: id }} />
-      <LessonsSection lessons={lessons} />
+      <LessonsSection lessons={lessons.filter((l) => l !== last)} />
       <ScoresSection studentId={id} />
 
       {balance && (balance.billedCents || balance.paidCents) ? <BalanceSection balance={balance} /> : null}

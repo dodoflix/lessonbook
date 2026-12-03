@@ -40,6 +40,7 @@ function Body({ initial, nextColor, students, memberIds }: { initial: Group | nu
   const [billing, setBilling] = useState<GroupBilling>(initial?.billing ?? 'group');
   const [picked, setPicked] = useState(new Set(memberIds));
   const [busy, setBusy] = useState(false);
+  const [more, setMore] = useState(false);
 
   const rateCents = parseMoney(rate);
   const rateBad = rate.trim() !== '' && rateCents === null;
@@ -62,41 +63,21 @@ function Body({ initial, nextColor, students, memberIds }: { initial: Group | nu
       title={initial ? t('people.form.editGroup') : t('people.form.newGroup')}
       onClose={close}
       primary={{ label: t('common.actions.save'), onPress: submit, disabled: !canSave, loading: busy }}>
-      <Field label={t('people.form.groupName')} value={name} onChangeText={setName} autoFocus autoCapitalize="words" onSubmitEditing={submit} returnKeyType="done" />
-      <SubjectField value={subject} onChange={setSubject} />
-      <View style={{ gap: space.sm }}>
-        <Text variant="label" color={c.muted}>
-          {t('people.form.color')}
-        </Text>
-        <Swatches value={color} onChange={setColor} />
-      </View>
-      <View style={{ gap: space.sm }}>
-        <Text variant="label" color={c.muted}>
-          {t('people.form.billing')}
-        </Text>
-        <Segmented
-          value={billing}
-          onChange={setBilling}
-          options={[
-            { value: 'group', label: t('people.form.billingGroup') },
-            { value: 'per_student', label: t('people.form.billingEach') },
-          ]}
-        />
-        <Text variant="small" color={c.muted}>
-          {billing === 'group' ? t('people.form.billingGroupHint') : t('people.form.billingEachHint')}
-        </Text>
-      </View>
       <Field
-        label={t(lesson ? 'money.rate.perLesson' : 'people.form.rate')}
-        value={rate}
-        onChangeText={setRate}
-        keyboardType="decimal-pad"
-        placeholder={defaultRateCents > 0 ? t(lesson ? 'money.rate.defaultLesson' : 'people.form.rateDefault', { rate: f.money(defaultRateCents, currency) }) : t('people.form.rateNone')}
-        error={rateBad ? t('people.form.rateInvalid') : undefined}
+        placeholder={t('people.form.groupName')}
+        accessibilityLabel={t('people.form.groupName')}
+        value={name}
+        onChangeText={setName}
+        autoFocus
+        autoCapitalize="words"
+        onSubmitEditing={submit}
+        returnKeyType="done"
       />
+      <SubjectField value={subject} onChange={setSubject} />
       {students.length ? (
         <MultiSelect
-          label={t('people.form.members', { count: picked.size })}
+          title={t('people.group.members')}
+          placeholder={t('people.group.addStudent')}
           values={[...picked]}
           onChange={(ids) => setPicked(new Set(ids))}
           options={students.map((s) => ({
@@ -109,26 +90,54 @@ function Body({ initial, nextColor, students, memberIds }: { initial: Group | nu
       ) : (
         <Text color={c.muted}>{t('people.form.noStudents')}</Text>
       )}
-      {initial ? (
-        <View style={{ gap: space.md, marginTop: space.md }}>
-          <Button
-            icon={initial.archived ? 'rotate-ccw' : 'archive'}
-            label={initial.archived ? t('people.form.restoreGroup') : t('people.form.archiveGroup')}
-            onPress={async () => {
-              await save('groups', { id: initial.id, archived: initial.archived ? 0 : 1 });
-              router.back();
-            }}
+      {more ? (
+        <>
+          <Segmented
+            value={billing}
+            onChange={setBilling}
+            options={[
+              { value: 'group', label: t('people.form.billingGroup') },
+              { value: 'per_student', label: t('people.form.billingEach') },
+            ]}
           />
-          <ConfirmDelete
-            label={t('people.form.deleteGroup')}
-            warning={t('people.form.deleteGroupWarning', { name: initial.name })}
-            onConfirm={async () => {
-              await deleteGroup(initial.id);
-              router.replace('/students');
-            }}
+          <Field
+            label={t(lesson ? 'money.rate.perLesson' : 'people.form.rate')}
+            value={rate}
+            onChangeText={setRate}
+            keyboardType="decimal-pad"
+            placeholder={defaultRateCents > 0 ? t(lesson ? 'money.rate.defaultLesson' : 'people.form.rateDefault', { rate: f.money(defaultRateCents, currency) }) : t('people.form.rateNone')}
+            error={rateBad ? t('people.form.rateInvalid') : undefined}
           />
-        </View>
-      ) : null}
+          <View style={{ gap: space.sm }}>
+            <Text variant="label" color={c.muted}>
+              {t('people.form.color')}
+            </Text>
+            <Swatches value={color} onChange={setColor} />
+          </View>
+          {initial ? (
+            <View style={{ gap: space.md, marginTop: space.md }}>
+              <Button
+                icon={initial.archived ? 'rotate-ccw' : 'archive'}
+                label={initial.archived ? t('people.form.restoreGroup') : t('people.form.archiveGroup')}
+                onPress={async () => {
+                  await save('groups', { id: initial.id, archived: initial.archived ? 0 : 1 });
+                  router.back();
+                }}
+              />
+              <ConfirmDelete
+                label={t('people.form.deleteGroup')}
+                warning={t('people.form.deleteGroupWarning', { name: initial.name })}
+                onConfirm={async () => {
+                  await deleteGroup(initial.id);
+                  router.replace('/students');
+                }}
+              />
+            </View>
+          ) : null}
+        </>
+      ) : (
+        <Button kind="ghost" icon="plus" label={t('people.form.more')} onPress={() => setMore(true)} style={{ alignSelf: 'flex-start' }} />
+      )}
     </Sheet>
   );
 }

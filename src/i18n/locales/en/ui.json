@@ -5,7 +5,7 @@
     },
     "milestone": {
       "title": "Lesson #{{count}} logged!",
-      "body": "What a milestone. Keep it up!"
+      "body": "Keep it up!"
     },
     "syllabus": {
       "title": "Syllabus complete!",

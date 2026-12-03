@@ -68,10 +68,10 @@ export default function ReportScreen() {
             <Chip key={k} label={label[k]} selected={k === kind} onPress={() => setKind(k)} />
           ))}
         </View>
-        <Field label={t('people.report.noteLabel')} value={note} onChangeText={setNote} placeholder={t('people.report.notePlaceholder')} multiline />
+        <Field value={note} onChangeText={setNote} placeholder={t('people.report.noteLabel')} accessibilityLabel={t('people.report.noteLabel')} multiline />
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.sm }}>
           <Button kind="primary" icon="share-2" label={t('common.actions.share')} onPress={share} />
-          <Button icon="printer" label={t('people.report.print')} onPress={() => printHtml(reportHtml(report, lang))} />
+          <Button icon="printer" label={t('common.actions.print')} onPress={() => printHtml(reportHtml(report, lang))} />
           {Platform.OS === 'web' ? <Button icon={copied ? 'check' : 'copy'} label={copied ? t('people.report.copied') : t('common.actions.copy')} onPress={onCopy} /> : null}
         </View>
 

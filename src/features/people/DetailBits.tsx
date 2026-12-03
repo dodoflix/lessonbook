@@ -4,8 +4,9 @@ import { Linking, Pressable, View } from 'react-native';
 import { useSettings } from '@/db/settings';
 import { useFormat } from '@/domain/format';
 import { useT } from '@/i18n';
-import { EmptyState, Icon, Loading, Section, Text } from '@/ui/kit';
-import { space, useLayout, useTheme } from '@/ui/theme';
+import { EmptyState, Icon, type IconName, Loading, Section, Text } from '@/ui/kit';
+import { PressableScale } from '@/ui/motion';
+import { radius, space, useLayout, useTheme } from '@/ui/theme';
 
 import { contactUrl } from './logic';
 
@@ -48,13 +49,32 @@ export function ContactLink({ label, value }: { label: string; value: string }) 
   );
 }
 
+/** Equal-width icon tiles; the row never wraps, so the header keeps one height whatever the actions. */
 export function ActionRow({ children }: { children: ReactNode }) {
-  return <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.sm }}>{children}</View>;
+  return <View style={{ flexDirection: 'row', gap: space.sm }}>{children}</View>;
+}
+
+/** Icon over a one-word label. */
+export function Action({ icon, label, onPress, primary }: { icon: IconName; label: string; onPress: () => void; primary?: boolean }) {
+  const { c } = useTheme();
+  const fg = primary ? c.accentText : c.text;
+  return (
+    <PressableScale
+      accessibilityRole="button"
+      accessibilityLabel={label}
+      onPress={onPress}
+      style={{ flex: primary ? 1.4 : 1, minHeight: 64, alignItems: 'center', justifyContent: 'center', gap: 2, paddingHorizontal: space.xs, borderRadius: radius.lg, backgroundColor: primary ? c.accent : c.surfaceAlt }}>
+      <Icon name={icon} size={22} color={fg} />
+      <Text variant="label" color={fg} numberOfLines={1}>
+        {label}
+      </Text>
+    </PressableScale>
+  );
 }
 
 export function NotFound() {
   const t = useT();
-  return <EmptyState icon="user-x" tint="students" title={t('people.notFound.title')} body={t('people.notFound.body')} />;
+  return <EmptyState icon="user-x" tint="students" title={t('people.notFound.title')} />;
 }
 
 export { Loading };

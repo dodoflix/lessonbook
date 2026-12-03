@@ -149,30 +149,21 @@ export function CalendarScreen() {
                     <Text variant="heading" color={d === today() ? hue.fg : c.text} style={{ flex: 1 }}>
                       {f.relativeDay(d)}
                     </Text>
-                    {mine.length ? (
-                      <Text variant="small" color={c.muted}>
-                        {t('calendar.sessionCount', { count: mine.filter((o) => o.status === 'scheduled').length })}
-                      </Text>
-                    ) : null}
                     <IconButton icon="plus" label={t('calendar.addOn', { date: f.relativeDay(d) })} onPress={() => schedule(d)} />
                   </View>
-                  {mine.length ? (
-                    mine.map((o, i) => (
-                      <OccurrenceCard
-                        key={o.key}
-                        occ={o}
-                        owner={owner(o)}
-                        now={now}
-                        conflict={conflicts.has(o.key)}
-                        index={di + i}
-                        onPress={() => openSession(o)}
-                        onComplete={() => complete(o)}
-                        onRestore={() => void restoreOccurrence(o)}
-                      />
-                    ))
-                  ) : (
-                    <Text color={c.faint}>{t('calendar.nothing')}</Text>
-                  )}
+                  {mine.map((o, i) => (
+                    <OccurrenceCard
+                      key={o.key}
+                      occ={o}
+                      owner={owner(o)}
+                      now={now}
+                      conflict={conflicts.has(o.key)}
+                      index={di + i}
+                      onPress={() => openSession(o)}
+                      onComplete={() => complete(o)}
+                      onRestore={() => void restoreOccurrence(o)}
+                    />
+                  ))}
                 </View>
               );
             })}

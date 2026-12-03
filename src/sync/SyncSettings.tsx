@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { type ReactNode, useEffect, useState } from 'react';
 import { Linking, Platform, View } from 'react-native';
 
 import { getMeta } from '@/db/db';
@@ -97,29 +97,29 @@ export function SyncSection() {
   return (
     <Section title={t('settings.sync.title')}>
       <Card style={{ gap: space.md }}>
-        <Text color={c.muted}>{t('settings.sync.pitch')}</Text>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.md }}>
+          <Icon name="hard-drive" size={22} color={c.muted} />
+          <Text variant="bodyStrong">{t('settings.sync.local')}</Text>
+        </View>
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.sm }}>
           <Button kind="primary" icon="cloud" label={t('settings.sync.connect')} loading={busy} disabled={needsOwnId} onPress={connect} />
+          <Button
+            kind="ghost"
+            icon={advanced || needsOwnId ? 'chevron-up' : 'chevron-down'}
+            label={t('settings.sync.advanced')}
+            onPress={() => setAdvanced(!advanced)}
+          />
         </View>
         {failed ? (
           <Text variant="small" color={c.danger}>
             {t('settings.sync.connectFailed')}
           </Text>
         ) : null}
-        <Text variant="small" color={c.muted}>
-          {t('settings.sync.local')}
-        </Text>
-        <ListRow
-          title={t('settings.sync.advanced')}
-          leading={<Icon name="sliders" size={20} color={c.muted} />}
-          trailing={<Icon name={advanced || needsOwnId ? 'chevron-up' : 'chevron-down'} size={18} color={c.faint} />}
-          onPress={() => setAdvanced(!advanced)}
-        />
         {advanced || needsOwnId ? (
-          <View style={{ gap: space.md }}>
+          <View style={{ gap: space.sm }}>
             <Field
-              label={builtInClientId ? t('settings.sync.clientIdOptional') : t('settings.sync.clientId')}
-              hint={needsOwnId ? t('settings.sync.clientIdRequired') : t('settings.sync.clientIdHint')}
+              label={t('settings.sync.clientId')}
+              hint={needsOwnId ? t('settings.sync.clientIdRequired') : undefined}
               value={clientId ?? ''}
               onChangeText={setClientId}
               autoCapitalize="none"
@@ -139,7 +139,7 @@ export function SyncSection() {
 type Message = { tone: 'ok' | 'error'; text: string };
 
 /** Export / restore a backup file. */
-export function BackupSection() {
+export function BackupSection({ extra }: { extra?: ReactNode }) {
   const t = useT();
   const { c } = useTheme();
   const [busy, setBusy] = useState(false);
@@ -161,7 +161,6 @@ export function BackupSection() {
   return (
     <Section title={t('settings.backup.title')}>
       <Card style={{ gap: space.md }}>
-        <Text color={c.muted}>{t('settings.backup.body')}</Text>
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.sm }}>
           <Button icon={Platform.OS === 'web' ? 'download' : 'share'} label={t('settings.backup.export')} disabled={busy} onPress={() => guard(() => exportBackup(t('settings.backup.shareTitle')), t('settings.backup.exportFailed'))} />
           <Button
@@ -175,17 +174,13 @@ export function BackupSection() {
               }, t('settings.backup.notBackup'))
             }
           />
+          {extra}
         </View>
         {pending ? (
           <View style={{ gap: space.sm }}>
             <Text variant="bodyStrong">
               {pending.count ? t('settings.backup.confirm', { count: pending.count, device: pending.snapshot.deviceName || '?' }) : t('settings.backup.nothing')}
             </Text>
-            {pending.count ? (
-              <Text variant="small" color={c.muted}>
-                {t('settings.backup.safe')}
-              </Text>
-            ) : null}
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.sm }}>
               {pending.count ? (
                 <Button

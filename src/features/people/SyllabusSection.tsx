@@ -56,11 +56,7 @@ export function SyllabusSection({ owner }: { owner: Owner }) {
           </Text>
           <ProgressBar ratio={progress.ratio} />
         </View>
-      ) : (
-        <Text color={c.muted} style={{ marginBottom: space.sm }}>
-          {t('people.syllabus.empty')}
-        </Text>
-      )}
+      ) : null}
       <Capped items={items} limit={12}>
         {(shown) =>
           shown.map((item, i) => (
