@@ -7,4 +7,3 @@
 
 * host web app and legal pages on GitHub Pages ([552267d](https://github.com/dodoflix/lessonbook/commit/552267dccd0a749769dd36a92fe257c235ccee8e))
 
-## Changelog
