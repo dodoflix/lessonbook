@@ -1,0 +1,17 @@
+.badge { display: inline-flex; align-items: center; gap: 4px; min-height: 24px; padding: 0 var(--space-sm); border-radius: var(--radius-pill); white-space: nowrap; }
+.upcoming { color: var(--muted); background: var(--surface-alt); }
+.now { color: var(--accent-text); background: var(--accent); }
+.checkin, .no_show, .conflict { color: var(--warning); background: var(--warning-soft); }
+.done { color: var(--success); background: var(--success-soft); }
+.cancelled { color: var(--danger); background: var(--danger-soft); }
+
+.card { display: flex; flex-direction: column; gap: var(--space-sm); padding: var(--space-md); border-radius: var(--radius-lg); background: var(--id-bg); }
+.cancelledCard { opacity: 0.7; }
+.struck { text-decoration: line-through; }
+.main { display: flex; align-items: center; gap: var(--space-md); width: 100%; min-height: 56px; border-radius: var(--radius-md); text-align: left; transition: transform 160ms var(--ease); }
+.main:active { transform: scale(0.985); }
+.info { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1px; }
+.side { display: flex; flex-direction: column; align-items: flex-end; gap: var(--space-xs); flex: none; }
+.progress { height: 6px; border-radius: 3px; background: var(--surface); overflow: hidden; }
+.progress > div { height: 100%; width: var(--pct); border-radius: 3px; background: var(--accent); }
+.restore { align-self: flex-start; }
