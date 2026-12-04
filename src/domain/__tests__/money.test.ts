@@ -1,6 +1,6 @@
 import { setLanguage } from '@/i18n';
 
-import { parseMoney } from '../money';
+import { parseMoney, withSymbol } from '../money';
 
 afterAll(() => setLanguage('en'));
 
@@ -28,4 +28,15 @@ test.each([
 ])('tr: %s → %s', (input, cents) => {
   setLanguage('tr');
   expect(parseMoney(input)).toBe(cents);
+});
+
+test.each([
+  ['TRY 317.50', 'TRY', '₺317.50'],
+  ['TRY\u00a0317.50', 'TRY', '₺317.50'],
+  ['317,50 TRY', 'TRY', '317,50 ₺'],
+  ['-USD 5.00', 'USD', '-$5.00'],
+  ['€5.00', 'EUR', '€5.00'],
+  ['CHF 5.00', 'CHF', 'CHF 5.00'],
+])('withSymbol(%s) → %s', (formatted, currency, out) => {
+  expect(withSymbol(formatted, currency)).toBe(out);
 });

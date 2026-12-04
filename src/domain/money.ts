@@ -45,7 +45,21 @@ export function formatMoney(cents: number, currency: string): string {
     }
     formatters.set(key, f);
   }
-  return f.format(cents / 100);
+  return withSymbol(f.format(cents / 100), currency);
+}
+
+// Hermes (iOS/Android) ignores narrowSymbol and prints "TRY 12.00"; swap the code for the familiar symbol.
+const SYMBOLS: Record<string, string> = {
+  TRY: '₺', USD: '$', EUR: '€', GBP: '£', JPY: '¥', CNY: '¥', INR: '₹', KRW: '₩', BRL: 'R$', ZAR: 'R',
+  CAD: '$', AUD: '$', NZD: '$', SGD: '$', MXN: '$', PLN: 'zł', SEK: 'kr', NOK: 'kr', DKK: 'kr', CHF: 'CHF',
+};
+
+/** Replace an ISO code in formatted money with its symbol ("TRY 317.50" → "₺317.50", "317,50 TRY" → "317,50 ₺"). */
+export function withSymbol(formatted: string, currency: string): string {
+  const sym = SYMBOLS[currency];
+  if (!sym || sym === currency || !formatted.includes(currency)) return formatted;
+  // Prefix "TRY 317.50" drops the gap ("₺317.50"); suffix "317,50 TRY" keeps its own ("317,50 ₺").
+  return formatted.replace(new RegExp(`${currency}[\\s\\u00a0]?`), sym);
 }
 
 /**
