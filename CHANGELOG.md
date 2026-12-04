@@ -12,7 +12,6 @@
 * **avatar:** character creator and avatar sheet ([ad706d3](https://github.com/dodoflix/lessonbook/commit/ad706d35992c44890d9d89789f0e36e37fb3e1cf))
 * **calendar:** agenda, week grid and session sheet ([e2a45a4](https://github.com/dodoflix/lessonbook/commit/e2a45a4d9ee4a50f9e581265f17d33c8ac1d9674))
 * **calendar:** occurrence card, state and conflict badges ([54198d7](https://github.com/dodoflix/lessonbook/commit/54198d7220b1bd41898cdaf014772af764b1e004))
-* desktop apps for Windows, macOS and Linux ([7dbf073](https://github.com/dodoflix/lessonbook/commit/7dbf0733b40763ca2d008b41024e132a2ed72091))
 * installable offline PWA on GitHub Pages ([31e9f47](https://github.com/dodoflix/lessonbook/commit/31e9f479a747fa8cf1a1219fab7b8dfced899bb9))
 * migrate foundation to Vite + React PWA ([04de13d](https://github.com/dodoflix/lessonbook/commit/04de13de63ca40f847a8596404b32161366203f2))
 * **money:** BillingSettings and LessonCountField ([faacf30](https://github.com/dodoflix/lessonbook/commit/faacf301f15de37ddb2c450f2a01322af070a81e))
@@ -43,7 +42,6 @@
 
 ### Reverts
 
-* drop desktop apps; Lessonbook is a web-only PWA ([b21d82b](https://github.com/dodoflix/lessonbook/commit/b21d82b8232558f0551ac9aa6a3635882706f5b7))
 
 ## [1.1.1](https://github.com/dodoflix/lessonbook/compare/v1.1.0...v1.1.1) (2026-12-04)
 
