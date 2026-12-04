@@ -1,4 +1,8 @@
-import { type Browser, type BrowserContext, type Page, test as base, expect } from '@playwright/test';
+import { mkdtemp, rm } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+
+import { type Browser, type BrowserContext, type BrowserContextOptions, type Page, test as base, expect } from '@playwright/test';
 
 import { App } from './app';
 import { FakeGoogle } from './google';
@@ -39,11 +43,13 @@ export const test = base.extend<Options & Fixtures>({
   t: async ({ lang }, use) => use(makeT(lang)),
   isPhone: async ({ viewport }, use) => use((viewport?.width ?? 1280) < 768),
 
-  context: async ({ context, now, allowedErrors }, use) => {
+  context: async ({ browser, contextOptions, now, allowedErrors }, use) => {
     const problems: string[] = [];
+    const context = await openContext(browser, contextOptions);
     watch(context, problems);
     await context.clock.setFixedTime(new Date(now));
     await use(context);
+    await context.close();
     const unexpected = problems.filter((p) => !allowedErrors.some((re) => re.test(p)));
     expect(unexpected, 'console errors / unhandled rejections').toEqual([]);
   },
@@ -64,7 +70,7 @@ export const test = base.extend<Options & Fixtures>({
     const opened: BrowserContext[] = [];
     const problems: string[] = [];
     await use(async (opts = {}) => {
-      const context = await browser.newContext({ viewport, locale, timezoneId, colorScheme, hasTouch, isMobile, deviceScaleFactor, serviceWorkers, reducedMotion, userAgent, baseURL });
+      const context = await openContext(browser, { viewport, locale, timezoneId, colorScheme, hasTouch, isMobile, deviceScaleFactor, serviceWorkers, reducedMotion, userAgent, baseURL });
       opened.push(context);
       watch(context, problems);
       await context.clock.setFixedTime(new Date(now));
@@ -78,6 +84,20 @@ export const test = base.extend<Options & Fixtures>({
     expect(problems.filter((p) => !allowedErrors.some((re) => re.test(p))), 'console errors on other devices').toEqual([]);
   },
 });
+
+/**
+ * WebKit only offers OPFS (what opfs-sahpool needs) in a persistent browser context: a plain `browser.newContext()` is
+ * non-persistent and `navigator.storage.getDirectory()` rejects there ("UnknownError: … unknown transient reason").
+ * So WebKit contexts live in a throw-away user-data dir, removed when the context closes. See e2e/README.md.
+ */
+async function openContext(browser: Browser, options: BrowserContextOptions): Promise<BrowserContext> {
+  const type = browser.browserType();
+  if (type.name() !== 'webkit') return browser.newContext(options);
+  const dir = await mkdtemp(join(tmpdir(), 'lessonbook-webkit-'));
+  const context = await type.launchPersistentContext(dir, options);
+  context.on('close', () => void rm(dir, { recursive: true, force: true }));
+  return context;
+}
 
 function watch(context: BrowserContext, problems: string[]) {
   context.on('console', (m) => m.type() === 'error' && problems.push(`console.error: ${m.text()} (${m.location().url})`));

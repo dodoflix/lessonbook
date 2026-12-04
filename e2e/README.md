@@ -12,6 +12,20 @@ npx playwright show-report
 
 Several agents share one checkout: give yourself a private build dir and port (`E2E_DIST=/tmp/dist-me E2E_PORT=4811`) and output dir (`--output=/tmp/pw-me`), otherwise concurrent builds/servers/`test-results` clobber each other. Rebuild after every source change (the suite never sees `src/` directly). `E2E_PORT` (default 4799) and `E2E_DIST` (default `dist-e2e`) select the server port and build dir; `npm run build:e2e` honours `E2E_DIST` too. Use `env -u CI` locally if `CI` is set in your shell (it enables retries/github reporter).
 
+## WebKit and OPFS
+
+The app stores data with `opfs-sahpool` (dedicated worker, `src/db/db.worker.ts`). Probed inside a worker on the served `http://localhost` build (headless, Playwright 1.65 WebKit, Linux WPE MiniBrowser):
+
+| Context | `getDirectory` / `createSyncAccessHandle` exist | `await navigator.storage.getDirectory()` | `createSyncAccessHandle()` | app |
+| --- | --- | --- | --- | --- |
+| Chromium `browser.newContext()` or persistent | yes | ok | ok | OPFS |
+| WebKit `browser.newContext()` (ephemeral, **non-persistent data store**) | yes | **`UnknownError: The operation failed for an unknown transient reason (e.g. out of memory).`** | n/a | in memory (`opfs-sahpool unavailable 0..7` with that error, then the warning below) |
+| WebKit `launchPersistentContext(userDataDir)` | yes | ok | ok (also `readwrite-unsafe`) | OPFS, survives reloads |
+
+So it is **not an app bug** (same build, same worker, same origin; only the context type differs) and the secure-context/http-localhost, worker type and directory name are irrelevant. Playwright's ephemeral WebKit context uses a non-persistent website data store, which cannot hand out OPFS directories (a real Safari Private Browsing window may behave the same: not verified). `fixtures.ts` therefore opens every WebKit context (`context` and `newDevice`) with `launchPersistentContext` in a temp dir that is deleted on close, so the persistence tests run on WebKit instead of skipping. Cost: one extra browser process per WebKit context.
+
+What a user sees when the app does fall back to memory (Safari Private Browsing, blocked storage): a persistent line above the content, `ui.memory`: *"Not saved on this device: changes are lost when you close this tab"* (Turkish: *"Bu cihaza kaydedilmiyor: bu sekmeyi kapatınca değişiklikler kaybolur"*), shown by `Shell.tsx` on every screen; `memory.spec.ts` covers it by stripping `getDirectory` from the worker. The attempts are also logged as `console.warn('opfs-sahpool unavailable', n, error)`.
+
 ## Projects
 
 | Project | Viewport | Notes |
@@ -19,9 +33,9 @@ Several agents share one checkout: give yourself a private build dir and port (`
 | `chromium-phone` | 390×844, touch, mobile | bottom tab bar, agenda calendar, list-only students |
 | `chromium-desktop` | 1280×800 | sidebar, week grid, students split view |
 | `firefox-desktop` | 1280×800 | |
-| `webkit-phone` / `webkit-desktop` | 390×844 / 1280×800 | Playwright's WebKit has **no working OPFS** → the app runs in memory (see below) |
+| `webkit-phone` / `webkit-desktop` | 390×844 / 1280×800 | contexts are **persistent** (see "WebKit and OPFS"): a plain WebKit context has no OPFS |
 
-Defaults for every test: `en-US`, `Europe/Istanbul`, light, **reduced motion**, service workers **blocked** (so `page.route` can mock Google; `pwa.spec.ts` opts in), a fresh browser context (fresh OPFS database), and `Date` frozen at **Fri 2026-12-04 10:00 +03:00** (`now` option; timers stay real). Override per spec with `test.use({ locale: 'tr-TR' })`, `colorScheme: 'dark'`, `timezoneId`, `now`.
+Defaults for every test: `en-US`, `Europe/Istanbul`, light, **reduced motion**, service workers **blocked** (so `page.route` can mock Google; `pwa.spec.ts` opts in), a fresh browser context (fresh OPFS database; on WebKit a persistent context in a throw-away user-data dir), and `Date` frozen at **Fri 2026-12-04 10:00 +03:00** (`now` option; timers stay real). Override per spec with `test.use({ locale: 'tr-TR' })`, `colorScheme: 'dark'`, `timezoneId`, `now`.
 
 Local WebKit on a distro without Ubuntu's libs needs `libicu74`/`libxml2` copied into `~/.cache/ms-playwright/webkit-*/minibrowser-wpe/sys/lib` (CI uses `playwright install --with-deps`).
 
@@ -46,7 +60,7 @@ Fixtures (`fixtures.ts`)
 | `google` | mocked Google account installed on the context (see Sync) |
 | `newDevice()` | second browser context with the same options, same `google` (= another device); closed automatically |
 | `allowedErrors` | option: regexes of console errors expected in this test (e.g. `/403/` for a mocked scope error) |
-| `isMemory(page)` / `requirePersistence(page)` | after `app.ready()`: did the app fall back to the in-memory DB? `requirePersistence` skips tests that need a reload / OAuth redirect to keep data |
+| `isMemory(page)` / `requirePersistence(page)` | after `app.ready()`: did the app fall back to the in-memory DB? `requirePersistence` skips tests that need a reload / OAuth redirect to keep data (Chromium and, via persistent contexts, WebKit persist; see "WebKit and OPFS") |
 
 **Automatic gates:** every test fails on any `console.error` or uncaught error/unhandled rejection in any page of the context. Layout shifts are recorded from page start in every page.
 
