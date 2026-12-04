@@ -267,10 +267,10 @@ export function useTheme(): Theme {
   };
 }
 
-/** Breakpoints: phone < 768 ≤ tablet (sidebar + split views) < 1100 ≤ desktop. */
+/** Breakpoints: phone < 768 ≤ tablet (sidebar) < 1100 ≤ desktop. `split` (≥ 1000): list + detail side by side beside the sidebar; narrower tablets (iPad portrait) push the detail instead. */
 export function useLayout() {
   const { width, height } = useWindowDimensions();
-  return { width, height, wide: width >= 768, desktop: width >= 1100 };
+  return { width, height, wide: width >= 768, split: width >= 1000, desktop: width >= 1100 };
 }
 
 export const MAX_READABLE = 720;

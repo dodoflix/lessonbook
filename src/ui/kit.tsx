@@ -15,6 +15,8 @@ import {
   type StyleProp,
   StyleSheet,
   Text as RNText,
+  type NativeScrollEvent,
+  type NativeSyntheticEvent,
   type TextProps,
   TextInput,
   type TextInputProps,
@@ -110,6 +112,25 @@ export function IconBadge({ icon, tint, size = 40 }: { icon: IconName; tint?: Se
 }
 
 /**
+ * iOS draws content edge to edge: once a screen scrolls under the status bar, fade it out so the clock stays legible.
+ * Spread `scrollProps` on the ScrollView and render `scrim` inside its (non-scrolling) parent.
+ */
+export function useStatusFade() {
+  const { c } = useTheme();
+  const insets = useSafeAreaInsets();
+  const [scrolled, setScrolled] = useState(false);
+  return {
+    scrollProps: IOS ? { onScroll: (e: NativeSyntheticEvent<NativeScrollEvent>) => setScrolled(e.nativeEvent.contentOffset.y > 8), scrollEventThrottle: 32 } : {},
+    scrim:
+      IOS && scrolled && insets.top > 0 ? (
+        <Animated.View entering={FadeIn.duration(150)} exiting={FadeOut.duration(150)} pointerEvents="none" style={[StyleSheet.absoluteFill, { bottom: undefined, height: insets.top + 12 }]}>
+          <LinearGradient colors={[c.bg, c.bg, `${c.bg}00`]} locations={[0, 0.75, 1]} style={StyleSheet.absoluteFill} />
+        </Animated.View>
+      ) : null,
+  };
+}
+
+/**
  * Page scaffold: safe-area aware, scrolls, centers content to a readable width on wide screens.
  * `title` renders the display heading; `actions` sit at its right; `section` adds that section's color cue.
  */
@@ -134,7 +155,7 @@ export function Screen({
   const insets = useSafeAreaInsets();
   const bottomInset = use(TabBarInset);
   const { wide } = useLayout();
-  const [scrolled, setScrolled] = useState(false);
+  const fade = useStatusFade();
   const body = (
     <View style={[{ width: '100%', maxWidth: MAX_READABLE + space.xxl * 2, alignSelf: 'center' }, padded && { paddingHorizontal: wide ? space.xxl : space.lg }]}>
       {title ? (
@@ -162,20 +183,14 @@ export function Screen({
         <ScrollView
           style={{ flex: 1 }}
           contentContainerStyle={{ paddingBottom: space.xxxl + bottomInset + insets.bottom }}
-          onScroll={IOS ? (e) => setScrolled(e.nativeEvent.contentOffset.y > 8) : undefined}
-          scrollEventThrottle={IOS ? 32 : undefined}
+          {...fade.scrollProps}
           keyboardShouldPersistTaps="handled">
           {body}
         </ScrollView>
       ) : (
         body
       )}
-      {/* iOS draws content edge to edge: once it scrolls under the status bar, fade it out so the clock stays legible. */}
-      {IOS && scrolled && insets.top > 0 ? (
-        <Animated.View entering={FadeIn.duration(150)} exiting={FadeOut.duration(150)} pointerEvents="none" style={[StyleSheet.absoluteFill, { bottom: undefined, height: insets.top + 12 }]}>
-          <LinearGradient colors={[c.bg, c.bg, `${c.bg}00`]} locations={[0, 0.75, 1]} style={StyleSheet.absoluteFill} />
-        </Animated.View>
-      ) : null}
+      {fade.scrim}
     </View>
   );
   return section ? <SectionProvider section={section}>{page}</SectionProvider> : page;

@@ -17,7 +17,7 @@ import { UpNext } from '@/features/calendar/UpNext';
 import { useNow } from '@/features/calendar/useNow';
 import { agendaFor, weekSummary } from '@/features/capture/schedule';
 import { useT } from '@/i18n';
-import { Button, Capped, Card, Divider, EmptyState, HeaderGlow, Icon, IconBadge, IconButton, Loading, Reveal, Section, TabBarInset, Text } from '@/ui/kit';
+import { Button, Capped, Card, Divider, EmptyState, HeaderGlow, Icon, IconBadge, IconButton, Loading, Reveal, Section, TabBarInset, Text, useStatusFade } from '@/ui/kit';
 import { radius, space, useLayout, useTheme } from '@/ui/theme';
 
 const logPath = (params: Record<string, string>) => router.push({ pathname: '/log', params });
@@ -28,10 +28,11 @@ function Frame({ title, subtitle, children }: { title: string; subtitle: string;
   const { wide, desktop } = useLayout();
   const insets = useSafeAreaInsets();
   const bottom = use(TabBarInset);
+  const fade = useStatusFade();
   return (
     <View style={{ flex: 1, backgroundColor: c.bg }}>
       <HeaderGlow section="today" />
-      <ScrollView style={{ flex: 1 }} contentContainerStyle={{ paddingBottom: space.xxxl + bottom + insets.bottom }}>
+      <ScrollView style={{ flex: 1 }} {...fade.scrollProps} contentContainerStyle={{ paddingBottom: space.xxxl + bottom + insets.bottom }}>
         <View style={{ width: '100%', maxWidth: desktop ? 1080 : 784, alignSelf: 'center', paddingHorizontal: wide ? space.xxl : space.lg }}>
           <View style={{ flexDirection: 'row', alignItems: 'flex-start', gap: space.md, paddingTop: (wide ? space.xxl : space.lg) + (wide ? 0 : insets.top), paddingBottom: space.md }}>
             <View style={{ flex: 1 }}>
@@ -47,6 +48,7 @@ function Frame({ title, subtitle, children }: { title: string; subtitle: string;
           {children}
         </View>
       </ScrollView>
+      {fade.scrim}
     </View>
   );
 }

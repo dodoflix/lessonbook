@@ -6,11 +6,11 @@ import { useT } from '@/i18n';
 import { Button, EmptyState } from '@/ui/kit';
 import { useLayout } from '@/ui/theme';
 
-/** Phone: the list. Wide: the list already sits in the layout, so show a gentle prompt. */
+/** Stacked: the list. Split: the list already sits in the layout, so show a gentle prompt. */
 export default function Page() {
   const t = useT();
-  const { wide } = useLayout();
-  if (!wide) return <PeopleList />;
+  const { split } = useLayout();
+  if (!split) return <PeopleList />;
   return (
     <View style={{ flex: 1, justifyContent: 'center' }}>
     <EmptyState

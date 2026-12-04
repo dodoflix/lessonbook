@@ -10,7 +10,7 @@ import { useFormat } from '@/domain/format';
 import { useAccountBalance } from '@/features/money/balance';
 import { useT } from '@/i18n';
 import { compareNames, matchesSearch } from '@/i18n/search';
-import { Avatar, Button, Capped, Card, EmptyState, HeaderGlow, Icon, IconButton, ListRow, Segmented, TabBarInset, Text } from '@/ui/kit';
+import { Avatar, Button, Capped, Card, EmptyState, HeaderGlow, Icon, IconButton, ListRow, Segmented, TabBarInset, Text, useStatusFade } from '@/ui/kit';
 import { radius, space, type, useLayout, useTheme } from '@/ui/theme';
 
 type GroupRow = Group & { members: number };
@@ -21,6 +21,7 @@ export function PeopleList() {
   const { c, sections, shadows } = useTheme();
   const { wide } = useLayout();
   const insets = useSafeAreaInsets();
+  const fade = useStatusFade();
   const bottom = use(TabBarInset);
   const { currency } = useSettings();
   const pathname = usePathname();
@@ -62,6 +63,7 @@ export function PeopleList() {
       <HeaderGlow section="students" />
       <ScrollView
         style={{ flex: 1 }}
+        {...fade.scrollProps}
         contentContainerStyle={{ paddingTop: (wide ? space.xl : space.lg) + (wide ? 0 : insets.top), paddingHorizontal: space.lg, paddingBottom: space.xxxl + bottom + insets.bottom, gap: space.md }}
         keyboardShouldPersistTaps="handled"
       >
@@ -179,6 +181,7 @@ export function PeopleList() {
           </Pressable>
         ) : null}
       </ScrollView>
+      {fade.scrim}
     </View>
   );
 }
