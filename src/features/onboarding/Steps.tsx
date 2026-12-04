@@ -3,6 +3,7 @@ import { type KeyboardEvent, type ReactNode, useEffect, useState } from 'react';
 import { useQuery } from '@/db/db';
 import { useSettings } from '@/db/settings';
 import { AvatarCreator, avatarFromSeed, parseAvatar, randomAvatar, serializeAvatar } from '@/features/avatar';
+import { typedAmount } from '@/features/money/amount';
 import { PaydayField } from '@/features/money/PaydayField';
 import { chooseLanguage, LANGUAGES, useLanguage, useT } from '@/i18n';
 import { connectGoogle, syncNow, useSyncStatus } from '@/sync';
@@ -96,7 +97,7 @@ export function BillingStep({ draft, set, next }: { draft: Draft; set: SetDraft;
   const saved = useSettings();
   const unit = draft.unit ?? saved.billingUnit;
   const currency = draft.currency ?? saved.currency;
-  const rate = draft.rate ?? (saved.defaultRateCents ? String(saved.defaultRateCents / 100) : '');
+  const rate = draft.rate ?? (saved.defaultRateCents ? typedAmount(saved.defaultRateCents) : '');
   const minutes = draft.lessonMin ?? saved.lessonMinutes;
   const [custom, setCustom] = useState(!LESSON_MINUTES.includes(minutes));
   return (
@@ -106,6 +107,19 @@ export function BillingStep({ draft, set, next }: { draft: Draft; set: SetDraft;
         <ChoiceCard name="unit" value="hour" icon="clock" tint="today" title={t('onboarding.billing.hour')} hint={t('onboarding.billing.hourHint')} checked={unit === 'hour'} onSelect={() => set({ unit: 'hour' })} />
         <ChoiceCard name="unit" value="lesson" icon="tag" tint="students" title={t('onboarding.billing.lesson')} hint={t('onboarding.billing.lessonHint')} checked={unit === 'lesson'} onSelect={() => set({ unit: 'lesson' })} />
       </div>
+      <div className={styles.row}>
+        <Field
+          label={unit === 'lesson' ? t('onboarding.billing.lessonPrice') : t('onboarding.billing.hourRate')}
+          value={rate}
+          onChangeText={(v) => set({ rate: v })}
+          inputMode="decimal"
+          placeholder="0"
+          enterKeyHint="done"
+          onKeyDown={onEnter(next)}
+        />
+        <CurrencySelect value={currency} onChange={(code) => set({ currency: code })} />
+      </div>
+      {/* Below the rate row: revealing it moves nothing that is already on screen. */}
       {unit === 'lesson' ? (
         <div className={styles.group}>
           <Text variant="label" tone="muted">
@@ -137,18 +151,6 @@ export function BillingStep({ draft, set, next }: { draft: Draft; set: SetDraft;
           ) : null}
         </div>
       ) : null}
-      <div className={styles.row}>
-        <Field
-          label={unit === 'lesson' ? t('onboarding.billing.lessonPrice') : t('onboarding.billing.hourRate')}
-          value={rate}
-          onChangeText={(v) => set({ rate: v })}
-          inputMode="decimal"
-          placeholder="0"
-          enterKeyHint="done"
-          onKeyDown={onEnter(next)}
-        />
-        <CurrencySelect value={currency} onChange={(code) => set({ currency: code })} />
-      </div>
     </>
   );
 }
