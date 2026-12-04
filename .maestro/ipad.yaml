@@ -1,0 +1,8 @@
+# iPhone flow, run inside Expo Go (see .github/workflows/ios-smoke.yml). ART = screenshot directory.
+appId: host.exp.Exponent
+---
+- runFlow: expo-go-open.yaml
+- extendedWaitUntil:
+    visible: 'Continue'
+    timeout: 120000
+- takeScreenshot: ${ART}/10-onboarding

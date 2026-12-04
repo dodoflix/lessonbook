@@ -1,0 +1,6 @@
+# Dismisses Expo Go's first-run prompts, if any.
+appId: host.exp.Exponent
+---
+- tapOn:
+    text: 'Open'
+    optional: true
