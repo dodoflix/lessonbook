@@ -6,6 +6,7 @@ appId: host.exp.Exponent
     visible: 'Log lesson'
     timeout: 60000
 - waitForAnimationToEnd
+- runFlow: dismiss-prompts.yaml
 - tapOn: 'Settings'
 - waitForAnimationToEnd
 - takeScreenshot: 80-menu-closed

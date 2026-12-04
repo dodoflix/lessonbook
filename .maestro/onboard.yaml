@@ -10,10 +10,16 @@ appId: host.exp.Exponent
     visible: 'Continue'
     timeout: 120000
 - takeScreenshot: 10-onboarding-welcome
-- tapOn: 'Continue'
-- extendedWaitUntil:
-    visible: '.*This device only.*'
-    timeout: 20000
+# The first tap can land while Expo Go is still starting up: repeat until the next step shows.
+- retry:
+    maxRetries: 3
+    commands:
+      - tapOn:
+          text: 'Continue'
+          optional: true
+      - extendedWaitUntil:
+          visible: '.*This device only.*'
+          timeout: 10000
 - takeScreenshot: 11-onboarding-sync
 - tapOn: '.*This device only.*'
 - repeat:
