@@ -1,16 +1,16 @@
-import { router, useSegments } from 'expo-router';
-import { NativeTabs } from 'expo-router/native-tabs';
-import { useEffect } from 'react';
-import { View } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { router, useSegments } from "expo-router";
+import { NativeTabs } from "expo-router/native-tabs";
+import { useEffect } from "react";
+import { View } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 
-import { useT } from '@/i18n';
-import { Icon, TabBarInset } from '@/ui/kit';
-import { haptic, PressableScale } from '@/ui/motion';
-import { RainbowRing } from '@/ui/rainbow';
-import { Shell, TABS } from '@/ui/Shell';
-import { SF_SYMBOLS } from '@/ui/symbols';
-import { setActiveSection, space, useLayout, useTheme } from '@/ui/theme';
+import { useT } from "@/i18n";
+import { Icon, TabBarInset } from "@/ui/kit";
+import { haptic, PressableScale } from "@/ui/motion";
+import { RainbowRing } from "@/ui/rainbow";
+import { Shell, TABS } from "@/ui/Shell";
+import { SF_SYMBOLS } from "@/ui/symbols";
+import { setActiveSection, space, useLayout, useTheme } from "@/ui/theme";
 
 const FAB = 60;
 /** UITabBar height without the home-indicator inset (which screens add themselves). */
@@ -34,7 +34,7 @@ function PhoneTabs() {
   const segments = useSegments();
 
   // Sheets opened from a tab inherit the section the user was last in (the JS shell does this in its TabScreen).
-  const current = segments[0] === '(tabs)' ? (segments[1] ?? 'index') : null;
+  const current = segments[0] === "(tabs)" ? (segments[1] ?? "index") : null;
   useEffect(() => {
     const tab = TABS.find((x) => x.name === current);
     if (tab) setActiveSection(tab.section);
@@ -45,27 +45,58 @@ function PhoneTabs() {
       <View style={{ flex: 1 }}>
         <NativeTabs>
           {TABS.map((tab) => (
-            <NativeTabs.Trigger key={tab.name} name={tab.name} disableAutomaticContentInsets contentStyle={{ backgroundColor: c.bg }}>
-              <NativeTabs.Trigger.Icon sf={SF_SYMBOLS[tab.icon]} selectedColor={sections[tab.section].fg} />
-              <NativeTabs.Trigger.Label selectedStyle={{ color: sections[tab.section].fg }}>{t(tab.label)}</NativeTabs.Trigger.Label>
+            <NativeTabs.Trigger
+              key={tab.name}
+              name={tab.name}
+              disableAutomaticContentInsets
+              contentStyle={{ backgroundColor: c.bg }}
+            >
+              <NativeTabs.Trigger.Icon
+                sf={SF_SYMBOLS[tab.icon]}
+                selectedColor={sections[tab.section].fg}
+              />
+              <NativeTabs.Trigger.Label
+                selectedStyle={{ color: sections[tab.section].fg }}
+              >
+                {t(tab.label)}
+              </NativeTabs.Trigger.Label>
             </NativeTabs.Trigger>
           ))}
         </NativeTabs>
-        <View pointerEvents="box-none" style={{ position: 'absolute', right: space.lg, bottom: insets.bottom + BAR + space.lg }}>
-          <PressableScale
-            accessibilityRole="button"
-            accessibilityLabel={t('common.logLesson')}
-            onPress={() => {
-              haptic();
-              router.push('/log');
+        {/* Logging isn't a Settings task, and there the button would cover controls. */}
+        {current === "settings" ? null : (
+          <View
+            pointerEvents="box-none"
+            style={{
+              position: "absolute",
+              right: space.lg,
+              bottom: insets.bottom + BAR + space.lg,
             }}
-            scaleTo={0.9}
-            style={[{ width: FAB, height: FAB, borderRadius: FAB / 2 }, shadows.raised]}>
-            <RainbowRing width={FAB} radius={FAB / 2} thickness={4} fill={c.text}>
-              <Icon name="plus" size={26} color={c.bg} />
-            </RainbowRing>
-          </PressableScale>
-        </View>
+          >
+            <PressableScale
+              accessibilityRole="button"
+              accessibilityLabel={t("common.logLesson")}
+              onPress={() => {
+                haptic();
+                router.push("/log");
+              }}
+              scaleTo={0.9}
+              style={[
+                { width: FAB, height: FAB, borderRadius: FAB / 2 },
+                shadows.raised,
+              ]}
+            >
+              <RainbowRing
+                width={FAB}
+                radius={FAB / 2}
+                thickness={4}
+                fill={c.text}
+              >
+                <Icon name="plus" size={26} color={c.bg} />
+              </RainbowRing>
+            </PressableScale>
+          </View>
+        )}
       </View>
     </TabBarInset>
   );
