@@ -31,7 +31,8 @@ interface Fixtures {
 
 export const test = base.extend<Options & Fixtures>({
   now: [NOW, { option: true }],
-  allowedErrors: [[], { option: true }],
+  // Firefox logs an aborted font download (NS_BINDING_ABORTED) when a context closes mid-load: not an app error.
+  allowedErrors: [[/downloadable font: download failed .*status=2152398850/], { option: true }],
 
   app: async ({ page, t, lang, isPhone }, use) => use(new App(page, t, lang, isPhone)),
   lang: async ({ locale }, use) => use(locale?.startsWith('tr') ? 'tr' : 'en'),

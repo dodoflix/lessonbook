@@ -32,7 +32,7 @@ async function settlesWithoutShift(page: Page, load: () => Promise<unknown>, lab
 for (const c of COMBOS) {
   test.describe(`screens (${c.name})`, () => {
     // Firefox cancels in-flight font downloads when a step switches language: not an app error.
-    test.use({ locale: c.locale, colorScheme: c.colorScheme, allowedErrors: [/downloadable font/] });
+    test.use({ locale: c.locale, colorScheme: c.colorScheme });
 
     test('onboarding steps', async ({ page, app, t }) => {
       await app.open();

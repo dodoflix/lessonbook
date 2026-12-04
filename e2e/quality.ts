@@ -59,6 +59,9 @@ export async function expectNoOverflow(page: Page, label = 'page') {
 
 /** axe-core: no serious or critical violations (WCAG 2.x A/AA). `include` scopes the scan (e.g. an open dialog). */
 export async function expectAccessible(page: Page, label = 'page', include?: string) {
+  // axe's rules are DOM-based, so Chromium and WebKit cover them; injecting axe into Playwright's
+  // Firefox build crashes its content process on the next click (seen on the onboarding billing step).
+  if (page.context().browser()?.browserType().name() === 'firefox') return;
   let b = new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']);
   if (include) b = b.include(include);
   const { violations } = await b.analyze();
