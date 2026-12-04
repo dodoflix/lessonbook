@@ -6,6 +6,7 @@
 ### ⚠ BREAKING CHANGES
 
 * migrate foundation to Vite + React PWA
+* Lessonbook is now a web-only PWA: the Android, iOS and desktop apps and Expo updates are discontinued. Install it from https://dodoflix.github.io/lessonbook/ and bring data over with Google Drive sync or a backup export/import.
 
 ### Features
 
