@@ -71,22 +71,25 @@ jobs:
           ls "$APP" | head
           xcrun simctl install "$UDID" "$APP"
 
+      - name: Install Maestro
+        run: |
+          curl -fsSL "https://get.maestro.mobile.dev" | bash
+          echo "$HOME/.maestro/bin" >> "$GITHUB_PATH"
+
       - name: Start Metro and open the project in Expo Go
         run: |
           CI=1 EXPO_NO_TELEMETRY=1 nohup npx expo start --localhost --port 8081 > "$ART/metro.log" 2>&1 &
           echo $! > /tmp/metro.pid
           for _ in $(seq 1 150); do curl -fs localhost:8081/status | grep -q running && break; sleep 2; done
           URL="exp://127.0.0.1:8081?__expo_disable_fab=1&__expo_disable_onboarding=1"
-          open_url() {
-            xcrun simctl openurl "$UDID" "$URL" & local pid=$!
-            for _ in $(seq 1 30); do kill -0 $pid 2>/dev/null || { wait $pid; return; }; sleep 2; done
-            kill $pid; return 1
-          }
           mkdir -p "$ART/wait"
+          # iOS asks "Open in Expo Go?" for the exp:// link and `simctl openurl` blocks until someone answers: Maestro taps Open.
           # The first bundle takes about a minute; keep a timeline of what the simulator shows, reopen if it never starts.
           for attempt in 1 2 3; do
             xcrun simctl terminate "$UDID" host.exp.Exponent 2>/dev/null || true
-            if open_url; then echo "attempt $attempt: opened" | tee -a "$ART/open.log"; else echo "attempt $attempt: openurl failed" | tee -a "$ART/open.log"; fi
+            (xcrun simctl openurl "$UDID" "$URL" || true) &
+            sleep 3
+            maestro --device "$UDID" test .maestro/confirm-open.yaml > "$ART/confirm-open-$attempt.log" 2>&1 || true
             for i in $(seq 1 16); do
               xcrun simctl io "$UDID" screenshot "$ART/wait/$attempt-$(printf %02d $i).png" || true
               grep -q "iOS Bundled" "$ART/metro.log" && break 2
@@ -95,11 +98,6 @@ jobs:
           done
           sleep 5
           xcrun simctl io "$UDID" screenshot "$ART/02-bundled.png"
-
-      - name: Install Maestro
-        run: |
-          curl -fsSL "https://get.maestro.mobile.dev" | bash
-          echo "$HOME/.maestro/bin" >> "$GITHUB_PATH"
 
       - name: Run Maestro flow
         env:

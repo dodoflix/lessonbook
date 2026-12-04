@@ -1,0 +1,6 @@
+# iOS asks "Open in Expo Go?" when the project link is opened from outside.
+appId: host.exp.Exponent
+---
+- tapOn:
+    text: 'Open'
+    optional: true
