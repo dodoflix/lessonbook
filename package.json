@@ -10,6 +10,7 @@
     "preview": "vite preview",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
+    "build:e2e": "VITE_GOOGLE_CLIENT_ID=e2e-client.apps.googleusercontent.com BASE_PATH=/lessonbook/ vite build --outDir ${E2E_DIST:-dist-e2e}",
     "test:e2e": "npm run build:e2e && playwright test"
   },
   "dependencies": {
