@@ -25,9 +25,13 @@ jobs:
       - run: npm run build:pages
 
   e2e:
-    name: End-to-end (Playwright)
+    name: End-to-end (${{ matrix.project }})
     runs-on: ubuntu-latest
     timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        project: [chromium-phone, chromium-desktop, firefox-desktop, webkit-phone, webkit-desktop]
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
@@ -35,19 +39,19 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
-      - run: npx playwright install --with-deps
+      - run: npx playwright install --with-deps ${{ startsWith(matrix.project, 'chromium') && 'chromium' || startsWith(matrix.project, 'firefox') && 'firefox' || 'webkit' }}
       # Built once: the app as Pages serves it (/lessonbook/) with a fake Google client id; the suite mocks Google and Drive.
       - run: npm run build:e2e
-      - run: npx playwright test
+      - run: npx playwright test --project=${{ matrix.project }}
       - uses: actions/upload-artifact@v4
         if: ${{ !cancelled() }}
         with:
-          name: playwright-report
+          name: playwright-report-${{ matrix.project }}
           path: playwright-report/
           retention-days: 14
       - uses: actions/upload-artifact@v4
         if: failure()
         with:
-          name: playwright-traces
+          name: playwright-traces-${{ matrix.project }}
           path: test-results/
           retention-days: 14
