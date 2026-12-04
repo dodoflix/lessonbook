@@ -171,7 +171,8 @@ function Panel({ onClose, title, sections, selected, multiple, onSelect }: Picke
       };
 
   const search: TextInputProps = {
-    autoFocus: true,
+    // iPhone: the keyboard would hide half of the list; people tap the field when they want to search.
+    autoFocus: !IOS || wide,
     value: q,
     onChangeText: (v) => {
       setQ(v);

@@ -22,7 +22,7 @@ import {
   View,
   type ViewStyle,
 } from 'react-native';
-import Animated, { useAnimatedStyle, useReducedMotion, useSharedValue, withSpring, withTiming } from 'react-native-reanimated';
+import Animated, { FadeIn, FadeOut, useAnimatedStyle, useReducedMotion, useSharedValue, withSpring, withTiming } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useFormat } from '@/domain/format';
@@ -134,6 +134,7 @@ export function Screen({
   const insets = useSafeAreaInsets();
   const bottomInset = use(TabBarInset);
   const { wide } = useLayout();
+  const [scrolled, setScrolled] = useState(false);
   const body = (
     <View style={[{ width: '100%', maxWidth: MAX_READABLE + space.xxl * 2, alignSelf: 'center' }, padded && { paddingHorizontal: wide ? space.xxl : space.lg }]}>
       {title ? (
@@ -161,12 +162,20 @@ export function Screen({
         <ScrollView
           style={{ flex: 1 }}
           contentContainerStyle={{ paddingBottom: space.xxxl + bottomInset + insets.bottom }}
+          onScroll={IOS ? (e) => setScrolled(e.nativeEvent.contentOffset.y > 8) : undefined}
+          scrollEventThrottle={IOS ? 32 : undefined}
           keyboardShouldPersistTaps="handled">
           {body}
         </ScrollView>
       ) : (
         body
       )}
+      {/* iOS draws content edge to edge: once it scrolls under the status bar, fade it out so the clock stays legible. */}
+      {IOS && scrolled && insets.top > 0 ? (
+        <Animated.View entering={FadeIn.duration(150)} exiting={FadeOut.duration(150)} pointerEvents="none" style={[StyleSheet.absoluteFill, { bottom: undefined, height: insets.top + 12 }]}>
+          <LinearGradient colors={[c.bg, c.bg, `${c.bg}00`]} locations={[0, 0.75, 1]} style={StyleSheet.absoluteFill} />
+        </Animated.View>
+      ) : null}
     </View>
   );
   return section ? <SectionProvider section={section}>{page}</SectionProvider> : page;
