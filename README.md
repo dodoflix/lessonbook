@@ -67,7 +67,9 @@ The app is a single-page app (`web.output` is `single`), so unknown paths must s
 - **Netlify**: [`public/_redirects`](public/_redirects) is copied into `dist/` and does it.
 - **Vercel**: [`vercel.json`](vercel.json) rewrites to `index.html`.
 - **Cloudflare Pages**: serves `index.html` for unknown paths when there is no `404.html`, so nothing to configure.
-- **GitHub Pages**: copy `dist/index.html` to `dist/404.html` after the build. A project site lives under `/<repo>/`, which also needs `experiments.baseUrl` in `app.json`; a user/organization site or a custom domain does not.
+- **GitHub Pages**: copy `dist/index.html` to `dist/404.html` after the build. A project site lives under `/<repo>/`, so build with `EXPO_BASE_URL=/<repo>` ([`app.config.js`](app.config.js) turns it into `experiments.baseUrl`); a user/organization site or a custom domain needs no base URL. [`pages.yml`](.github/workflows/pages.yml) does all of this on every push to `main`.
+
+The hosted app is at <https://dodoflix.github.io/lessonbook/>. For Google sign-in on that host, the OAuth Web client needs the authorized JavaScript origin `https://dodoflix.github.io` and the redirect URI `https://dodoflix.github.io/lessonbook/oauth` (the redirect is always `<origin><base path>/oauth`).
 
 ## Sync (optional)
 
@@ -89,7 +91,7 @@ Missing keys fall back to English at runtime.
 
 ## Privacy
 
-No analytics, no telemetry, no Lessonbook accounts and no Lessonbook server. Student data never leaves your device unless you connect Google Drive sync (into your own Drive) or share an export, calendar file or report yourself, and then it goes only where you chose.
+No analytics, no telemetry, no Lessonbook accounts and no Lessonbook server. Read the full [Privacy Policy](https://dodoflix.github.io/lessonbook/privacy/) and [Terms of Service](https://dodoflix.github.io/lessonbook/terms/) (English and Turkish; sources in [`public/`](public)). Student data never leaves your device unless you connect Google Drive sync (into your own Drive) or share an export, calendar file or report yourself, and then it goes only where you chose.
 
 ## Architecture
 

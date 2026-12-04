@@ -14,6 +14,9 @@ import { useNow } from './SyncBadge';
 import { useSyncState } from './status';
 
 export const REPO_URL = 'https://github.com/dodoflix/lessonbook';
+const SITE_URL = 'https://dodoflix.github.io/lessonbook';
+export const PRIVACY_URL = `${SITE_URL}/privacy/`;
+export const TERMS_URL = `${SITE_URL}/terms/`;
 const GUIDE_URL = `${REPO_URL}/blob/main/docs/sync.md`;
 
 /** Connect with one tap, or show the connection and its status. */

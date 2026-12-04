@@ -6,6 +6,7 @@ import { getMeta, setMeta } from '@/db/db';
 
 import { getSecret, setSecret } from './secrets';
 import { SyncError } from './types';
+import { appPath, webRedirectUri } from './webPath';
 
 WebBrowser.maybeCompleteAuthSession();
 
@@ -40,8 +41,8 @@ export async function getClientId(): Promise<string | undefined> {
 }
 export const setCustomClientId = (id: string) => setMeta('google_client_id', id.trim() || null);
 
-/** Where Google sends the teacher back. Web: our /oauth page; native: the app's own URL scheme. */
-export const redirectUri = () => (Platform.OS === 'web' ? `${window.location.origin}/oauth` : `${BUNDLE_ID}:/oauth`);
+/** Where Google sends the teacher back. Web: our /oauth page (under the base path); native: the app's own URL scheme. */
+export const redirectUri = () => (Platform.OS === 'web' ? webRedirectUri(window.location.origin) : `${BUNDLE_ID}:/oauth`);
 
 /** URL fragment at app start: expo-router drops it while normalizing the URL, before /oauth can read it. */
 export const initialUrlHash = Platform.OS === 'web' && typeof window !== 'undefined' ? window.location.hash : '';
@@ -60,7 +61,7 @@ export async function signIn(): Promise<boolean> {
   if (Platform.OS === 'web') {
     const state = crypto.randomUUID();
     sessionStorage.setItem('google_oauth_state', state);
-    sessionStorage.setItem('google_oauth_return', window.location.pathname); // come back to where sign-in started (Settings, onboarding)
+    sessionStorage.setItem('google_oauth_return', appPath(window.location.pathname)); // come back to where sign-in started (Settings, onboarding)
     const q = new URLSearchParams({
       client_id: clientId,
       redirect_uri: redirectUri(),

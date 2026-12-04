@@ -1,0 +1,44 @@
+name: Pages
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npx expo export --platform web
+        env:
+          EXPO_BASE_URL: /lessonbook
+          EXPO_PUBLIC_GOOGLE_CLIENT_ID_WEB: ${{ vars.EXPO_PUBLIC_GOOGLE_CLIENT_ID_WEB }}
+          EXPO_PUBLIC_GOOGLE_CLIENT_ID_IOS: ${{ vars.EXPO_PUBLIC_GOOGLE_CLIENT_ID_IOS }}
+          EXPO_PUBLIC_GOOGLE_CLIENT_ID_ANDROID: ${{ vars.EXPO_PUBLIC_GOOGLE_CLIENT_ID_ANDROID }}
+      # SPA fallback: Pages serves 404.html for unknown paths (deep links), and the app routes from the URL.
+      - run: |
+          cp dist/index.html dist/404.html
+          touch dist/.nojekyll
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: dist
+      - id: deployment
+        uses: actions/deploy-pages@v5

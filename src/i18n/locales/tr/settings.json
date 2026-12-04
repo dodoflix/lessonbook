@@ -108,6 +108,8 @@
   },
   "about": {
     "title": "Hakkında",
+    "policy": "Gizlilik Politikası",
+    "terms": "Kullanım Koşulları",
     "privacy": "Veriler cihazınızda kalır",
     "source": "Açık kaynak",
     "version": "Lessonbook {{version}}"

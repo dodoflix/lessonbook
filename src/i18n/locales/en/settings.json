@@ -108,6 +108,8 @@
   },
   "about": {
     "title": "About",
+    "policy": "Privacy Policy",
+    "terms": "Terms of Service",
     "privacy": "Data stays on your devices",
     "source": "Open source",
     "version": "Lessonbook {{version}}"

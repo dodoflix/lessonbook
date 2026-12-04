@@ -8,7 +8,7 @@ import { setSetting, useSettings } from '@/db/settings';
 import { BillingSettings } from '@/features/money/BillingSettings';
 import { chooseLanguage, LANGUAGES, type Language, useLanguage, useT } from '@/i18n';
 import { ReminderSettings } from '@/features/reminders';
-import { BackupSection, REPO_URL, SyncSection } from '@/sync/SyncSettings';
+import { BackupSection, PRIVACY_URL, REPO_URL, SyncSection, TERMS_URL } from '@/sync/SyncSettings';
 import { CurrencySelect } from '@/ui/currency';
 import { Avatar, Button, Card, Divider, Field, Icon, ListRow, Screen, Section, Segmented, Text } from '@/ui/kit';
 import { space, useTheme } from '@/ui/theme';
@@ -81,7 +81,20 @@ export default function SettingsScreen() {
 
       <Section title={t('settings.about.title')}>
         <Card style={{ gap: space.xs }}>
-          <ListRow title={t('settings.about.privacy')} leading={<Icon name="lock" size={20} color={c.accent} />} />
+          <ListRow
+            title={t('settings.about.policy')}
+            subtitle={t('settings.about.privacy')}
+            leading={<Icon name="lock" size={20} color={c.accent} />}
+            trailing={<Icon name="external-link" size={16} color={c.faint} />}
+            onPress={() => Linking.openURL(PRIVACY_URL)}
+          />
+          <Divider />
+          <ListRow
+            title={t('settings.about.terms')}
+            leading={<Icon name="file-text" size={20} color={c.accent} />}
+            trailing={<Icon name="external-link" size={16} color={c.faint} />}
+            onPress={() => Linking.openURL(TERMS_URL)}
+          />
           <Divider />
           <ListRow
             title={t('settings.about.source')}
