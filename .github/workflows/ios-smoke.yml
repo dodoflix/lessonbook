@@ -51,7 +51,7 @@ jobs:
 
       - name: Start log capture
         run: |
-          nohup xcrun simctl spawn "$UDID" log stream --style compact --predicate 'process == "Expo Go"' > "$ART/expo-go.log" 2>&1 &
+          nohup xcrun simctl spawn "$UDID" log stream --style compact --predicate 'process == "Expo Go" AND subsystem != "com.apple.UIKit"' > "$ART/expo-go.log" 2>&1 &
           echo $! > /tmp/logstream.pid
 
       - name: Start Metro and install Expo Go

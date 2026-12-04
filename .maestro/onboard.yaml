@@ -1,0 +1,19 @@
+# Welcome → "This device only" → skip the rest → sample data. Ends on Today.
+appId: host.exp.Exponent
+---
+- extendedWaitUntil:
+    visible: 'Continue'
+    timeout: 120000
+- takeScreenshot: ${ART}/10-onboarding-welcome
+- tapOn: 'Continue'
+- extendedWaitUntil:
+    visible: 'This device only'
+    timeout: 20000
+- takeScreenshot: ${ART}/11-onboarding-sync
+- tapOn: 'This device only'
+- repeat:
+    times: 4
+    commands:
+      - tapOn: 'Skip'
+- takeScreenshot: ${ART}/12-onboarding-finish
+- tapOn: 'Try sample data'

@@ -1,8 +1,53 @@
 # iPhone flow, run inside Expo Go (see .github/workflows/ios-smoke.yml). ART = screenshot directory.
 appId: host.exp.Exponent
 ---
-- runFlow: expo-go-open.yaml
+- runFlow: onboard.yaml
 - extendedWaitUntil:
-    visible: 'Continue'
-    timeout: 120000
-- takeScreenshot: ${ART}/10-onboarding
+    visible: 'Log lesson'
+    timeout: 60000
+- waitForAnimationToEnd
+- takeScreenshot: ${ART}/20-today
+- scroll
+- takeScreenshot: ${ART}/21-today-scrolled
+- tapOn: 'Log lesson'
+- waitForAnimationToEnd
+- takeScreenshot: ${ART}/30-log-sheet
+- tapOn: 'Date'
+- waitForAnimationToEnd
+- takeScreenshot: ${ART}/31-log-date-picker
+- tapOn:
+    point: 50%,6%
+- tapOn:
+    text: 'Close'
+    optional: true
+- waitForAnimationToEnd
+- tapOn: 'Calendar'
+- waitForAnimationToEnd
+- takeScreenshot: ${ART}/40-calendar
+- tapOn: 'Students'
+- waitForAnimationToEnd
+- takeScreenshot: ${ART}/50-students
+- tapOn: 'Mia Chen'
+- waitForAnimationToEnd
+- takeScreenshot: ${ART}/51-student-detail
+- tapOn:
+    text: 'Back'
+    optional: true
+- tapOn: 'Earnings'
+- waitForAnimationToEnd
+- takeScreenshot: ${ART}/60-earnings
+- tapOn: 'Settings'
+- waitForAnimationToEnd
+- takeScreenshot: ${ART}/70-settings
+- tapOn: 'Currency'
+- waitForAnimationToEnd
+- takeScreenshot: ${ART}/71-currency-select
+- tapOn:
+    text: 'Close'
+    optional: true
+- scrollUntilVisible:
+    element: 'After class'
+- takeScreenshot: ${ART}/72-settings-reminders
+- tapOn: 'After class'
+- waitForAnimationToEnd
+- takeScreenshot: ${ART}/73-settings-switch-toggled
