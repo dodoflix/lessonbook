@@ -21,11 +21,28 @@ export const supportsShifts = (page: Page) => page.evaluate(() => PerformanceObs
 
 export const shiftTotal = (page: Page) => page.evaluate(() => (window as unknown as { __shifts: number }).__shifts ?? 0);
 
+/**
+ * Wait until the page is visually still: no running finite CSS animation or transition (sheets fade in, buttons
+ * cross-fade disabled→enabled; axe would sample half-blended colours) and one more frame has been painted.
+ */
+export async function settle(page: Page) {
+  await page.waitForFunction(
+    () =>
+      new Promise<boolean>((resolve) =>
+        requestAnimationFrame(() =>
+          requestAnimationFrame(() =>
+            resolve(document.getAnimations().every((a) => a.playState !== 'running' || a.effect?.getComputedTiming().iterations === Infinity)),
+          ),
+        ),
+      ),
+  );
+}
+
 /** Run `action` and assert it shifted the layout by (almost) nothing. Chromium only; elsewhere the action just runs. */
 export async function expectStable(page: Page, action: () => Promise<unknown>, label = 'action') {
   const before = await shiftTotal(page);
   await action();
-  await page.waitForTimeout(250);
+  await settle(page);
   const delta = (await shiftTotal(page)) - before;
   if (await supportsShifts(page)) expect.soft(delta, `layout shift caused by ${label}`).toBeLessThan(0.02);
 }
@@ -59,6 +76,7 @@ export async function expectNoOverflow(page: Page, label = 'page') {
 
 /** axe-core: no serious or critical violations (WCAG 2.x A/AA). `include` scopes the scan (e.g. an open dialog). */
 export async function expectAccessible(page: Page, label = 'page', include?: string) {
+  await settle(page);
   // axe's rules are DOM-based, so Chromium and WebKit cover them; injecting axe into Playwright's
   // Firefox build crashes its content process on the next click (seen on the onboarding billing step).
   if (page.context().browser()?.browserType().name() === 'firefox') return;

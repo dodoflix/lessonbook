@@ -6,7 +6,7 @@ import type { Page } from '@playwright/test';
 import { type App, exact, has } from './app';
 import { closeSheet, openLog, pickOwner } from './flows';
 import { expect, test } from './fixtures';
-import { expectAccessible, expectNoOverflow, expectStable, shiftTotal, supportsShifts } from './quality';
+import { expectAccessible, expectNoOverflow, expectStable, settle, shiftTotal, supportsShifts } from './quality';
 import { pickRadio } from './ui';
 
 const COMBOS = [
@@ -16,7 +16,7 @@ const COMBOS = [
 
 /** Run all three gates on what is on screen now. */
 async function gates(page: Page, label: string, include?: string) {
-  await page.waitForTimeout(200); // let entrance animations (Reveal) settle
+  await settle(page); // entrance animations (Reveal, sheets) must be done before measuring
   await expectNoOverflow(page, label);
   await expectAccessible(page, label, include);
 }
@@ -25,7 +25,7 @@ async function gates(page: Page, label: string, include?: string) {
 async function settlesWithoutShift(page: Page, load: () => Promise<unknown>, label: string) {
   const before = await shiftTotal(page);
   await load();
-  await page.waitForTimeout(500);
+  await settle(page);
   if (await supportsShifts(page)) expect.soft((await shiftTotal(page)) - before, `layout shift while loading ${label}`).toBeLessThan(0.05);
 }
 
@@ -89,7 +89,8 @@ for (const c of COMBOS) {
         await gates(page, 'settings (lesson billing, payday)');
       });
 
-      test('detail pages and sheets', async ({ page, app, t }) => {
+      // Three tests, not one: each measures ~10 screens and a single long test sits near the per-test timeout on slow browsers.
+      test('student detail and its sheets', async ({ page, app, t }) => {
         await app.go('students');
         await page.getByRole('link', { name: has('Mia Chen') }).first().click();
         await expect(page.getByRole('heading', { level: 1, name: 'Mia Chen' })).toBeVisible();
@@ -107,7 +108,9 @@ for (const c of COMBOS) {
         await page.getByRole('button', { name: exact(t('people.actions.payment')) }).click();
         await gates(page, 'payment sheet', 'dialog[open]');
         await closeSheet(app);
+      });
 
+      test('group detail and the log sheet', async ({ page, app, t }) => {
         await app.go('students');
         await pickRadio(page.getByRole('radio', { name: exact(t('people.list.groups')) }));
         await page.getByRole('link', { name: has(t('settings.sample.groups.maths')) }).first().click();
@@ -126,7 +129,9 @@ for (const c of COMBOS) {
         await expectStable(page, () => app.sheet.getByRole('button', { name: exact(t('capture.log.date')) }).click(), 'log: date');
         await gates(page, 'log sheet (expanded)', 'dialog[open]');
         await closeSheet(app);
+      });
 
+      test('calendar sheets', async ({ page, app, t }) => {
         await app.go('calendar');
         await page.getByRole('main').getByRole('button', { name: exact(t('calendar.schedule')) }).click();
         await gates(page, 'schedule sheet', 'dialog[open]');
