@@ -15,9 +15,6 @@ import { StudentForm } from './student-form';
 import { Students } from './students';
 import { Today } from './today';
 
-/** Sheet routes: render as a dialog over the page they were opened from (see src/nav.ts). */
-export const MODAL_PATHS = ['/log', '/session', '/payment', '/student-form', '/group-form', '/avatar', '/report'] as const;
-export const isModalPath = (pathname: string) => MODAL_PATHS.some((p) => pathname === p || pathname.startsWith(`${p}/`));
 
 /** Pages inside the shell (tabs). Owners: see README.md. */
 export const pageRoutes = (
