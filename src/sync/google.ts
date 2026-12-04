@@ -27,21 +27,13 @@ interface Tokens {
   expiresAt: number;
 }
 
-/** The desktop (Electron) shell's bridge (desktop/preload.js): Google blocks OAuth in embedded browsers, so the shell signs in through the system browser. */
-interface DesktopBridge {
-  clientId: string;
-  signInWithGoogle(scopes: string[]): Promise<{ access: string; refresh?: string; expiresIn: number; email?: string } | null>;
-  refreshGoogle(refreshToken: string): Promise<{ access: string; expiresIn: number }>;
-}
-const desktop: DesktopBridge | undefined = Platform.OS === 'web' && typeof window !== 'undefined' ? (window as { lessonbookDesktop?: DesktopBridge }).lessonbookDesktop : undefined;
-
 /** Client ID built into this build (EXPO_PUBLIC_* are inlined by Expo, so each must be referenced literally). */
 export const builtInClientId: string | undefined =
-  (desktop ? desktop.clientId : (Platform.select({
+  (Platform.select({
     web: process.env.EXPO_PUBLIC_GOOGLE_CLIENT_ID_WEB,
     ios: process.env.EXPO_PUBLIC_GOOGLE_CLIENT_ID_IOS,
     android: process.env.EXPO_PUBLIC_GOOGLE_CLIENT_ID_ANDROID,
-  }) as string | undefined)) || undefined;
+  }) as string | undefined) || undefined;
 
 /** The teacher's own Client ID (Settings) overrides the built-in one. */
 export async function getClientId(): Promise<string | undefined> {
@@ -66,14 +58,6 @@ const clearGoogle = () => setSecret('google_tokens', null);
 export async function signIn(): Promise<boolean> {
   const clientId = await getClientId();
   if (!clientId) throw new SyncError('auth', 'no client id');
-  if (desktop) {
-    const r = await desktop.signInWithGoogle(SCOPES); // null = the teacher denied access
-    if (!r) return false;
-    await saveTokens({ access: r.access, refresh: r.refresh, expiresAt: Date.now() + r.expiresIn * 1000 });
-    if (r.email) await setMeta('google_account', r.email);
-    else await rememberAccount(r.access);
-    return true;
-  }
   if (Platform.OS === 'web') {
     const state = crypto.randomUUID();
     sessionStorage.setItem('google_oauth_state', state);
@@ -144,13 +128,8 @@ export async function getAccessToken(forceRefresh = false): Promise<string> {
   if (!t) throw new SyncError('auth');
   if (!forceRefresh && t.expiresAt - Date.now() > 60_000) return t.access;
   const clientId = await getClientId();
-  if (!t.refresh || !clientId) throw new SyncError('auth'); // the browser implicit flow has no refresh token
+  if (!t.refresh || !clientId) throw new SyncError('auth'); // web implicit flow has no refresh token
   try {
-    if (desktop) {
-      const res = await desktop.refreshGoogle(t.refresh);
-      await saveTokens({ access: res.access, refresh: t.refresh, expiresAt: Date.now() + res.expiresIn * 1000 });
-      return res.access;
-    }
     const res = await AuthSession.refreshAsync({ clientId, refreshToken: t.refresh }, discovery);
     await saveTokens({ access: res.accessToken, refresh: res.refreshToken ?? t.refresh, expiresAt: Date.now() + (res.expiresIn ?? 3600) * 1000 });
     return res.accessToken;

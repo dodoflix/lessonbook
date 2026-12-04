@@ -11,7 +11,7 @@ A free, open-source teaching companion for school teachers, tutoring-centre inst
 - **Calendar** – agenda and week views. Schedule weekly sessions (several weekdays at once) or one-off ones; reschedule or cancel a single occurrence; end a series from a date on without touching history. Overlapping sessions are flagged, and the whole schedule exports to an `.ics` file for any calendar app.
 - **Today and Up next** – today's sessions and the next one at a glance. **One tap completes a session**: it becomes a logged lesson with its earnings, and the topic is pre-filled with the next item on the syllabus.
 - **Quick lesson logger** – who, duration chips, topic ("next up" suggestion), notes, homework, last-time context, homework check for the previous lesson, group attendance, rate and billable.
-- **Reminders** – a reminder before class and a check-in when it ends, with **Completed** and **Cancelled** actions. They are scheduled local notifications on iOS and Android (nothing leaves the device). On desktop web they work only while Lessonbook is open in a tab; the desktop apps behave the same, with native notifications. Both can be changed or turned off in Settings.
+- **Reminders** – a reminder before class and a check-in when it ends, with **Completed** and **Cancelled** actions. They are scheduled local notifications on iOS and Android (nothing leaves the device). On desktop web they work only while Lessonbook is open in a tab. Both can be changed or turned off in Settings.
 - **Celebrations** – a small celebration after each logged lesson, a bigger one for milestones (10, 50, 100, 250, 500, 1000 lessons) and when a syllabus is completed. Motion respects the system "reduce motion" setting.
 - **Students and groups** – syllabus tracking, lesson timeline, assessment scores.
 - **Rates** – a global rate, overridable per group or per student. Each lesson keeps a snapshot of the rate it was logged at, so changing a rate never rewrites history.
@@ -29,7 +29,6 @@ A free, open-source teaching companion for school teachers, tutoring-centre inst
 | iOS, iPadOS | Native app | Also runs on Apple Silicon Macs as the iPad app. Reminders are local notifications |
 | Android | Native app | Reminders are local notifications |
 | Web / PWA | Any modern browser on Windows, Linux, macOS, ChromeOS | Data is stored in the browser (OPFS); reminders only while a tab is open |
-| Windows, macOS, Linux | Desktop app ([Electron](https://www.electronjs.org), source in [`desktop/`](desktop)) | Installers on every [release](https://github.com/dodoflix/lessonbook/releases/latest): `.exe`, `.dmg`, `.AppImage`, `.deb`. Same app as the web version, own local storage. Google sign-in opens your system browser and stays connected. Reminders are native notifications while the app is open. Builds are unsigned, see [docs/releasing.md](docs/releasing.md) for the first-run warnings. Windows and the AppImage update themselves |
 
 The web app has been verified only in Chromium. Safari/WebKit needs OPFS support (Safari 17 or newer) and has not been tested.
 
@@ -78,7 +77,6 @@ The hosted app is at <https://dodoflix.github.io/lessonbook/>. For Google sign-i
 | --- | --- |
 | Web | <https://dodoflix.github.io/lessonbook/> |
 | Android | Download `lessonbook-vX.Y.Z.apk` from the [latest release](https://github.com/dodoflix/lessonbook/releases/latest), open it and allow installs from unknown sources |
-| Windows, macOS, Linux | Download the installer for your system from the [latest release](https://github.com/dodoflix/lessonbook/releases/latest) and follow the first-run notes in [docs/releasing.md](docs/releasing.md) |
 | iPhone / iPad, or any phone with Expo Go | Open the Expo Go link in the release notes (see [docs/releasing.md](docs/releasing.md)). Native Google sign-in does not work in Expo Go; offline use does |
 
 Versions follow [SemVer](https://semver.org/) from [Conventional Commits](https://www.conventionalcommits.org/) (`feat:` bumps the minor version, `fix:` the patch) and are cut by merging the release PR. Details: [docs/releasing.md](docs/releasing.md).

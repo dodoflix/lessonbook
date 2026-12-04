@@ -71,7 +71,6 @@ Release builds can ship with a built-in Google client ID so users only tap **Con
    | Web / PWA | Web application | Authorized JavaScript origins: your site (`https://lessons.example.org`, and `http://localhost:8081` for development). Authorized redirect URIs: `https://lessons.example.org/oauth`, `http://localhost:8081/oauth` |
    | iOS / iPadOS | iOS | Bundle ID `org.lessonbook.app` (or yours, from `app.json`) |
    | Android | Android | Package `org.lessonbook.app`, SHA-1 of the signing certificate (debug keystore for dev builds, your release/Play signing key for releases). Under *Advanced settings* enable **custom URI scheme** |
-   | Windows, macOS, Linux apps | Desktop app | No settings (loopback redirects are implicit). Build it into the app with `GOOGLE_DESKTOP_CLIENT_ID` and `GOOGLE_DESKTOP_CLIENT_SECRET`, see [releasing.md](releasing.md) |
 
    Google accepts plain-HTTP redirects only for `http://localhost`, not for other hostnames such as `sync.localhost`, so sign in from `http://localhost:8081` when developing.
 6. Give the client ID to the app, either way:
@@ -84,7 +83,6 @@ Without any client ID Settings shows the **Advanced** field expanded and the con
 
 - **iOS / Android:** system browser sheet, authorization code with PKCE, refresh token kept in the Keychain / Keystore (`expo-secure-store`). Redirect `org.lessonbook.app:/oauth` (the bundle/package id is registered as a URL scheme in `app.json`). Tokens refresh silently.
 - **Web:** a full-page redirect to Google and back to `/oauth`, then back to the page where you started (Settings or onboarding). Popups are avoided on purpose: they lose their opener under `Cross-Origin-Opener-Policy`. Web has no refresh token (browser clients cannot keep one safely), so the access token lasts about an hour; after that the next sync shows **Sign in to Google again**, one tap. The token is kept in this browser's local database only.
-- **Desktop apps (Electron):** Google blocks sign-in inside embedded browsers, so the app opens the system browser (authorization code with PKCE, loopback redirect `http://127.0.0.1:<random port>/` served once by the app, `desktop/oauth.js`). The refresh token is kept in the app's local database like on the web, and tokens refresh silently, so the app stays connected.
 
 ## Web storage persistence
 
