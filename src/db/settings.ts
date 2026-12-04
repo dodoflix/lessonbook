@@ -1,4 +1,6 @@
-import { save, useQuery } from './db';
+import { useSyncExternalStore } from 'react';
+
+import { query, save, subscribe } from './db';
 
 const EURO = 'AT BE CY DE EE ES FI FR GR HR IE IT LT LU LV MT NL PT SI SK';
 /** Best-effort default from the browser's region; the user changes it in Settings. */
@@ -44,12 +46,39 @@ export const DEFAULT_SETTINGS: Settings = {
   paydaySince: null,
 };
 
+const SQL = 'SELECT id, value FROM settings WHERE deleted = 0';
+
+// Settings live in one store that is loaded before the first screen (`loadSettings`, from boot) and refreshed on every
+// data change, so a screen never renders (or lets the user tap) the defaults while the saved values are still on their way.
+let current: Settings = DEFAULT_SETTINGS;
+let currentKey = '';
+let requested = 0;
+const listeners = new Set<() => void>();
+
+/** Read the saved settings now and whenever data changes. Resolves once the store holds them. */
+export async function loadSettings(): Promise<void> {
+  const mine = ++requested;
+  const rows = await query<{ id: string; value: string }>(SQL);
+  if (mine !== requested) return; // a newer read is on its way
+  const key = JSON.stringify(rows);
+  if (key === currentKey) return;
+  currentKey = key;
+  const next: Record<string, unknown> = { ...DEFAULT_SETTINGS };
+  for (const r of rows) next[r.id] = JSON.parse(r.value);
+  current = next as unknown as Settings;
+  listeners.forEach((fn) => fn());
+}
+
+subscribe(() => void loadSettings().catch((e) => e.message !== 'Database closed' && console.error('settings', e)));
+
+const watch = (fn: () => void) => {
+  listeners.add(fn);
+  return () => listeners.delete(fn);
+};
+
 /** Live settings merged over defaults. */
 export function useSettings(): Settings {
-  const rows = useQuery<{ id: string; value: string }>('SELECT id, value FROM settings WHERE deleted = 0');
-  const s: Record<string, unknown> = { ...DEFAULT_SETTINGS };
-  for (const r of rows ?? []) s[r.id] = JSON.parse(r.value);
-  return s as unknown as Settings;
+  return useSyncExternalStore(watch, () => current);
 }
 
 export function setSetting<K extends keyof Settings>(key: K, value: Settings[K]) {
