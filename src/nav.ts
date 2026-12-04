@@ -1,5 +1,7 @@
 import type { createBrowserRouter, NavigateOptions, To } from 'react-router';
 
+import { appPath } from '@/sync/webPath';
+
 type Router = ReturnType<typeof createBrowserRouter>;
 
 /**
@@ -24,7 +26,8 @@ export const isModalPath = (pathname: string) => MODAL_PATHS.some((p) => pathnam
 
 /** Open a sheet route over the current page (a sheet opened from a sheet keeps the original page behind). */
 export function openModal(to: string) {
-  const loc = router?.state.location;
+  // router.state.location carries the basename ("/lessonbook/…" on Pages); <Routes location> and useLocation() do not.
+  const loc = router && { ...router.state.location, pathname: appPath(router.state.location.pathname) };
   // A sheet loaded directly has no page behind it; Today stands in so the new sheet isn't dropped.
   const background = loc?.state?.background ?? (loc && isModalPath(loc.pathname) ? { pathname: '/', search: '', hash: '' } : loc);
   navigate(to, { state: { background } });
