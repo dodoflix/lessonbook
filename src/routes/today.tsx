@@ -16,6 +16,7 @@ import { openLog } from '@/features/capture/util';
 import { useLedger } from '@/features/money/balance';
 import { useT } from '@/i18n';
 import { navigate, openModal } from '@/nav';
+import { InstallHint } from '@/pwa/Install';
 import { SettingsLink } from '@/shell/SettingsLink';
 import { Button, Capped, Card, Divider, EmptyState, Icon, IconBadge, Loading, Reveal, Screen, Section, Text, useLayout } from '@/ui/kit';
 
@@ -144,6 +145,7 @@ export function Today() {
 
   return page(
     <>
+      <InstallHint />
       {week.count || week.cents ? (
         <Text variant="small" tabular as="p" className={styles.week}>
           <Icon name="trending-up" size={16} />
