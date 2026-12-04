@@ -56,11 +56,24 @@
           "enableRemoteNotifications": false
         }
       ],
-      "@react-native-community/datetimepicker"
+      "@react-native-community/datetimepicker",
+      "./plugins/withRelease"
     ],
     "experiments": {
       "typedRoutes": true,
       "reactCompiler": true
-    }
+    },
+    "extra": {
+      "eas": {
+        "projectId": "5f7a271a-2b32-46ae-9a3e-0f40272e87f2"
+      }
+    },
+    "runtimeVersion": {
+      "policy": "appVersion"
+    },
+    "updates": {
+      "url": "https://u.expo.dev/5f7a271a-2b32-46ae-9a3e-0f40272e87f2"
+    },
+    "owner": "dodoflix"
   }
 }

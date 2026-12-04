@@ -71,6 +71,16 @@ The app is a single-page app (`web.output` is `single`), so unknown paths must s
 
 The hosted app is at <https://dodoflix.github.io/lessonbook/>. For Google sign-in on that host, the OAuth Web client needs the authorized JavaScript origin `https://dodoflix.github.io` and the redirect URI `https://dodoflix.github.io/lessonbook/oauth` (the redirect is always `<origin><base path>/oauth`).
 
+## Try it / Testing
+
+| Where | How |
+| --- | --- |
+| Web | <https://dodoflix.github.io/lessonbook/> |
+| Android | Download `lessonbook-vX.Y.Z.apk` from the [latest release](https://github.com/dodoflix/lessonbook/releases/latest), open it and allow installs from unknown sources |
+| iPhone / iPad, or any phone with Expo Go | Open the Expo Go link in the release notes (see [docs/releasing.md](docs/releasing.md)). Native Google sign-in does not work in Expo Go; offline use does |
+
+Versions follow [SemVer](https://semver.org/) from [Conventional Commits](https://www.conventionalcommits.org/) (`feat:` bumps the minor version, `fix:` the patch) and are cut by merging the release PR. Details: [docs/releasing.md](docs/releasing.md).
+
 ## Sync (optional)
 
 Without sync, everything stays on the device. To use several devices, open Settings → Sync → **Connect Google Account** (or do it during the first-launch welcome). Your data is stored in your own Google Drive's hidden `appDataFolder`, which only Lessonbook can read. Each device writes its own snapshot `lessonbook-<deviceId>.json` and merges the others, record by record, with a hybrid-logical-clock last-writer-wins rule. Backup files (Settings → Backup) work without any account.
