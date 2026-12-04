@@ -7,10 +7,10 @@ appId: host.exp.Exponent
 - takeScreenshot: ${ART}/10-onboarding-welcome
 - tapOn: 'Continue'
 - extendedWaitUntil:
-    visible: 'This device only'
+    visible: '.*This device only.*'
     timeout: 20000
 - takeScreenshot: ${ART}/11-onboarding-sync
-- tapOn: 'This device only'
+- tapOn: '.*This device only.*'
 - repeat:
     times: 4
     commands:

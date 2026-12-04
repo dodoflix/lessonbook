@@ -57,16 +57,24 @@ jobs:
       - name: Start Metro and install Expo Go
         run: |
           # `--ios` downloads the Expo Go build for this SDK, installs it on the booted simulator and opens the project.
-          CI=1 EXPO_NO_TELEMETRY=1 nohup npx expo start --ios --port 8081 > "$ART/metro.log" 2>&1 &
+          CI=1 EXPO_NO_TELEMETRY=1 nohup npx expo start --ios --localhost --port 8081 > "$ART/metro.log" 2>&1 &
           echo $! > /tmp/metro.pid
           for i in $(seq 1 120); do
             xcrun simctl get_app_container "$UDID" host.exp.Exponent >/dev/null 2>&1 && break
             sleep 5
           done
           xcrun simctl get_app_container "$UDID" host.exp.Exponent
+          for _ in $(seq 1 150); do curl -fs localhost:8081/status | grep -q running && break; sleep 2; done
+          # expo's own `simctl openurl` can time out while the fresh install settles; open the project again, with retries.
+          for i in 1 2 3 4 5; do
+            xcrun simctl openurl "$UDID" "exp://127.0.0.1:8081?__expo_disable_fab=1&__expo_disable_onboarding=1" & OPEN=$!
+            for _ in $(seq 1 30); do kill -0 $OPEN 2>/dev/null || break; sleep 2; done
+            if kill -0 $OPEN 2>/dev/null; then kill $OPEN; else break; fi
+          done
           # The first bundle takes minutes; keep a timeline of what the simulator shows meanwhile.
+          mkdir -p "$ART/wait"
           for i in $(seq 1 40); do
-            xcrun simctl io "$UDID" screenshot "$ART/01-wait-$(printf %02d $i).png" || true
+            xcrun simctl io "$UDID" screenshot "$ART/wait/$(printf %02d $i).png" || true
             grep -q "iOS Bundled" "$ART/metro.log" && break
             sleep 15
           done
@@ -83,10 +91,8 @@ jobs:
           MAESTRO_DRIVER_STARTUP_TIMEOUT: 180000
           MAESTRO_CLI_NO_ANALYTICS: 1
         run: |
-          # Screenshots are written relative to the working directory.
-          export ART_REL="artifacts/${{ matrix.kind }}"
           maestro --device "$UDID" test \
-            -e ART="$ART_REL" \
+            -e ART="$ART" \
             --format junit --output "$ART/maestro-report.xml" \
             --debug-output "$ART/maestro-debug" \
             .maestro/${{ matrix.kind }}.yaml
