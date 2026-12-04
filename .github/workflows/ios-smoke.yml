@@ -92,7 +92,7 @@ jobs:
           MAESTRO_CLI_NO_ANALYTICS: 1
         run: |
           maestro --device "$UDID" test \
-            -e ART="$ART" \
+            --test-output-dir "$ART/maestro" \
             --format junit --output "$ART/maestro-report.xml" \
             --debug-output "$ART/maestro-debug" \
             .maestro/${{ matrix.kind }}.yaml

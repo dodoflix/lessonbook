@@ -1,4 +1,4 @@
-# iPad flow (wide layout: sidebar shell). ART = screenshot directory.
+# iPad flow (wide layout: sidebar shell).
 appId: host.exp.Exponent
 ---
 - runFlow: onboard.yaml
@@ -6,19 +6,19 @@ appId: host.exp.Exponent
     visible: 'Log lesson'
     timeout: 60000
 - waitForAnimationToEnd
-- takeScreenshot: ${ART}/20-today
+- takeScreenshot: 20-today
 - tapOn: 'Log lesson'
 - waitForAnimationToEnd
-- takeScreenshot: ${ART}/30-log-sheet
+- takeScreenshot: 30-log-sheet
 - tapOn:
     text: 'Close'
     optional: true
 - tapOn: 'Students'
 - waitForAnimationToEnd
-- takeScreenshot: ${ART}/50-students
+- takeScreenshot: 50-students
 - tapOn: 'Settings'
 - waitForAnimationToEnd
-- takeScreenshot: ${ART}/70-settings
+- takeScreenshot: 70-settings
 - tapOn: 'Currency'
 - waitForAnimationToEnd
-- takeScreenshot: ${ART}/71-currency-select
+- takeScreenshot: 71-currency-select
