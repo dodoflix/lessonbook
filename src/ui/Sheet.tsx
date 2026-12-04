@@ -5,6 +5,7 @@ import { useT } from '@/i18n';
 import { Button, IconButton } from './Button';
 import { Dialog } from './Dialog';
 import styles from './Dialog.module.css';
+import type { SectionKey } from './sections';
 import { Text } from './Text';
 
 /**
@@ -19,6 +20,7 @@ export function Sheet({
   children,
   width = 560,
   stable,
+  section,
 }: {
   title: string;
   onClose: () => void;
@@ -28,11 +30,13 @@ export function Sheet({
   width?: number;
   /** Tall minimum height so the sheet's edge never jumps as fields appear (forms that grow). */
   stable?: boolean;
+  /** Colours of this section instead of the page behind (a sheet opened by URL sits over Today). */
+  section?: SectionKey;
 }) {
   const t = useT();
   const submit = primary && !primary.disabled && !primary.loading ? primary.onPress : undefined;
   return (
-    <Dialog onClose={onClose} onSubmit={submit} width={width} stable={stable} label={title}>
+    <Dialog onClose={onClose} onSubmit={submit} width={width} stable={stable} section={section} label={title}>
       {(close) => (
         <>
           <header className={styles.header}>

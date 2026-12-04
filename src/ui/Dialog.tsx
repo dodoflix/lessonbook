@@ -1,6 +1,7 @@
 import { type CSSProperties, type KeyboardEvent, type ReactNode, useEffect, useRef, useState } from 'react';
 
 import styles from './Dialog.module.css';
+import type { SectionKey } from './sections';
 
 const EXIT_MS = 170;
 
@@ -15,6 +16,7 @@ export function Dialog({
   width,
   stable,
   label,
+  section,
   children,
 }: {
   onClose: () => void;
@@ -24,6 +26,8 @@ export function Dialog({
   stable?: boolean;
   /** Accessible name (usually the title element's text). */
   label: string;
+  /** Colours of this section instead of the page behind (e.g. a sheet opened by URL over Today). */
+  section?: SectionKey;
   children: (requestClose: () => void) => ReactNode;
 }) {
   const ref = useRef<HTMLDialogElement>(null);
@@ -59,6 +63,7 @@ export function Dialog({
     <dialog
       ref={ref}
       aria-label={label}
+      data-section={section}
       tabIndex={-1}
       className={[styles.dialog, closing && styles.closing, stable && styles.stable].filter(Boolean).join(' ')}
       style={width ? ({ '--sheet-w': `${width}px` } as CSSProperties) : undefined}

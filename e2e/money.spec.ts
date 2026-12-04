@@ -292,6 +292,7 @@ test.describe('payments', () => {
     await app.open('payment');
     const sheet = app.sheet;
     await expect(sheet.getByRole('heading', { name: t('money.payment.newTitle') })).toBeVisible();
+    await expect(sheet).toHaveAttribute('data-section', 'money'); // not Today's orange, though Today is behind it
     const save = sheet.getByRole('button', { name: exact(t('common.actions.save')) });
     await expect(save).toBeDisabled(); // nobody chosen
     await sheet.getByRole('button', { name: has(t('money.payment.who')), expanded: false }).click();

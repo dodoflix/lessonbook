@@ -95,7 +95,7 @@ export function Payment() {
   };
 
   return (
-    <Sheet title={title} onClose={closeModal} primary={{ label: t('common.actions.save'), onPress: onSave, loading: busy, disabled: (!account && !payday) || !amountOk }}>
+    <Sheet title={title} section="money" onClose={closeModal} primary={{ label: t('common.actions.save'), onPress: onSave, loading: busy, disabled: (!account && !payday) || !amountOk }}>
       <div className={styles.sheet}>
         <Field
           label={t('money.payment.amount', { currency })}
