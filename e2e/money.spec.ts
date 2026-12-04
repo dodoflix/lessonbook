@@ -3,7 +3,7 @@ import type { Locator } from '@playwright/test';
 import { type App, exact, has } from './app';
 import { openLog, saveSheet } from './flows';
 import { expect, requirePersistence, test } from './fixtures';
-import { date, month, money, weekday } from './format';
+import { date, esc, month, money, weekday } from './format';
 import { type Lang, TAGS } from './i18n';
 import { pickRadio } from './ui';
 import { expectAccessible, expectNoOverflow } from './quality';
@@ -40,16 +40,24 @@ const ledger = (lang: 'en' | 'tr', extra: Seed = {}): Seed => ({
   ...extra,
 });
 
-/** A workspace with exactly `data`: onboarding without samples, then a backup restored through Settings. */
-async function seed(app: App, data: Seed) {
+/**
+ * Merge `data` into the workspace through Settings → Restore backup. Waits for the "Restored N records" message: the
+ * Merge button also disappears while it is merely busy (its label is hidden then), long before the transaction commits.
+ */
+async function restore(app: App, data: Seed) {
   const { page, t } = app;
-  await app.seedEmpty();
   await app.go('settings');
   await page.locator('input[type=file]').setInputFiles({ name: 'backup.json', mimeType: 'application/json', buffer: Buffer.from(snapshotJson(data)) });
   await page.getByRole('button', { name: exact(t('settings.backup.merge')) }).click();
-  await expect(page.getByRole('button', { name: exact(t('settings.backup.merge')) })).toHaveCount(0);
+  await expect(page.getByRole('status').filter({ hasText: new RegExp(esc(t('settings.backup.done', { count: 99 })).replace('99', '\\d+')) })).toBeVisible();
+}
+
+/** A workspace with exactly `data`: onboarding without samples, then a backup restored through Settings. */
+async function seed(app: App, data: Seed) {
+  await app.seedEmpty();
+  await restore(app, data);
   await app.go('money');
-  await expect(page.getByRole('heading', { level: 1, name: t('common.tabs.earnings') })).toBeVisible();
+  await expect(app.page.getByRole('heading', { level: 1, name: app.t('common.tabs.earnings') })).toBeVisible();
 }
 
 const dur = (min: number, lang: Lang) => `${Math.floor(min / 60) ? `${Math.floor(min / 60)}${lang === 'tr' ? ' sa' : 'h'}` : ''}${min % 60 ? `${Math.floor(min / 60) ? ' ' : ''}${min % 60}${lang === 'tr' ? ' dk' : 'm'}` : ''}`;
@@ -640,10 +648,7 @@ test.describe('layout and quality', () => {
     const students = Array.from({ length: 7 }, (_, i) => ({ id: `s-x${i}`, name: `Student ${i}`, color: i % 8 }));
     const lessons = students.map((s, i) => ({ id: `l-x${i}`, date: '2026-12-02', start_time: '10:00', duration_min: 60, student_id: s.id, topic: '', rate_cents: 1000 + i * 100, status: 'done', billable: 1 }));
     const payments = students.map((s, i) => ({ id: `p-x${i}`, student_id: s.id, date: '2026-12-03', amount_cents: 500, method: 'cash', note: '' }));
-    await app.go('settings');
-    await app.page.locator('input[type=file]').setInputFiles({ name: 'more.json', mimeType: 'application/json', buffer: Buffer.from(snapshotJson({ students, lessons, payments })) });
-    await app.page.getByRole('button', { name: exact(t('settings.backup.merge')) }).click();
-    await expect(app.page.getByRole('button', { name: exact(t('settings.backup.merge')) })).toHaveCount(0);
+    await restore(app, { students, lessons, payments });
     await app.go('money');
     const breakdown = section(app, 'money.breakdown.title');
     await expect(breakdown.getByRole('link')).toHaveCount(5);
