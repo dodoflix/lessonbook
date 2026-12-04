@@ -15,7 +15,9 @@ export function UpdateToast() {
   } = useRegisterSW({
     onRegisteredSW(_url, reg) {
       // Installed apps stay open for days: look for a new deploy whenever the app becomes visible again.
-      if (reg) document.addEventListener('visibilitychange', () => document.visibilityState === 'visible' && void reg.update());
+      // The check is best effort: update() rejects (InvalidStateError, network) while the registration is being
+      // replaced or replaced-by-reload, and that must not surface as an unhandled rejection.
+      if (reg) document.addEventListener('visibilitychange', () => document.visibilityState === 'visible' && void reg.update().catch(() => {}));
     },
   });
   useEffect(() => {
