@@ -1,5 +1,6 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 
+import { subscribe } from '@/db/db';
 import { addDays, fromISODate, isoWeekday, startOfWeek, today } from '@/domain/dates';
 import { useFormat } from '@/domain/format';
 import { type Owner, useOwners } from '@/features/capture/data';
@@ -9,7 +10,7 @@ import { Button, EmptyState, IconButton, identity, Loading, Screen, Segmented, T
 import { restoreOccurrence } from './actions';
 import styles from './calendar.module.css';
 import { openComplete, openSchedule, openSession } from './open';
-import { findConflicts, type Occurrence, useOccurrences } from './occurrences';
+import { findConflicts, loadOccurrences, type Occurrence } from './occurrences';
 import { exportIcs } from './share';
 import { OccurrenceCard } from './ui';
 import { useNow } from './useNow';
@@ -17,8 +18,28 @@ import { WeekGrid } from './WeekGrid';
 
 type View_ = 'week' | 'agenda';
 
-function scrollToDay(date: string) {
-  const smooth = !matchMedia('(prefers-reduced-motion: reduce)').matches;
+/** Live sessions of the week starting at `start`. Keeps returning the previous week until the new one has loaded. */
+function useWeek(start: string) {
+  const [loaded, setLoaded] = useState<{ start: string; occs: Occurrence[] }>();
+  useEffect(() => {
+    let alive = true;
+    const go = () =>
+      loadOccurrences(start, addDays(start, 6)).then(
+        (occs) => alive && setLoaded({ start, occs }),
+        (e) => e.message !== 'Database closed' && console.error('useWeek', e),
+      );
+    void go();
+    const off = subscribe(go);
+    return () => {
+      alive = false;
+      off();
+    };
+  }, [start]);
+  return loaded;
+}
+
+function scrollToDay(date: string, animate = true) {
+  const smooth = animate && !matchMedia('(prefers-reduced-motion: reduce)').matches;
   document.getElementById(`day-${date}`)?.scrollIntoView({ block: 'start', behavior: smooth ? 'smooth' : 'auto' });
 }
 
@@ -33,16 +54,18 @@ export function CalendarScreen() {
   const pending = useRef<string | null>(today());
   const view: View_ = wide ? (picked ?? 'week') : 'agenda';
   const weekStart = startOfWeek(anchor);
-  const days = Array.from({ length: 7 }, (_, i) => addDays(weekStart, i));
-  const occs = useOccurrences(weekStart, days[6]);
-  const ready = !!owners && !!occs;
+  // The week on screen is the last one fully loaded: switching weeks swaps days and sessions together (no spinner, no half-filled week).
+  const loaded = useWeek(weekStart);
+  const shownStart = loaded?.start ?? weekStart;
+  const occs = loaded?.occs;
+  const days = Array.from({ length: 7 }, (_, i) => addDays(shownStart, i));
 
   // Land on the requested day once the agenda for its week is on screen (a new week starts at its first day).
-  useEffect(() => {
-    if (!ready || view !== 'agenda' || !pending.current) return;
-    scrollToDay(pending.current);
+  useLayoutEffect(() => {
+    if (!owners || !loaded || loaded.start !== weekStart || view !== 'agenda' || !pending.current) return;
+    scrollToDay(pending.current, false);
     pending.current = null;
-  }, [ready, view, weekStart]);
+  }, [owners, loaded, view, weekStart]);
 
   const go = (date: string, target = date) => {
     setAnchor(date);
@@ -99,12 +122,15 @@ export function CalendarScreen() {
                   className={styles.dayBtn}
                   aria-pressed={d === anchor}
                   aria-current={d === today() ? 'date' : undefined}
-                  aria-label={`${f.relativeDay(d)}, ${t('calendar.sessionCount', { count: mine.length })}`}
+                  aria-describedby={`ds-${d}`}
                   onClick={() => go(d)}>
                   <Text variant="caption">{f.weekday(isoWeekday(d), 'short')}</Text>
                   <Text variant="bodyStrong" tabular color="inherit">
                     {fromISODate(d).getDate()}
                   </Text>
+                  <span id={`ds-${d}`} className="sr-only">
+                    {`${f.relativeDay(d)}, ${t('calendar.sessionCount', { count: mine.length })}`}
+                  </span>
                   <span className={styles.dots}>
                     {mine.slice(0, 3).map((o) => (
                       <i key={o.key} style={identity(owner(o).color)} />
@@ -117,7 +143,7 @@ export function CalendarScreen() {
         ) : null}
       </div>
 
-      {!ready ? (
+      {!owners || !occs ? (
         <Loading />
       ) : view === 'week' ? (
         <WeekGrid days={days} items={items} conflicts={conflicts} owners={byOwner} now={now} />

@@ -15,3 +15,5 @@
 .progress { height: 6px; border-radius: 3px; background: var(--surface); overflow: hidden; }
 .progress > div { height: 100%; width: var(--pct); border-radius: 3px; background: var(--accent); }
 .restore { align-self: flex-start; }
+/* --success on a tinted card is under 4.5:1 in light mode: darken (light) / lighten (dark) toward the ink colour. */
+.logged { color: color-mix(in srgb, var(--success) 65%, var(--text)); }

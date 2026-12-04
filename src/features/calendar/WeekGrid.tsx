@@ -59,64 +59,73 @@ export function WeekGrid({ days, items, conflicts, owners, now }: { days: string
     <div ref={scroller} className={styles.scroll}>
       <WeekHead days={days} />
       <div className={styles.grid} style={{ '--hours': endH - startH } as CSSProperties}>
-      <div className={styles.gutter} aria-hidden>
-        {Array.from({ length: endH - startH }, (_, i) => (
-          <Text key={i} variant="caption" tone="faint" tabular lines={1} className={styles.hour} style={{ top: i * HOUR - 8 }}>
-            {f.time(hhmm((startH + i) * 60))}
-          </Text>
-        ))}
-      </div>
-      {days.map((d) => {
-        const mine = timed.filter((o) => o.date === d);
-        const lanes = layoutLanes(mine.map((o) => ({ start: minutes(o.startTime!), end: minutes(o.startTime!) + o.durationMin })));
-        const isToday = d === today();
-        return (
-          <div key={d} className={styles.col} data-today={isToday}>
-            <button
-              type="button"
-              tabIndex={-1}
-              className={styles.slot}
-              aria-label={t('calendar.addOn', { date: f.relativeDay(d) })}
-              onClick={(e) => {
-                const y = Math.max(0, e.clientY - e.currentTarget.getBoundingClientRect().top);
-                openSchedule(d, hhmm(startH * 60 + Math.floor(((y / HOUR) * 60) / 30) * 30));
-              }}
-            />
-            {isToday && minutes(now.time) >= startH * 60 && minutes(now.time) <= endH * 60 ? <span className={styles.now} style={{ top: top(minutes(now.time)) }} /> : null}
-            {mine.map((o, i) => {
-              const ow = owners.get((o.studentId ?? o.groupId)!)!;
-              const state = occurrenceState(o, now.date, now.time);
-              const cancelled = state === 'cancelled';
-              const h = Math.max((o.durationMin / 60) * HOUR - 2, 22);
-              const { lane, lanes: n } = lanes[i];
-              return (
-                <div key={o.key} className={styles.cell} style={{ top: top(minutes(o.startTime!)) + 1, height: h, left: `${(lane / n) * 100}%`, width: `${100 / n}%` }}>
-                  <button
-                    type="button"
-                    className={styles.event}
-                    data-conflict={conflicts.has(o.key)}
-                    data-cancelled={cancelled}
-                    style={identity(ow.color)}
-                    aria-label={[ow.name, `${f.time(o.startTime!)}–${f.time(endTimeOf(o.startTime!, o.durationMin))}`, t(`calendar.state.${state}`), conflicts.has(o.key) && t('calendar.conflict.badge')].filter(Boolean).join(', ')}
-                    onClick={() => openSession(o)}>
-                    <span className={styles.name}>
-                      {state === 'done' ? <Icon name="check" size={12} /> : null}
-                      <Text variant="caption" color="inherit" lines={1}>
-                        {ow.name}
-                      </Text>
+        <div className={styles.gutter} aria-hidden>
+          {Array.from({ length: endH - startH }, (_, i) => (
+            <Text key={i} variant="caption" tone="faint" tabular lines={1} className={styles.hour} style={{ top: i * HOUR - 8 }}>
+              {f.time(hhmm((startH + i) * 60))}
+            </Text>
+          ))}
+        </div>
+        {days.map((d) => {
+          const mine = timed.filter((o) => o.date === d);
+          const lanes = layoutLanes(mine.map((o) => ({ start: minutes(o.startTime!), end: minutes(o.startTime!) + o.durationMin })));
+          const isToday = d === today();
+          return (
+            <div key={d} className={styles.col} data-today={isToday}>
+              <button
+                type="button"
+                tabIndex={-1}
+                className={styles.slot}
+                aria-label={t('calendar.addOn', { date: f.relativeDay(d) })}
+                onClick={(e) => {
+                  const y = Math.max(0, e.clientY - e.currentTarget.getBoundingClientRect().top);
+                  openSchedule(d, hhmm(startH * 60 + Math.floor(((y / HOUR) * 60) / 30) * 30));
+                }}
+              />
+              {isToday && minutes(now.time) >= startH * 60 && minutes(now.time) <= endH * 60 ? <span className={styles.now} style={{ top: top(minutes(now.time)) }} /> : null}
+              {mine.map((o, i) => {
+                const ow = owners.get((o.studentId ?? o.groupId)!)!;
+                const state = occurrenceState(o, now.date, now.time);
+                const cancelled = state === 'cancelled';
+                const h = Math.max((o.durationMin / 60) * HOUR - 2, 22);
+                const { lane, lanes: n } = lanes[i];
+                return (
+                  <div key={o.key} className={styles.cell} style={{ top: top(minutes(o.startTime!)) + 1, height: h, left: `${(lane / n) * 100}%`, width: `${100 / n}%` }}>
+                    <span id={`d-${o.key}`} className="sr-only">
+                      {[
+                        `${f.time(o.startTime!)}–${f.time(endTimeOf(o.startTime!, o.durationMin))}`,
+                        t(`calendar.state.${state}`),
+                        conflicts.has(o.key) && t('calendar.conflict.badge'),
+                      ]
+                        .filter(Boolean)
+                        .join(', ')}
                     </span>
-                    {h >= 40 ? (
-                      <Text variant="caption" tone="muted" tabular lines={1}>
-                        {f.time(o.startTime!)}
-                      </Text>
-                    ) : null}
-                  </button>
-                </div>
-              );
-            })}
-          </div>
-        );
-      })}
+                    <button
+                      type="button"
+                      className={styles.event}
+                      data-conflict={conflicts.has(o.key)}
+                      data-cancelled={cancelled}
+                      style={identity(ow.color)}
+                      aria-describedby={`d-${o.key}`}
+                      onClick={() => openSession(o)}>
+                      <span className={styles.name}>
+                        {state === 'done' ? <Icon name="check" size={12} /> : null}
+                        <Text variant="caption" color="inherit" lines={1}>
+                          {ow.name}
+                        </Text>
+                      </span>
+                      {h >= 40 ? (
+                        <Text variant="caption" tone="muted" tabular lines={1}>
+                          {f.time(o.startTime!)}
+                        </Text>
+                      ) : null}
+                    </button>
+                  </div>
+                );
+              })}
+            </div>
+          );
+        })}
       </div>
     </div>
   );

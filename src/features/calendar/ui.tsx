@@ -86,8 +86,14 @@ export function OccurrenceCard({
   return (
     <Reveal index={index}>
       <article className={`${styles.card} ${cancelled ? styles.cancelledCard : ''}`} style={identity(owner.color)}>
-        <button type="button" className={styles.main} aria-label={[owner.name, when, t(`calendar.state.${state}`), conflict && t('calendar.conflict.badge')].filter(Boolean).join(', ')} onClick={onOpen}>
-          <Avatar name={owner.name} avatar={owner.avatar} seed={owner.id} color={owner.color} size={48} group={owner.kind === 'group'} />
+        {/* The visible text is the button's name; the state (not always shown) is its description. */}
+        <span id={`d-${occ.key}`} className="sr-only">
+          {[when, t(`calendar.state.${state}`), conflict && t('calendar.conflict.badge')].filter(Boolean).join(', ')}
+        </span>
+        <button type="button" className={styles.main} aria-describedby={`d-${occ.key}`} onClick={onOpen}>
+          <span aria-hidden>
+            <Avatar name={owner.name} avatar={owner.avatar} seed={owner.id} color={owner.color} size={48} group={owner.kind === 'group'} />
+          </span>
           <span className={styles.info}>
             <Text variant="bodyStrong" lines={1} className={cancelled ? styles.struck : undefined}>
               {owner.name}
@@ -95,7 +101,7 @@ export function OccurrenceCard({
             <Text variant="label" tabular color="var(--id-fg)" lines={1}>
               {when}
             </Text>
-            <Text variant="small" tone={occ.lesson && state === 'done' ? 'success' : 'muted'} lines={1}>
+            <Text variant="small" tone={occ.lesson && state === 'done' ? undefined : 'muted'} className={occ.lesson && state === 'done' ? styles.logged : undefined} lines={1}>
               {detail}
             </Text>
           </span>
