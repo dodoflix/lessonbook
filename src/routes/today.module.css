@@ -1,0 +1,18 @@
+.week {
+  display: inline-flex; align-items: center; gap: var(--space-sm); max-width: 100%;
+  padding: var(--space-sm) var(--space-md); border-radius: var(--radius-pill);
+  background: var(--surface); border: 1px solid var(--border); box-shadow: var(--shadow-card); color: var(--accent);
+}
+.week > svg { flex: none; }
+.cols { display: block; }
+.day { margin-bottom: var(--space-md); display: flex; flex-direction: column; gap: var(--space-xs); }
+.dayLabel { padding-left: var(--space-xs); }
+.nothing { display: flex; align-items: center; flex-wrap: wrap; gap: var(--space-md); }
+.nothing > span:nth-child(2) { flex: 1; min-width: 160px; }
+.actions { display: flex; flex-direction: column; align-items: center; gap: var(--space-sm); }
+@media (min-width: 1100px) {
+  .cols { display: grid; grid-template-columns: 1.2fr 1fr; gap: var(--space-xxl); align-items: start; }
+  .cols > * { min-width: 0; }
+}
+/* Both column headings share a height (the Calendar button is taller than a bare heading), so the columns start level. */
+.sec > :first-child { min-height: 44px; }

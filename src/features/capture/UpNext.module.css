@@ -1,0 +1,11 @@
+.card { display: flex; flex-direction: column; gap: var(--space-md); padding: var(--space-lg); border-radius: var(--radius-lg); background: var(--id-bg); }
+.who {
+  display: flex; align-items: center; gap: var(--space-md); width: 100%; min-width: 0; text-align: left;
+  border-radius: var(--radius-md); transition: transform 160ms var(--ease);
+}
+.who:active { transform: scale(0.99); }
+.text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.fg { color: var(--id-fg); }
+.over { color: var(--warning); }
+.chev { flex: none; color: var(--id-fg); display: inline-flex; }
+.actions { display: flex; flex-wrap: wrap; gap: var(--space-sm); }

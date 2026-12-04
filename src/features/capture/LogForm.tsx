@@ -1,0 +1,385 @@
+import { useEffect, useRef, useState } from 'react';
+
+import { remove, save, transaction, useFirst, useQuery } from '@/db/db';
+import type { Attendance, AttendanceStatus, HomeworkStatus, Lesson, LessonStatus, Student, SyllabusItem } from '@/db/schema';
+import { useSettings } from '@/db/settings';
+import { type Charge, lessonCharges } from '@/domain/charges';
+import { addDays, today } from '@/domain/dates';
+import { useFormat } from '@/domain/format';
+import { durationChips, lessonCountFor, parseMoney, resolveRate } from '@/domain/money';
+import { LessonCountField } from '@/features/money';
+import { useT } from '@/i18n';
+import { fold } from '@/i18n/search';
+import { closeModal, openModal } from '@/nav';
+import { Avatar, Button, celebrate, Chip, ChipRow, DateField, Field, Icon, type IconName, Segmented, Sheet, Text, TimeField, Toggle } from '@/ui/kit';
+
+import { type Owner, ownerCols, useOwners } from './data';
+import styles from './LogForm.module.css';
+import { celebrationFor } from './milestones';
+import { OwnerPicker } from './OwnerPicker';
+import { clip, completionLessonId, nextAttendance, rateFromText } from './schedule';
+import { defaultTime } from './util';
+
+export interface Draft {
+  owner: Owner | null;
+  date: string;
+  time: string; // '' = not set
+  duration: number | null; // null = settings default
+  count: number | null; // lesson billing: lessons taught; null = derive from `duration` (or 1)
+  topic: string;
+  notes: string;
+  homework: string;
+  status: LessonStatus;
+  billable: boolean;
+  rate: string | null; // null = follow the resolved rate
+  hw?: HomeworkStatus | null; // new status for the previous lesson's homework; undefined = unchanged
+  att: Record<string, AttendanceStatus>;
+}
+
+const HW: HomeworkStatus[] = ['done', 'partial', 'missed'];
+const ATT_ICON: Record<AttendanceStatus, IconName> = { present: 'check', late: 'clock', absent: 'x', excused: 'minus-circle' };
+const lc = (s: string) => fold(s.trim());
+
+// "New student" opens another sheet and this one unmounts: remember who existed, then select whoever is new on return.
+let knownOwners: Set<string> | null = null;
+
+/** `eventKey` = scheduled session this new lesson completes (stored as `event_key`; the owner is then fixed). */
+export function LogForm({ init, lesson, eventKey }: { init: Draft; lesson?: Lesson; eventKey?: string }) {
+  const t = useT();
+  const f = useFormat();
+  const settings = useSettings();
+  const allOwners = useOwners();
+  const owners = allOwners ?? [];
+  const [d, setD] = useState(init);
+  const patch = (x: Partial<Draft>) => setD((s) => ({ ...s, ...x }));
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState('');
+  const t0 = today();
+  const y0 = addDays(t0, -1);
+  const [showDate, setShowDate] = useState(init.date !== t0 && init.date !== y0);
+  const [askDate, setAskDate] = useState(false); // the Date chip was tapped: open the picker right away
+  const [customOpen, setCustomOpen] = useState(false);
+  const [minText, setMinText] = useState(String(init.duration ?? settings.lessonMinutes));
+  const [open, setOpen] = useState({ time: !!init.time, notes: !!init.notes, homework: !!init.homework }); // optional fields stay collapsed until asked for
+  const [billOpen, setBillOpen] = useState(false);
+
+  const { owner } = d;
+  const group = owner?.kind === 'group';
+  const col = group ? 'group_id' : 'student_id';
+  const oid = owner?.id ?? '';
+  const lessonId = lesson?.id ?? '';
+
+  const known = useRef(knownOwners);
+  useEffect(() => {
+    knownOwners = null;
+  }, []);
+  useEffect(() => {
+    if (!known.current || !allOwners || d.owner) return;
+    const fresh = allOwners.find((o) => !known.current!.has(o.id));
+    known.current = null;
+    if (fresh) setD((s) => ({ ...s, owner: fresh }));
+  }, [allOwners, d.owner]);
+
+  const prev = useFirst<Lesson>(
+    `SELECT * FROM lessons WHERE deleted = 0 AND ${col} = ? AND status = 'done' AND date <= ? AND id <> ?
+     ORDER BY date DESC, COALESCE(start_time, '') DESC, created_at DESC LIMIT 1`,
+    [oid, d.date, lessonId],
+  );
+  const items = useQuery<SyllabusItem>(
+    `SELECT * FROM syllabus_items WHERE deleted = 0 AND ${col} = ? AND (covered_on IS NULL OR lesson_id = ?) ORDER BY position`,
+    [oid, lessonId],
+  );
+  const recent = useQuery<{ topic: string }>(
+    `SELECT topic FROM lessons WHERE deleted = 0 AND ${col} = ? AND topic <> '' GROUP BY topic ORDER BY MAX(date) DESC LIMIT 12`,
+    [oid],
+  );
+  const people = useQuery<Pick<Student, 'id' | 'name' | 'color' | 'avatar'>>(
+    `SELECT id, name, color, avatar FROM students WHERE deleted = 0 AND (
+       (archived = 0 AND id IN (SELECT student_id FROM group_members WHERE group_id = ? AND deleted = 0))
+       OR id IN (SELECT student_id FROM attendance WHERE lesson_id = ? AND deleted = 0)) ORDER BY name`,
+    [group ? oid : '', lessonId],
+  );
+  const attRows = useQuery<Attendance>('SELECT * FROM attendance WHERE lesson_id = ? AND deleted = 0', [lessonId]);
+  const attStatus = (id: string): AttendanceStatus => d.att[id] ?? attRows?.find((r) => r.student_id === id)?.status ?? 'present';
+
+  // Nothing renders until every query answered, so late rows never push the form down.
+  const ready = !!allOwners && prev !== undefined && items !== undefined && recent !== undefined && people !== undefined && attRows !== undefined;
+
+  const byLesson = lesson ? lesson.lesson_count !== null : settings.billingUnit === 'lesson'; // an old hourly lesson stays hourly
+  const count = d.count ?? (d.duration ? lessonCountFor(d.duration, settings.lessonMinutes) : 1);
+  const dur = byLesson ? count * settings.lessonMinutes : (d.duration ?? settings.lessonMinutes);
+  const chips = durationChips(settings.durations, settings.lessonMinutes);
+  const valid = !!owner && dur > 0;
+
+  const resolved = owner ? resolveRate(owner.kind === 'student' ? owner : null, group ? owner : null, settings.defaultRateCents) : 0;
+  const rate = d.rate === null ? resolved : rateFromText(d.rate, parseMoney, resolved);
+  const perStudent = group && owner.billing === 'per_student';
+  // The preview is the same engine that bills the saved lesson: charge the would-be lesson with its attendance.
+  const charges: Charge[] = owner
+    ? lessonCharges(
+        { student_id: group ? null : owner.id, group_id: group ? owner.id : null, duration_min: dur, lesson_count: byLesson ? count : null, status: d.status, billable: d.billable ? 1 : 0, rate_cents: rate },
+        { billing: owner.billing ?? undefined, attendance: (people ?? []).map((p) => ({ student_id: p.id, status: attStatus(p.id) })) },
+      )
+    : [];
+  const headcount = charges.length;
+  const total = charges.reduce((sum, c) => sum + c.cents, 0);
+  const amount = byLesson ? t('money.lesson.n', { count }) : f.duration(dur);
+
+  const typed = lc(d.topic);
+  const covered = typed ? items?.find((i) => lc(i.title) === typed) : undefined;
+  const nextUp = items?.[0];
+  const pool = [...new Set([...(items ?? []).map((i) => i.title), ...(recent ?? []).map((r) => r.topic)])];
+  const suggestions = typed ? pool.filter((s) => lc(s).includes(typed) && lc(s) !== typed).slice(0, 4) : pool.filter((s) => s !== nextUp?.title).slice(0, 3);
+
+  async function submit() {
+    if (!valid || saving || !owner) return;
+    setSaving(true);
+    setError('');
+    try {
+      await transaction(async () => {
+        const id = await save('lessons', {
+          id: lesson?.id ?? (eventKey ? completionLessonId(eventKey) : undefined),
+          ...ownerCols(owner),
+          date: d.date,
+          start_time: d.time || null,
+          duration_min: dur,
+          topic: d.topic.trim(),
+          notes: d.notes.trim(),
+          homework: d.homework.trim(),
+          status: d.status,
+          billable: d.billable ? 1 : 0,
+          rate_cents: rate,
+          lesson_count: byLesson ? count : null,
+          ...(eventKey && !lesson ? { event_key: eventKey } : null),
+        });
+        if (group) {
+          for (const p of people ?? []) await save('attendance', { id: `${id}:${p.id}`, lesson_id: id, student_id: p.id, status: attStatus(p.id) });
+        }
+        if (d.hw !== undefined && prev) await save('lessons', { id: prev.id, date: prev.date, homework_status: d.hw });
+        for (const item of items ?? []) {
+          if (item.id === covered?.id) await save('syllabus_items', { id: item.id, covered_on: d.date, lesson_id: id });
+          else if (item.lesson_id === id) await save('syllabus_items', { id: item.id, covered_on: null, lesson_id: null });
+        }
+      });
+      if (!lesson && d.status === 'done') void celebrationFor(owner.name, { col, id: oid }, !!covered).then(celebrate);
+      closeModal();
+    } catch (e) {
+      setError(t('capture.log.saveError', { error: String(e) }));
+      setSaving(false);
+    }
+  }
+
+  async function del() {
+    if (!lesson || !window.confirm(`${t('capture.log.deleteTitle')}\n${t('capture.log.deleteBody')}`)) return;
+    await transaction(async () => {
+      await remove('lessons', lesson.id);
+      for (const a of attRows ?? []) await remove('attendance', a.id);
+      for (const item of items ?? []) if (item.lesson_id === lesson.id) await save('syllabus_items', { id: item.id, covered_on: null, lesson_id: null });
+    });
+    closeModal();
+  }
+
+  const hwShown = d.hw !== undefined ? d.hw : (prev?.homework_status ?? null);
+  const status = d.status;
+  const closed = (['time', 'notes', 'homework'] as const).filter((k) => !open[k]);
+  const summary = !d.billable
+    ? t('capture.log.notBilled')
+    : rate === 0
+      ? t('capture.log.noRate')
+      : perStudent
+        ? t('capture.log.summaryPerStudent', { count: headcount, duration: amount, rate: f.money(rate, settings.currency), total: f.money(total, settings.currency) })
+        : t('capture.log.summary', { duration: amount, rate: f.money(rate, settings.currency), total: f.money(total, settings.currency) });
+  const rateLabel = t(byLesson ? 'money.rate.perLesson' : 'capture.log.rate');
+  const customDur = customOpen || !chips.includes(dur);
+
+  return (
+    <Sheet stable title={t(lesson ? 'capture.log.titleEdit' : 'capture.log.titleNew')} onClose={closeModal} primary={{ label: t('common.actions.save'), onPress: submit, disabled: !valid, loading: saving }}>
+      {ready ? (
+        <>
+          <OwnerPicker
+            owners={owners}
+            value={owner}
+            locked={!!lesson || !!eventKey}
+            onChange={(o) => patch({ owner: o, rate: lesson ? d.rate : null })}
+            onNew={() => {
+              knownOwners = new Set(owners.map((o) => o.id));
+              openModal('/student-form');
+            }}
+          />
+
+          {owner && prev ? (
+            <div className={styles.prev}>
+              <div className={styles.line}>
+                <Icon name="clock" size={16} />
+                <Text variant="small" tone="muted">
+                  {f.relativeDay(prev.date)}
+                </Text>
+                {prev.topic ? (
+                  <Text variant="bodyStrong" lines={1} className={styles.fill}>
+                    {prev.topic}
+                  </Text>
+                ) : null}
+              </div>
+              {prev.homework ? (
+                <>
+                  <div className={styles.line}>
+                    <Icon name="book-open" size={16} />
+                    <Text variant="small" lines={2} className={styles.fill}>
+                      {prev.homework}
+                    </Text>
+                  </div>
+                  <div className={styles.chips}>
+                    {HW.map((s) => (
+                      <Chip key={s} label={t(`capture.hw.${s}`)} selected={hwShown === s} onClick={() => patch({ hw: hwShown === s ? null : s })} />
+                    ))}
+                  </div>
+                </>
+              ) : null}
+            </div>
+          ) : null}
+
+          {owner ? (
+            <div className={styles.stack}>
+              <Field aria-label={t('capture.log.topic')} value={d.topic} onChangeText={(topic) => patch({ topic })} placeholder={t('capture.log.topic')} autoFocus={!lesson} />
+              <ChipRow>
+                {!typed && nextUp ? <Chip icon="arrow-right" label={clip(nextUp.title)} onClick={() => patch({ topic: nextUp.title })} /> : null}
+                {suggestions.map((s) => (
+                  <Chip key={s} label={clip(s)} onClick={() => patch({ topic: s })} />
+                ))}
+              </ChipRow>
+            </div>
+          ) : null}
+
+          <div className={styles.stack}>
+            <div className={styles.chips}>
+              <Chip label={t('common.days.today')} selected={d.date === t0 && !showDate} onClick={() => { patch({ date: t0 }); setShowDate(false); setAskDate(false); }} />
+              <Chip label={t('common.days.yesterday')} selected={d.date === y0 && !showDate} onClick={() => { patch({ date: y0 }); setShowDate(false); setAskDate(false); }} />
+              <Chip label={t('capture.log.date')} icon="calendar" selected={showDate} onClick={() => { setShowDate(true); setAskDate(true); }} />
+            </div>
+            {showDate ? <DateField aria-label={t('capture.log.date')} value={d.date} onChange={(date) => patch({ date })} autoOpen={askDate} /> : null}
+            {byLesson ? (
+              <LessonCountField value={count} onChange={(n) => patch({ count: n })} />
+            ) : (
+              <>
+                <div className={styles.dur}>
+                  <div className={styles.durChips}>
+                    <ChipRow>
+                      {chips.map((m) => (
+                        <Chip key={m} label={f.duration(m)} selected={dur === m && !customDur} onClick={() => { patch({ duration: m }); setCustomOpen(false); setMinText(String(m)); }} />
+                      ))}
+                    </ChipRow>
+                  </div>
+                  <Chip icon="edit-2" label="" a11y={t('capture.log.durationOther')} selected={customDur} onClick={() => setCustomOpen(true)} />
+                </div>
+                {customDur ? (
+                  <div className={styles.narrow}>
+                    <Field
+                      aria-label={t('capture.log.minutes')}
+                      type="number"
+                      inputMode="numeric"
+                      min={1}
+                      value={minText}
+                      onChangeText={(v) => {
+                        setMinText(v);
+                        patch({ duration: parseInt(v, 10) > 0 ? parseInt(v, 10) : 0 });
+                      }}
+                      placeholder={t('capture.log.minutes')}
+                    />
+                  </div>
+                ) : null}
+              </>
+            )}
+          </div>
+
+          {open.time ? (
+            <TimeField
+              aria-label={t('capture.log.time')}
+              value={d.time || null}
+              onChange={(time) => {
+                patch({ time: time ?? '' });
+                if (!time) setOpen((s) => ({ ...s, time: false }));
+              }}
+              clearable
+            />
+          ) : null}
+          {open.notes ? <Field aria-label={t('capture.log.notes')} value={d.notes} onChangeText={(notes) => patch({ notes })} placeholder={t('capture.log.notes')} multiline rows={3} autoFocus={!d.notes} /> : null}
+          {open.homework ? <Field aria-label={t('capture.log.homework')} value={d.homework} onChangeText={(homework) => patch({ homework })} placeholder={t('capture.log.homework')} multiline rows={3} autoFocus={!d.homework} /> : null}
+          {closed.length ? (
+            <div className={styles.chips}>
+              {closed.map((k) => (
+                <Chip key={k} icon="plus" label={t(`capture.log.${k}`)} onClick={() => { setOpen((s) => ({ ...s, [k]: true })); if (k === 'time' && !d.time) patch({ time: defaultTime() }); }} />
+              ))}
+            </div>
+          ) : null}
+
+          {group ? (
+            <div className={styles.att}>
+              <Text variant="label" tone="muted">
+                {t('capture.log.attendance')}
+              </Text>
+              {people && !people.length ? (
+                <Text variant="small" tone="muted">
+                  {t('capture.log.noMembers')}
+                </Text>
+              ) : null}
+              {(people ?? []).map((p) => {
+                const s = attStatus(p.id);
+                return (
+                  <button key={p.id} type="button" className={styles.member} aria-label={`${p.name}: ${t(`capture.attendance.${s}`)}`} onClick={() => patch({ att: { ...d.att, [p.id]: nextAttendance(s) } })}>
+                    <Avatar name={p.name} avatar={p.avatar} seed={p.id} color={p.color} size={32} />
+                    <Text lines={1} className={styles.fill}>
+                      {p.name}
+                    </Text>
+                    <span className={[styles.pill, s === 'present' && styles.present, s === 'absent' && styles.absent].filter(Boolean).join(' ')}>
+                      <Icon name={ATT_ICON[s]} size={15} />
+                      {t(`capture.attendance.${s}`)}
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+          ) : null}
+
+          {owner ? (
+            <div className={styles.status}>
+              <Segmented<LessonStatus>
+                value={status}
+                onChange={(s) => patch({ status: s })}
+                options={[
+                  { value: 'done', label: t('capture.status.done') },
+                  { value: 'no_show', label: t('capture.status.no_show') },
+                  { value: 'cancelled', label: t('capture.status.cancelled') },
+                ]}
+              />
+              {status === 'cancelled' ? (
+                <Text tone="muted">{t('capture.log.notCharged')}</Text>
+              ) : (
+                <>
+                  <button type="button" className={styles.summary} aria-expanded={billOpen} aria-label={`${summary}, ${rateLabel}`} onClick={() => setBillOpen((v) => !v)}>
+                    <Text variant="bodyStrong" tabular className={[styles.fill, d.billable && rate === 0 ? styles.noRate : ''].join(' ')}>
+                      {summary}
+                    </Text>
+                    <Icon name={billOpen ? 'chevron-up' : 'edit-2'} size={18} />
+                  </button>
+                  {billOpen ? (
+                    <div className={styles.bill}>
+                      <Field label={rateLabel} type="text" inputMode="decimal" value={d.rate ?? (rate ? String(rate / 100) : '')} onChangeText={(r) => patch({ rate: r })} placeholder="0" />
+                      <Toggle label={t('capture.log.billable')} value={d.billable} onChange={(billable) => patch({ billable })} />
+                    </div>
+                  ) : null}
+                </>
+              )}
+            </div>
+          ) : null}
+
+          {error ? (
+            <Text tone="danger" role="alert">
+              {error}
+            </Text>
+          ) : null}
+          {lesson ? <Button kind="danger" icon="trash-2" label={t('capture.log.delete')} onClick={del} /> : null}
+        </>
+      ) : null}
+    </Sheet>
+  );
+}
