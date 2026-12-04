@@ -86,7 +86,7 @@ export function OccurrenceCard({
   return (
     <Reveal index={index}>
       <article className={`${styles.card} ${cancelled ? styles.cancelledCard : ''}`} style={identity(owner.color)}>
-        <button type="button" className={styles.main} aria-label={[owner.name, when, t(`calendar.state.${state}`)].join(', ')} onClick={onOpen}>
+        <button type="button" className={styles.main} aria-label={[owner.name, when, t(`calendar.state.${state}`), conflict && t('calendar.conflict.badge')].filter(Boolean).join(', ')} onClick={onOpen}>
           <Avatar name={owner.name} avatar={owner.avatar} seed={owner.id} color={owner.color} size={48} group={owner.kind === 'group'} />
           <span className={styles.info}>
             <Text variant="bodyStrong" lines={1} className={cancelled ? styles.struck : undefined}>

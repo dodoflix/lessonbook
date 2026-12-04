@@ -97,7 +97,7 @@ export function WeekGrid({ days, items, conflicts, owners, now }: { days: string
                     data-conflict={conflicts.has(o.key)}
                     data-cancelled={cancelled}
                     style={identity(ow.color)}
-                    aria-label={`${ow.name}, ${f.time(o.startTime!)}–${f.time(endTimeOf(o.startTime!, o.durationMin))}, ${t(`calendar.state.${state}`)}`}
+                    aria-label={[ow.name, `${f.time(o.startTime!)}–${f.time(endTimeOf(o.startTime!, o.durationMin))}`, t(`calendar.state.${state}`), conflicts.has(o.key) && t('calendar.conflict.badge')].filter(Boolean).join(', ')}
                     onClick={() => openSession(o)}>
                     <span className={styles.name}>
                       {state === 'done' ? <Icon name="check" size={12} /> : null}

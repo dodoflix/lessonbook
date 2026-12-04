@@ -14,7 +14,7 @@ test.beforeEach(async ({ app }) => {
 /** A session card/block by owner, optional time range and state, in the week grid and the agenda alike. */
 function session(app: App, name: string, o: { from?: string; to?: string; state?: string } = {}): Locator {
   const range = o.from && o.to ? `${esc(time(o.from, app.lang))} ?[–-] ?${esc(time(o.to, app.lang))}` : '.*';
-  return app.page.getByRole('main').getByRole('button', { name: new RegExp(`^${esc(name)}, ${range}, ${o.state ? esc(o.state) : '.*'}$`) });
+  return app.page.getByRole('main').getByRole('button', { name: new RegExp(`^${esc(name)}, ${range}, ${o.state ? esc(o.state) : '.*'}(, .*)?$`) });
 }
 
 const nextWeek = (app: App) => app.page.getByRole('button', { name: app.t('calendar.nextWeek') }).click();
@@ -113,8 +113,15 @@ test('overlapping sessions warn while scheduling and carry a badge afterwards', 
   const noah = session(app, 'Noah Johnson', { from: '17:00', to: '17:30' });
   await expect(mia).toBeVisible();
   await expect(noah).toBeVisible();
+  // Both views expose the overlap in the session's accessible name (state first, then the overlap note).
+  const overlaps = (name: string, from: string, to: string) =>
+    page.getByRole('main').getByRole('button', { name: new RegExp(`^${esc(name)}, .*${esc(time(from, app.lang))} ?[–-] ?${esc(time(to, app.lang))}, [^,]+, ${esc(t('calendar.conflict.badge'))}$`) });
+  await expect(overlaps('Mia Chen', '17:15', '18:15')).toBeVisible();
+  await expect(overlaps('Noah Johnson', '17:00', '17:30')).toBeVisible();
+  // A session without an overlap has no such suffix.
+  await expect(session(app, 'Defne Arslan').first()).not.toHaveAccessibleName(has(t('calendar.conflict.badge')));
   if (app.isPhone) {
-    // Agenda cards carry an "Overlaps" badge.
+    // Agenda cards also carry a visible "Overlaps" badge.
     await expect(page.getByRole('main').getByText(t('calendar.conflict.badge'))).toHaveCount(2);
   } else {
     // The week grid lays overlapping sessions side by side instead of on top of each other.
