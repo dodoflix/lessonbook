@@ -9,7 +9,7 @@ import { agoText } from './messages';
 import { useSyncState } from './status';
 
 /** Re-render every `ms` so "2 min ago" stays true. */
-function useClock(ms = 30_000) {
+export function useClock(ms = 30_000) {
   const [now, setNow] = useState(() => Date.now());
   useEffect(() => {
     const id = setInterval(() => setNow(Date.now()), ms);

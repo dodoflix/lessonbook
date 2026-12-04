@@ -113,5 +113,10 @@
     "privacy": "Veriler cihazınızda kalır",
     "source": "Açık kaynak",
     "version": "Lessonbook {{version}}"
+  },
+  "install": {
+    "title": "Uygulamayı yükle",
+    "action": "Yükle",
+    "ios": "Paylaş'a, ardından Ana Ekrana Ekle'ye dokun."
   }
 }

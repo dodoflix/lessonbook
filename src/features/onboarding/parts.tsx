@@ -1,0 +1,116 @@
+import { type CSSProperties, type ReactNode } from 'react';
+
+import { Avatar, Icon, type IconName, Pop, type SectionKey, Text } from '@/ui/kit';
+
+import styles from './Onboarding.module.css';
+
+/** Big rounded tile with an icon in a section hue; pops in. */
+export function Hero({ icon, tint }: { icon: IconName; tint: SectionKey }) {
+  return (
+    <Pop className={styles.self}>
+      <span data-section={tint} className={styles.hero}>
+        <Icon name={icon} size={40} />
+      </span>
+    </Pop>
+  );
+}
+
+export function Heading({ title, subtitle }: { title: string; subtitle?: string }) {
+  return (
+    <div className={styles.heading}>
+      <Text as="h1" variant="title" tabIndex={-1}>
+        {title}
+      </Text>
+      {subtitle ? <Text tone="muted">{subtitle}</Text> : null}
+    </div>
+  );
+}
+
+/** One radio tile of a group (`name` ties them together); the native radio covers the tile, so keyboard and screen readers get a real radio group. */
+export function Choice({ name, value, checked, onSelect, tint, className, children }: { name: string; value: string; checked: boolean; onSelect: () => void; tint?: SectionKey; className?: string; children: ReactNode }) {
+  return (
+    <label className={[styles.choice, className].filter(Boolean).join(' ')} data-section={tint}>
+      <input type="radio" name={name} value={value} checked={checked} onChange={onSelect} />
+      {children}
+      <span className={styles.tick} aria-hidden>
+        <Icon name="check" size={14} />
+      </span>
+    </label>
+  );
+}
+
+/** Icon, one-word title, tiny hint. Two of these side by side carry a whole decision. */
+export function ChoiceCard({ icon, title, hint, ...choice }: { icon: IconName; title: string; hint?: string; name: string; value: string; checked: boolean; onSelect: () => void; tint?: SectionKey }) {
+  return (
+    <Choice {...choice}>
+      <span className={styles.tile}>
+        <Icon name={icon} size={28} />
+      </span>
+      <Text variant="bodyStrong">{title}</Text>
+      {hint ? (
+        <Text variant="small" tone="muted">
+          {hint}
+        </Text>
+      ) : null}
+    </Choice>
+  );
+}
+
+const CREW = [
+  { seed: 'crew-a', size: 64, lift: 14 },
+  { seed: 'crew-b', size: 78, lift: 4 },
+  { seed: 'crew-c', size: 96, lift: 0 },
+  { seed: 'crew-d', size: 78, lift: 4 },
+  { seed: 'crew-e', size: 64, lift: 14 },
+];
+
+/** A little group of characters popping in and bobbing, like they're waving hello. */
+export function Crew() {
+  return (
+    <div className={styles.crew} aria-hidden>
+      {CREW.map((p, i) => (
+        <Pop key={p.seed} delay={i * 90} className={styles.member}>
+          <div className={styles.bob} style={{ marginBottom: p.lift, animationDelay: `${600 + i * 140}ms` } as CSSProperties}>
+            <span className={styles.ring}>
+              <Avatar name="" seed={p.seed} size={p.size} />
+            </span>
+          </div>
+        </Pop>
+      ))}
+    </div>
+  );
+}
+
+const PIECES = 22;
+
+/** One-shot, non-interactive burst from the centre (golden-angle fan, deterministic). Hidden under reduced motion. */
+export function Confetti() {
+  return (
+    <span className={styles.confetti} aria-hidden>
+      {Array.from({ length: PIECES }, (_, i) => {
+        const angle = i * 2.399963;
+        const dist = 90 + ((i * 37) % 80);
+        const round = i % 3 === 0;
+        return (
+          <span
+            key={i}
+            className={styles.piece}
+            style={
+              {
+                '--dx': `${Math.cos(angle) * dist}px`,
+                '--dy': `${Math.sin(angle) * dist}px`,
+                '--rot': `${i % 2 ? 260 : -260}deg`,
+                '--w': `${round ? 10 : 7}px`,
+                '--h': `${round ? 10 : 14}px`,
+                '--r': round ? '50%' : '2px',
+                '--c': `var(--rainbow-${i % 7})`,
+                '--dur': `${900 + (i % 5) * 80}ms`,
+                '--delay': `${(i % 6) * 25}ms`,
+              } as CSSProperties
+            }
+          />
+        );
+      })}
+    </span>
+  );
+}

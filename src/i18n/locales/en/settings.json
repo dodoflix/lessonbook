@@ -113,5 +113,10 @@
     "privacy": "Data stays on your devices",
     "source": "Open source",
     "version": "Lessonbook {{version}}"
+  },
+  "install": {
+    "title": "Install app",
+    "action": "Install",
+    "ios": "Tap Share, then Add to Home Screen."
   }
 }
