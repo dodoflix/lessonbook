@@ -85,7 +85,7 @@ export async function expectAccessible(page: Page, label = 'page', include?: str
   const { violations } = await b.analyze();
   const bad = violations.filter((v) => v.impact === 'serious' || v.impact === 'critical');
   expect.soft(
-    bad.map((v) => `${v.id} (${v.impact}): ${v.help} → ${v.nodes.slice(0, 3).map((n) => n.target.join(' ')).join(' | ')}`),
+    bad.map((v) => `${v.id} (${v.impact}): ${v.help} → ${v.nodes.slice(0, 3).map((n) => `${n.target.join(' ')} [${n.any.map((c) => c.message).join('; ')}]`).join(' | ')}`),
     `${label}: accessibility`,
   ).toEqual([]);
 }
