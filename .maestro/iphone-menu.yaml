@@ -10,8 +10,10 @@ appId: host.exp.Exponent
 - waitForAnimationToEnd
 - takeScreenshot: 80-menu-closed
 - tapOn: '.*USD.*'
-- waitForAnimationToEnd
+- extendedWaitUntil:
+    visible: 'EUR'
+    timeout: 10000
 - takeScreenshot: 81-menu-open
-- tapOn: '.*Euro.*'
+- tapOn: 'EUR'
 - waitForAnimationToEnd
 - takeScreenshot: 82-menu-chosen

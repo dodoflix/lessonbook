@@ -3,11 +3,11 @@ appId: host.exp.Exponent
 ---
 - runFlow: onboard.yaml
 - extendedWaitUntil:
-    visible: 'Log lesson'
+    visible: 'Log a lesson.*'
     timeout: 60000
 - waitForAnimationToEnd
 - takeScreenshot: 20-today
-- tapOn: 'Log lesson'
+- tapOn: 'Log a lesson.*'
 - waitForAnimationToEnd
 - takeScreenshot: 30-log-sheet
 - tapOn:
