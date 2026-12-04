@@ -123,10 +123,10 @@ export function Money() {
           }}
         />
         <div className={styles.nav}>
-          <IconButton icon="chevron-left" label={t('money.nav.prev', { period: periodName })} onClick={() => setAnchor(shift(period, anchor, -1))} />
           <Text variant="heading" tabular>
             {label}
           </Text>
+          <IconButton icon="chevron-left" label={t('money.nav.prev', { period: periodName })} onClick={() => setAnchor(shift(period, anchor, -1))} />
           <IconButton icon="chevron-right" label={t('money.nav.next', { period: periodName })} onClick={() => setAnchor(shift(period, anchor, 1))} />
         </div>
       </div>

@@ -2,8 +2,8 @@
 .card { margin-top: var(--space-lg); display: flex; flex-direction: column; gap: var(--space-md); }
 .payday { margin-top: var(--space-md); display: flex; align-items: center; gap: var(--space-md); color: var(--accent); }
 .payday > div { flex: 1; min-width: 0; display: flex; flex-direction: column; color: var(--text); }
-.nav { display: flex; align-items: center; justify-content: space-between; gap: var(--space-sm); }
-.nav h2 { flex: 1; text-align: center; min-width: 0; }
+.nav { display: flex; align-items: center; gap: var(--space-xs); }
+.nav h2 { flex: 1; min-width: 0; margin-inline-end: var(--space-xs); } /* label at the start, steppers pinned right: a longer or shorter label moves nothing */
 .stats { display: flex; gap: var(--space-md); }
 .stat { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
 .bars { display: flex; align-items: flex-end; gap: var(--space-sm); }

@@ -6,6 +6,7 @@ import { parseMoney } from '@/domain/money';
 import { useT } from '@/i18n';
 import { Field, Segmented, Text } from '@/ui/kit';
 
+import { typedAmount } from './amount';
 import styles from './money.module.css';
 import { setPayday } from './payday';
 import { PaydayField } from './PaydayField';
@@ -40,7 +41,7 @@ export function BillingSettings() {
       <div className={styles.pair}>
         <Field
           label={t(lesson ? 'money.rate.perLesson' : 'people.form.rate')}
-          value={rate ?? (s.defaultRateCents ? String(s.defaultRateCents / 100) : '')}
+          value={rate ?? (s.defaultRateCents ? typedAmount(s.defaultRateCents) : '')}
           onChangeText={setRate}
           onBlur={() => {
             if (rate !== null) setSetting('defaultRateCents', Math.max(0, parseMoney(rate) ?? 0));

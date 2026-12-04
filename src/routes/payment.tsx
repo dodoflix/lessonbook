@@ -8,6 +8,7 @@ import { addDays, today } from '@/domain/dates';
 import { useFormat } from '@/domain/format';
 import { parseMoney } from '@/domain/money';
 import { isPaydayId } from '@/domain/payday';
+import { typedAmount } from '@/features/money/amount';
 import { accountInfo, useLedger } from '@/features/money/balance';
 import styles from '@/features/money/earnings.module.css';
 import { METHODS, methodLabel } from '@/features/money/report';
@@ -16,7 +17,6 @@ import { compareNames } from '@/i18n/search';
 import { closeModal } from '@/nav';
 import { Avatar, Button, Chip, DateField, Field, Icon, Select, Sheet, Text } from '@/ui/kit';
 
-const plain = (cents: number) => (cents % 100 ? (cents / 100).toFixed(2) : String(cents / 100));
 
 interface Draft {
   account?: Account;
@@ -52,7 +52,7 @@ export function Payment() {
 
   const balances = new Map(summarize(ledger.lessons, ledger.charges, ledger.payments, { from: '', to: '' }).accounts.map((a) => [accountKey(a.account), a.balanceCents]));
   const owed = account ? Math.max(0, balances.get(accountKey(account)) ?? 0) : 0;
-  const defaultAmount = existing ? plain(existing.amount_cents) : owed > 0 ? plain(owed) : '';
+  const defaultAmount = existing ? typedAmount(existing.amount_cents) : owed > 0 ? typedAmount(owed) : '';
 
   const amount = draft.amount ?? defaultAmount;
   const date = draft.date ?? existing?.date ?? today();
