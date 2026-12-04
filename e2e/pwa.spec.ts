@@ -74,7 +74,10 @@ test('a waiting service worker shows the update toast; Reload activates it', asy
 
   // The test server serves a byte-different sw.js to this context only: "a new deploy".
   await context.addCookies([{ name: 'e2e-sw-bump', value: '1', url: baseURL! }]);
-  await page.evaluate(async () => void (await navigator.serviceWorker.getRegistration())!.update());
+  // Await update(): left pending, Firefox rejects it with an InvalidStateError when Reload unloads the page (a console error with no stack).
+  await page.evaluate(async () => {
+    await (await navigator.serviceWorker.getRegistration())!.update();
+  });
   const toast = page.getByRole('alert').filter({ hasText: t('ui.update.title') });
   await expect(toast).toBeVisible({ timeout: 20_000 });
   await expect(page.locator('html')).toHaveAttribute('data-update', '1');
