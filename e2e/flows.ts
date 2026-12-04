@@ -16,7 +16,12 @@ export async function closeSheet(app: App) {
   await expect(app.sheet).toBeVisible(); // Esc before the dialog is up would do nothing
   const open = await app.dialogs.count();
   await app.page.keyboard.press('Escape');
-  await expect(app.dialogs).toHaveCount(open - 1);
+  // An open native date/time popup takes the first Esc for itself: press again.
+  const gone = await expect(app.dialogs).toHaveCount(open - 1, { timeout: 1500 }).then(() => true, () => false);
+  if (!gone) {
+    await app.page.keyboard.press('Escape');
+    await expect(app.dialogs).toHaveCount(open - 1);
+  }
 }
 
 /** Primary action of the open sheet (Save) and wait for the sheet to go. */
@@ -32,7 +37,7 @@ export async function pickOwner(app: App, query: string, name = query) {
   const picker = page.locator('dialog[open]').last();
   await picker.getByRole('combobox').fill(query);
   await picker.getByRole('option', { name: has(name) }).first().click();
-  await expect(app.sheet.getByRole('button', { name: exact(t('capture.owner.change')) })).toBeVisible();
+  await expect(app.sheet.getByRole('button', { name: has(name), description: t('capture.owner.change') })).toBeVisible();
 }
 
 /** Log a lesson for `who` with defaults (Today, 1h, done): the "2 taps after choosing". */
@@ -43,7 +48,7 @@ export async function quickLog(app: App, who: string) {
 }
 
 /** The Today page's "Today" section and recent list use one row per lesson; this finds one by student/group name. */
-export const lessonRow = (app: App, name: string) => app.page.getByRole('button', { name: has(app.t('capture.today.editA11y', { name })) });
+export const lessonRow = (app: App, name: string) => app.page.getByRole('button', { name: has(name), description: app.t('capture.today.editA11y', { name }) });
 
 /** Click a destructive trigger and confirm, whether the app asks with a native confirm() or an in-sheet "are you sure". */
 export async function confirmDeletion(app: App, trigger: Locator, confirmLabel: string) {

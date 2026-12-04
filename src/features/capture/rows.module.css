@@ -13,3 +13,4 @@
 .done { color: var(--success); }
 .warn { color: var(--warning); }
 .bad { color: var(--danger); }
+.deco { display: contents; }

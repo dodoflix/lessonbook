@@ -30,3 +30,6 @@
 .noRate { color: var(--warning); }
 .bill { display: flex; align-items: flex-end; gap: var(--space-md); }
 .bill > :first-child { flex: 1; min-width: 0; }
+.dates { display: flex; align-items: center; gap: var(--space-sm); min-height: 48px; min-width: 0; } /* the Date chip turns into the 48px field in place: nothing moves */
+.dates > * { min-width: 0; flex: none; }
+.deco { display: contents; }

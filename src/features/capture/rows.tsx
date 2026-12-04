@@ -1,3 +1,5 @@
+import { useId } from 'react';
+
 import type { Lesson } from '@/db/schema';
 import { useFormat } from '@/domain/format';
 import { useT } from '@/i18n';
@@ -9,12 +11,18 @@ import type { Owner } from './data';
 import styles from './rows.module.css';
 import type { AgendaItem } from './schedule';
 
-const avatarOf = (o: Owner, size?: number) => <Avatar name={o.name} avatar={o.avatar} seed={o.id} color={o.color} size={size} group={o.kind === 'group'} />;
+// Decorative: the name is right next to it.
+const avatarOf = (o: Owner, size?: number) => (
+  <span className={styles.deco} aria-hidden>
+    <Avatar name={o.name} avatar={o.avatar} seed={o.id} color={o.color} size={size} group={o.kind === 'group'} />
+  </span>
+);
 
 /** Session (or unscheduled lesson) on Today: one-tap Complete once it started, ✓ with the topic once logged. */
 export function AgendaRow({ item, owner, now, onOpen, onComplete }: { item: AgendaItem; owner: Owner; now: Now; onOpen: () => void; onComplete: () => void }) {
   const t = useT();
   const f = useFormat();
+  const hint = useId();
   const { lesson, occurrence } = item;
   const state: OccurrenceState = occurrence ? occurrenceState(occurrence, now.date, now.time) : lesson!.status;
   const cancelled = state === 'cancelled';
@@ -30,7 +38,7 @@ export function AgendaRow({ item, owner, now, onOpen, onComplete }: { item: Agen
   const tone: Tone = state === 'done' ? 'success' : state === 'checkin' || state === 'no_show' ? 'warning' : 'muted';
   return (
     <div className={styles.agenda}>
-      <button type="button" className={[styles.main, cancelled && styles.cancelled].filter(Boolean).join(' ')} aria-label={t(lesson ? 'capture.today.editA11y' : 'capture.today.logA11y', { name: owner.name })} onClick={onOpen}>
+      <button type="button" className={[styles.main, cancelled && styles.cancelled].filter(Boolean).join(' ')} aria-describedby={hint} onClick={onOpen}>
         {avatarOf(owner, 40)}
         <span className={styles.text}>
           <Text variant="bodyStrong" lines={1} className={cancelled ? styles.struck : undefined}>
@@ -46,6 +54,9 @@ export function AgendaRow({ item, owner, now, onOpen, onComplete }: { item: Agen
           ) : null}
         </span>
       </button>
+      <span id={hint} className="sr-only">
+        {t(lesson ? 'capture.today.editA11y' : 'capture.today.logA11y', { name: owner.name })}
+      </span>
       {state === 'now' || state === 'checkin' ? (
         <Button kind="primary" label={t('calendar.complete')} onClick={onComplete} />
       ) : state === 'done' ? (

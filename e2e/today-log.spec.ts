@@ -139,11 +139,11 @@ test('group lesson: attendance cycles and per-student billing counts attendees',
   await expect(app.sheet.getByText(t('capture.log.attendance'))).toBeVisible();
   const summary = (total: number, n: number) => app.sheet.getByRole('button', { name: has(money(total, 'USD', lang)) }).and(app.sheet.getByRole('button', { name: has(`${n}`) }));
   await expect(summary(6000, 3).first()).toBeVisible();
-  const mia = app.sheet.getByRole('button', { name: has(`Mia Chen: ${t('capture.attendance.present')}`) });
+  const mia = app.sheet.getByRole('button', { name: new RegExp(`Mia Chen\\s*${t('capture.attendance.present')}`) });
   await mia.click();
-  await expect(app.sheet.getByRole('button', { name: has(`Mia Chen: ${t('capture.attendance.late')}`) })).toBeVisible(); // present → late (still attends)
-  await app.sheet.getByRole('button', { name: has('Mia Chen:') }).click();
-  await expect(app.sheet.getByRole('button', { name: has(`Mia Chen: ${t('capture.attendance.absent')}`) })).toBeVisible(); // → absent (not billed)
+  await expect(app.sheet.getByRole('button', { name: new RegExp(`Mia Chen\\s*${t('capture.attendance.late')}`) })).toBeVisible(); // present → late (still attends)
+  await app.sheet.getByRole('button', { name: has('Mia Chen') }).click();
+  await expect(app.sheet.getByRole('button', { name: new RegExp(`Mia Chen\\s*${t('capture.attendance.absent')}`) })).toBeVisible(); // → absent (not billed)
   await expect(summary(4000, 2).first()).toBeVisible();
   await saveSheet(app);
 

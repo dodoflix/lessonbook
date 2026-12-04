@@ -8,6 +8,7 @@ import { addDays, today } from '@/domain/dates';
 import { useFormat } from '@/domain/format';
 import { durationChips, lessonCountFor, parseMoney, resolveRate } from '@/domain/money';
 import { LessonCountField } from '@/features/money';
+import { typedAmount } from '@/features/money/amount';
 import { useT } from '@/i18n';
 import { fold } from '@/i18n/search';
 import { closeModal, openModal } from '@/nav';
@@ -181,7 +182,6 @@ export function LogForm({ init, lesson, eventKey }: { init: Draft; lesson?: Less
 
   const hwShown = d.hw !== undefined ? d.hw : (prev?.homework_status ?? null);
   const status = d.status;
-  const closed = (['time', 'notes', 'homework'] as const).filter((k) => !open[k]);
   const summary = !d.billable
     ? t('capture.log.notBilled')
     : rate === 0
@@ -251,12 +251,15 @@ export function LogForm({ init, lesson, eventKey }: { init: Draft; lesson?: Less
           ) : null}
 
           <div className={styles.stack}>
-            <div className={styles.chips}>
+            <div className={styles.dates}>
               <Chip label={t('common.days.today')} selected={d.date === t0 && !showDate} onClick={() => { patch({ date: t0 }); setShowDate(false); setAskDate(false); }} />
               <Chip label={t('common.days.yesterday')} selected={d.date === y0 && !showDate} onClick={() => { patch({ date: y0 }); setShowDate(false); setAskDate(false); }} />
-              <Chip label={t('capture.log.date')} icon="calendar" selected={showDate} onClick={() => { setShowDate(true); setAskDate(true); }} />
+              {showDate ? (
+                <DateField aria-label={t('capture.log.date')} value={d.date} onChange={(date) => patch({ date })} autoOpen={askDate} />
+              ) : (
+                <Chip label={t('capture.log.date')} icon="calendar" onClick={() => { setShowDate(true); setAskDate(true); }} />
+              )}
             </div>
-            {showDate ? <DateField aria-label={t('capture.log.date')} value={d.date} onChange={(date) => patch({ date })} autoOpen={askDate} /> : null}
             {byLesson ? (
               <LessonCountField value={count} onChange={(n) => patch({ count: n })} />
             ) : (
@@ -291,27 +294,6 @@ export function LogForm({ init, lesson, eventKey }: { init: Draft; lesson?: Less
             )}
           </div>
 
-          {open.time ? (
-            <TimeField
-              aria-label={t('capture.log.time')}
-              value={d.time || null}
-              onChange={(time) => {
-                patch({ time: time ?? '' });
-                if (!time) setOpen((s) => ({ ...s, time: false }));
-              }}
-              clearable
-            />
-          ) : null}
-          {open.notes ? <Field aria-label={t('capture.log.notes')} value={d.notes} onChangeText={(notes) => patch({ notes })} placeholder={t('capture.log.notes')} multiline rows={3} autoFocus={!d.notes} /> : null}
-          {open.homework ? <Field aria-label={t('capture.log.homework')} value={d.homework} onChangeText={(homework) => patch({ homework })} placeholder={t('capture.log.homework')} multiline rows={3} autoFocus={!d.homework} /> : null}
-          {closed.length ? (
-            <div className={styles.chips}>
-              {closed.map((k) => (
-                <Chip key={k} icon="plus" label={t(`capture.log.${k}`)} onClick={() => { setOpen((s) => ({ ...s, [k]: true })); if (k === 'time' && !d.time) patch({ time: defaultTime() }); }} />
-              ))}
-            </div>
-          ) : null}
-
           {group ? (
             <div className={styles.att}>
               <Text variant="label" tone="muted">
@@ -325,8 +307,10 @@ export function LogForm({ init, lesson, eventKey }: { init: Draft; lesson?: Less
               {(people ?? []).map((p) => {
                 const s = attStatus(p.id);
                 return (
-                  <button key={p.id} type="button" className={styles.member} aria-label={`${p.name}: ${t(`capture.attendance.${s}`)}`} onClick={() => patch({ att: { ...d.att, [p.id]: nextAttendance(s) } })}>
-                    <Avatar name={p.name} avatar={p.avatar} seed={p.id} color={p.color} size={32} />
+                  <button key={p.id} type="button" className={styles.member} onClick={() => patch({ att: { ...d.att, [p.id]: nextAttendance(s) } })}>
+                    <span className={styles.deco} aria-hidden>
+                      <Avatar name={p.name} avatar={p.avatar} seed={p.id} color={p.color} size={32} />
+                    </span>
                     <Text lines={1} className={styles.fill}>
                       {p.name}
                     </Text>
@@ -363,12 +347,45 @@ export function LogForm({ init, lesson, eventKey }: { init: Draft; lesson?: Less
                   </button>
                   {billOpen ? (
                     <div className={styles.bill}>
-                      <Field label={rateLabel} type="text" inputMode="decimal" value={d.rate ?? (rate ? String(rate / 100) : '')} onChangeText={(r) => patch({ rate: r })} placeholder="0" />
+                      <Field label={rateLabel} type="text" inputMode="decimal" value={d.rate ?? (rate ? typedAmount(rate) : '')} onChangeText={(r) => patch({ rate: r })} placeholder="0" />
                       <Toggle label={t('capture.log.billable')} value={d.billable} onChange={(billable) => patch({ billable })} />
                     </div>
                   ) : null}
                 </>
               )}
+            </div>
+          ) : null}
+
+          {owner ? (
+            <div className={styles.stack}>
+              <div className={styles.chips}>
+                {(['time', 'notes', 'homework'] as const).map((k) => (
+                  <Chip
+                    key={k}
+                    icon="plus"
+                    label={t(`capture.log.${k}`)}
+                    selected={open[k]}
+                    onClick={() => {
+                      setOpen((o) => ({ ...o, [k]: !o[k] }));
+                      if (open[k]) patch({ [k]: '' });
+                      else if (k === 'time' && !d.time) patch({ time: defaultTime() });
+                    }}
+                  />
+                ))}
+              </div>
+              {open.time ? (
+                <TimeField
+                  aria-label={t('capture.log.time')}
+                  value={d.time || null}
+                  onChange={(time) => {
+                    patch({ time: time ?? '' });
+                    if (!time) setOpen((o) => ({ ...o, time: false }));
+                  }}
+                  clearable
+                />
+              ) : null}
+              {open.notes ? <Field aria-label={t('capture.log.notes')} value={d.notes} onChangeText={(notes) => patch({ notes })} placeholder={t('capture.log.notes')} multiline rows={3} autoFocus={!d.notes} /> : null}
+              {open.homework ? <Field aria-label={t('capture.log.homework')} value={d.homework} onChangeText={(homework) => patch({ homework })} placeholder={t('capture.log.homework')} multiline rows={3} autoFocus={!d.homework} /> : null}
             </div>
           ) : null}
 

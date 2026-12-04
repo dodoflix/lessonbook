@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useId, useState } from 'react';
 
 import { useT } from '@/i18n';
 import { compareNames } from '@/i18n/search';
@@ -9,7 +9,12 @@ import styles from './OwnerPicker.module.css';
 
 const QUICK = 5;
 
-const avatarOf = (o: Owner) => <Avatar name={o.name} avatar={o.avatar} seed={o.id} color={o.color} size={36} group={o.kind === 'group'} />;
+// Decorative: the name is right next to it.
+const avatarOf = (o: Owner) => (
+  <span className={styles.deco} aria-hidden>
+    <Avatar name={o.name} avatar={o.avatar} seed={o.id} color={o.color} size={36} group={o.kind === 'group'} />
+  </span>
+);
 
 /**
  * Student/group chooser: the few most recent people as rows (never a wall: the rest is behind search), plus new.
@@ -30,6 +35,7 @@ export function OwnerPicker({
 }) {
   const t = useT();
   const [open, setOpen] = useState(false);
+  const hint = useId();
 
   if (value) {
     const body = (
@@ -50,12 +56,17 @@ export function OwnerPicker({
     return locked ? (
       <div className={styles.chosen}>{body}</div>
     ) : (
-      <button type="button" className={styles.chosen} aria-label={t('capture.owner.change')} onClick={() => onChange(null)}>
-        {body}
-        <span className={styles.chev}>
-          <Icon name="chevron-down" size={20} />
+      <>
+        <button type="button" className={styles.chosen} aria-describedby={hint} onClick={() => onChange(null)}>
+          {body}
+          <span className={styles.chev}>
+            <Icon name="chevron-down" size={20} />
+          </span>
+        </button>
+        <span id={hint} className="sr-only">
+          {t('capture.owner.change')}
         </span>
-      </button>
+      </>
     );
   }
 

@@ -24,8 +24,10 @@ export function UpNext({ occ, owner, lastTopic, now }: { occ: Occurrence; owner:
   return (
     <Section title={t('calendar.upNext.title')} icon="clock" tint="calendar">
       <div className={styles.card} style={identity(owner.color)}>
-        <button type="button" className={styles.who} aria-label={`${owner.name}, ${when}`} onClick={() => openModal(`/session?${session}`)}>
-          <Avatar name={owner.name} avatar={owner.avatar} seed={owner.id} color={owner.color} size={64} group={owner.kind === 'group'} />
+        <button type="button" className={styles.who} onClick={() => openModal(`/session?${session}`)}>
+          <span className={styles.deco} aria-hidden>
+            <Avatar name={owner.name} avatar={owner.avatar} seed={owner.id} color={owner.color} size={64} group={owner.kind === 'group'} />
+          </span>
           <span className={styles.text}>
             <Text variant="heading" as="span" lines={1}>
               {owner.name}

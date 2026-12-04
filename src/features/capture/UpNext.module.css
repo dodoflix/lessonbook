@@ -9,3 +9,4 @@
 .over { color: var(--warning); }
 .chev { flex: none; color: var(--id-fg); display: inline-flex; }
 .actions { display: flex; flex-wrap: wrap; gap: var(--space-sm); }
+.deco { display: contents; }

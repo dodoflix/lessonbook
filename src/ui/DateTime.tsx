@@ -35,6 +35,7 @@ function useInput(autoOpen?: boolean) {
   const ref = useRef<HTMLInputElement>(null);
   useEffect(() => {
     if (!autoOpen) return;
+    ref.current?.focus(); // the activating control may be gone (a chip that turned into this field): keep focus inside the dialog
     try {
       ref.current?.showPicker();
     } catch {

@@ -9,3 +9,4 @@
 .text { flex: 1; min-width: 0; display: flex; flex-direction: column; }
 .chev { flex: none; color: var(--muted); display: inline-flex; }
 .new { min-height: 56px; width: 100%; }
+.deco { display: contents; }

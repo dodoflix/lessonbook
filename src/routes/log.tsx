@@ -5,6 +5,7 @@ import type { Lesson } from '@/db/schema';
 import { useOccurrence } from '@/features/calendar/occurrences';
 import { ownerId, useOwners } from '@/features/capture/data';
 import { type Draft, LogForm } from '@/features/capture/LogForm';
+import { typedAmount } from '@/features/money/amount';
 import { dateParam } from '@/features/capture/schedule';
 import { useT } from '@/i18n';
 import { closeModal } from '@/nav';
@@ -44,7 +45,7 @@ export function Log() {
     homework: lesson?.homework ?? '',
     status: lesson?.status ?? (status === 'no_show' || status === 'cancelled' ? status : 'done'),
     billable: lesson ? lesson.billable === 1 : true,
-    rate: lesson ? String(lesson.rate_cents / 100) : null,
+    rate: lesson ? typedAmount(lesson.rate_cents) : null,
     att: {},
   };
   return <LogForm key={lesson?.id ?? 'new'} init={init} lesson={lesson ?? undefined} eventKey={occ?.key} />;
