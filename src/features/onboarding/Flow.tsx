@@ -44,11 +44,17 @@ export function OnboardingFlow() {
   const { connected } = useSyncStatus();
   const saved = useSettings();
   const scroll = useRef<HTMLDivElement>(null);
+  /** The step the queued moves lead to, ahead of `step` while a save is in flight. */
+  const target = useRef(0);
+  const moves = useRef(Promise.resolve());
 
   // A Google sign-in is a full-page redirect: resume where we left.
   useEffect(() => {
     void getMeta('onboarding_restored').then((v) => setRestored(v === '1'));
-    void getMeta('onboarding_step').then((v) => setStep(Math.min(Math.max(Number(v) || 0, 0), FINISH)));
+    void getMeta('onboarding_step').then((v) => {
+      target.current = Math.min(Math.max(Number(v) || 0, 0), FINISH);
+      setStep(target.current);
+    });
   }, []);
 
   // New step: a text field grabs focus itself (autoFocus); otherwise the heading, so screen readers announce the step.
@@ -57,16 +63,24 @@ export function OnboardingFlow() {
   }, [step]);
 
   const setPart = (p: Partial<Draft>) => setDraft((d) => ({ ...d, ...p }));
-  const go = (to: number) => {
-    setBack(to < (step ?? 0));
-    setStep(to);
-    void setMeta('onboarding_step', String(to));
+  // Save first, then move (in click order): a reload right after the screen changes must resume on that screen.
+  const go = (wanted: number) => {
+    const to = Math.min(Math.max(wanted, 0), FINISH);
+    const back = to < target.current;
+    target.current = to;
+    const move = moves.current.then(async () => {
+      await setMeta('onboarding_step', String(to));
+      setBack(back);
+      setStep(to);
+    });
+    moves.current = move.catch(() => {});
+    return move;
   };
   /** The Google account already had data: skip setup, write nothing. */
   const onRestored = () => {
     setRestored(true);
     void setMeta('onboarding_restored', '1');
-    go(FINISH);
+    void go(FINISH);
   };
   const next = async () => {
     if (step === null || step >= FINISH) return;
@@ -77,7 +91,7 @@ export function OnboardingFlow() {
       await addStudent(draft.pending);
       setDraft((d) => ({ ...d, pending: '' }));
     }
-    go(step + 1);
+    await go(step + 1);
   };
   const finish = async (sample: boolean) => {
     setBusy(true);
@@ -115,9 +129,9 @@ export function OnboardingFlow() {
       </div>
       <div className={styles.panel}>
         <header className={styles.header}>
-          <div className={styles.side}>{step > WELCOME && step < FINISH ? <IconButton icon="arrow-left" label={t('onboarding.back')} onClick={() => go(step - 1)} /> : null}</div>
+          <div className={styles.side}>{step > WELCOME && step < FINISH ? <IconButton icon="arrow-left" label={t('onboarding.back')} onClick={() => void go(target.current - 1)} /> : null}</div>
           <Dots step={step} />
-          <div className={styles.side}>{step > WELCOME && step < FINISH && !(step === SYNC && connected) ? <Button kind="ghost" label={t('onboarding.skip')} onClick={() => go(step + 1)} /> : null}</div>
+          <div className={styles.side}>{step > WELCOME && step < FINISH && !(step === SYNC && connected) ? <Button kind="ghost" label={t('onboarding.skip')} onClick={() => void go(target.current + 1)} /> : null}</div>
         </header>
         <div ref={scroll} className={styles.scroll}>
           <SlideIn key={step} from={back ? -48 : 48} className={[styles.content, grows && styles.top].filter(Boolean).join(' ')}>

@@ -49,7 +49,7 @@ export const test = base.extend<Options & Fixtures>({
     watch(context, problems);
     await context.clock.setFixedTime(new Date(now));
     await use(context);
-    await context.close();
+    await closeContext(context);
     const unexpected = problems.filter((p) => !allowedErrors.some((re) => re.test(p)));
     expect(unexpected, 'console errors / unhandled rejections').toEqual([]);
   },
@@ -80,7 +80,7 @@ export const test = base.extend<Options & Fixtures>({
       await trackShifts(page);
       return { context, page };
     });
-    await Promise.all(opened.map((c) => c.close()));
+    await Promise.all(opened.map(closeContext));
     expect(problems.filter((p) => !allowedErrors.some((re) => re.test(p))), 'console errors on other devices').toEqual([]);
   },
 });
@@ -88,15 +88,31 @@ export const test = base.extend<Options & Fixtures>({
 /**
  * WebKit only offers OPFS (what opfs-sahpool needs) in a persistent browser context: a plain `browser.newContext()` is
  * non-persistent and `navigator.storage.getDirectory()` rejects there ("UnknownError: … unknown transient reason").
- * So WebKit contexts live in a throw-away user-data dir, removed when the context closes. See e2e/README.md.
+ * So WebKit contexts live in a throw-away user-data dir, removed by `closeContext`. See e2e/README.md.
  */
 async function openContext(browser: Browser, options: BrowserContextOptions): Promise<BrowserContext> {
   const type = browser.browserType();
   if (type.name() !== 'webkit') return browser.newContext(options);
   const dir = await mkdtemp(join(tmpdir(), 'lessonbook-webkit-'));
-  const context = await type.launchPersistentContext(dir, options);
-  context.on('close', () => void rm(dir, { recursive: true, force: true }));
-  return context;
+  try {
+    const context = await type.launchPersistentContext(dir, options);
+    profiles.set(context, dir);
+    return context;
+  } catch (e) {
+    await rm(dir, { recursive: true, force: true });
+    throw e;
+  }
+}
+
+const profiles = new WeakMap<BrowserContext, string>();
+
+async function closeContext(context: BrowserContext) {
+  try {
+    await context.close();
+  } finally {
+    const dir = profiles.get(context);
+    if (dir) await rm(dir, { recursive: true, force: true });
+  }
 }
 
 function watch(context: BrowserContext, problems: string[]) {

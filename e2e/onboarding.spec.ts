@@ -123,7 +123,6 @@ for (const [lang, locale] of LOCALES) {
       await page.getByRole('button', { name: t('onboarding.next') }).click();
       await expect(page.getByRole('heading', { level: 1, name: t('onboarding.billing.title') })).toBeVisible();
       requirePersistence(page);
-      await page.waitForTimeout(300); // the step is saved by the DB worker after the screen has moved on; a reload this early would cancel it
       await page.reload();
       await app.ready();
       await expect(page.getByRole('heading', { level: 1, name: t('onboarding.billing.title') })).toBeVisible();
