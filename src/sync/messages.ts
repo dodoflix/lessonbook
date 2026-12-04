@@ -9,6 +9,8 @@ export function syncErrorText(t: typeof Translate, code: SyncErrorCode): { messa
       return { message: t('settings.sync.errors.offline.message'), hint: t('settings.sync.errors.offline.hint') };
     case 'auth':
       return { message: t('settings.sync.errors.auth.message'), hint: t('settings.sync.errors.auth.hint') };
+    case 'scope':
+      return { message: t('settings.sync.errors.scope.message'), hint: t('settings.sync.errors.scope.hint') };
     case 'server':
       return { message: t('settings.sync.errors.server.message'), hint: t('settings.sync.errors.server.hint') };
     default:

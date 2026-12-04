@@ -48,6 +48,10 @@
       "unknown": {
         "message": "Sync stopped",
         "hint": "Your data is safe. Try Sync now."
+      },
+      "scope": {
+        "message": "Drive access not allowed",
+        "hint": "Sign in again and tick the Lessonbook box."
       }
     },
     "connect": "Connect Google",

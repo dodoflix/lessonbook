@@ -47,3 +47,17 @@ test('a refused token asks the teacher to sign in again; no network means offlin
   expect(err).toBeInstanceOf(SyncError);
   expect(err.code).toBe('offline');
 });
+
+test('a token without the Drive scope (box unticked on the consent screen) reports scope, not expiry', async () => {
+  jest.spyOn(globalThis, 'fetch').mockResolvedValue(json({ error: { code: 403, status: 'PERMISSION_DENIED', details: [{ reason: 'ACCESS_TOKEN_SCOPE_INSUFFICIENT' }] } }, 403));
+  const err = await driveTarget(async () => 't').list().catch((e) => e);
+  expect(err.code).toBe('scope');
+  expect(err.needsSignIn).toBe(true);
+});
+
+test('a rate-limited 403 is a temporary server problem, not an expired sign-in', async () => {
+  jest.spyOn(globalThis, 'fetch').mockResolvedValue(json({ error: { code: 403, errors: [{ reason: 'userRateLimitExceeded' }] } }, 403));
+  const err = await driveTarget(async () => 't').list().catch((e) => e);
+  expect(err.code).toBe('server');
+  expect(err.needsSignIn).toBe(false);
+});

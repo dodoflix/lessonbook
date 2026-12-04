@@ -17,6 +17,12 @@ export function driveTarget(getToken: (forceRefresh?: boolean) => Promise<string
         throw new SyncError('offline');
       }
       if (res.status === 401 && attempt === 0) continue; // expired: refresh once
+      if (res.status === 403) {
+        const body = await res.text();
+        // Google's consent screen lets people untick the Drive box: then the token lacks the scope.
+        if (/insufficient/i.test(body)) throw new SyncError('scope');
+        if (/rate_?limit/i.test(body)) throw new SyncError('server', 'rate limited'); // retry later, not a sign-in problem
+      }
       if (res.status === 401 || res.status === 403) throw new SyncError('auth');
       if (!res.ok) throw new SyncError('server', `Drive ${res.status}`);
       return res;

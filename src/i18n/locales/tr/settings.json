@@ -48,6 +48,10 @@
       "unknown": {
         "message": "Eşitleme durdu",
         "hint": "Verileriniz güvende. “Şimdi eşitle”yi deneyin."
+      },
+      "scope": {
+        "message": "Drive erişimine izin verilmedi",
+        "hint": "Tekrar giriş yapın ve Lessonbook kutusunu işaretleyin."
       }
     },
     "connect": "Google ile bağlan",

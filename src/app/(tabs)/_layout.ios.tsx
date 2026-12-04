@@ -31,7 +31,8 @@ function PhoneTabs() {
   const { c, sections, shadows } = useTheme();
   const t = useT();
   const insets = useSafeAreaInsets();
-  const segments = useSegments();
+  // Typed routes (.expo/types) only exist after a dev server run; read segments as plain strings so CI typechecks too.
+  const segments: string[] = useSegments();
 
   // Sheets opened from a tab inherit the section the user was last in (the JS shell does this in its TabScreen).
   const current = segments[0] === "(tabs)" ? (segments[1] ?? "index") : null;

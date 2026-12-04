@@ -28,7 +28,7 @@ export interface SyncTarget {
 }
 
 /** Failure the teacher can act on; `code` maps to a translated message and recovery hint. */
-export type SyncErrorCode = 'offline' | 'server' | 'auth' | 'unknown';
+export type SyncErrorCode = 'offline' | 'server' | 'auth' | 'scope' | 'unknown';
 export class SyncError extends Error {
   constructor(
     public code: SyncErrorCode,
@@ -38,7 +38,7 @@ export class SyncError extends Error {
   }
   /** Google access is gone or expired: the teacher has to sign in again. */
   get needsSignIn() {
-    return this.code === 'auth';
+    return this.code === 'auth' || this.code === 'scope';
   }
 }
 
