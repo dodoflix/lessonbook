@@ -190,15 +190,18 @@ test.describe('students and groups', () => {
     await detail(app).getByRole('button', { name: t('avatar.edit') }).click();
     await expect(app.sheet.getByRole('heading', { name: t('avatar.title', { name: 'Mia Chen' }) })).toBeVisible();
     await app.sheet.getByRole('button', { name: exact(t('avatar.tab.outfit')) }).click();
-    const pick = app.sheet.getByRole('button', { name: exact(t('avatar.optionN', { n: 4 })) });
-    // Panels crossfade: until the previous tab's panel is hidden, "Option 4" exists twice.
-    await expect.poll(() => pick.count()).toBe(1);
-    await pick.click();
-    await expectOn(pick);
+    // The sample character is random, so choose an option that is not already the selected one: the picture must change.
+    const choice = async (key: 'avatar.optionN' | 'avatar.colorN', first: number) => {
+      const of = (n: number) => app.sheet.getByRole('button', { name: exact(t(key, { n })) });
+      // Every tab's panel stays mounted (aria-hidden when inactive): wait until only the active one is exposed.
+      await expect.poll(() => of(first).count()).toBe(1);
+      const target = (await of(first).getAttribute('aria-pressed')) === 'true' ? of(first + 1) : of(first);
+      await target.click();
+      await expectOn(target);
+    };
+    await choice('avatar.optionN', 4);
     await app.sheet.getByRole('button', { name: exact(t('avatar.tab.background')) }).click();
-    const swatch = app.sheet.getByRole('button', { name: exact(t('avatar.colorN', { n: 5 })) });
-    await expect.poll(() => swatch.count()).toBe(1);
-    await swatch.click();
+    await choice('avatar.colorN', 5);
     await saveSheet(app);
     await expect.poll(() => pic.evaluate((e) => e.outerHTML)).not.toBe(was);
   });
