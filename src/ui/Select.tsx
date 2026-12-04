@@ -158,6 +158,7 @@ function Panel({ onClose, title, sections, selected, multiple, onSelect }: Picke
 
 function Trigger({ label, text, subtitle, leading, open, onClick, empty }: { label?: string; text: string; subtitle?: string; leading?: ReactNode; open: boolean; onClick: () => void; empty?: boolean }) {
   const id = useId();
+  const buttonId = `${id}-button`;
   return (
     <div className={styles.field}>
       {label ? (
@@ -165,7 +166,8 @@ function Trigger({ label, text, subtitle, leading, open, onClick, empty }: { lab
           {label}
         </span>
       ) : null}
-      <button type="button" aria-haspopup="dialog" aria-expanded={open} aria-labelledby={label ? id : undefined} className={styles.trigger} onClick={onClick}>
+      {/* Name = label + current value, so the visible text is part of the accessible name (WCAG 2.5.3). */}
+      <button id={buttonId} type="button" aria-haspopup="dialog" aria-expanded={open} aria-labelledby={label ? `${id} ${buttonId}` : undefined} className={styles.trigger} onClick={onClick}>
         {leading}
         <span className={styles.triggerText}>
           <Text variant="body" lines={1} className={empty ? styles.placeholder : undefined}>

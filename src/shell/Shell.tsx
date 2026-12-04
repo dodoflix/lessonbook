@@ -89,7 +89,7 @@ export function Shell({ section, children }: { section: SectionKey | null; child
             {t('common.appName')}
           </Text>
         </div>
-        <Link to="/log" onClick={(e) => { e.preventDefault(); openModal('/log'); }} className={styles.logo} aria-label={t('common.logLessonShortcut')}>
+        <Link to="/log" onClick={(e) => { e.preventDefault(); openModal('/log'); }} className={styles.logo} title={t('common.logLessonShortcut')} aria-keyshortcuts="N">
           <RainbowRing width="100%" height={52} radius={26} thickness={3}>
             <span className={styles.logoBody}>
               <Icon name="plus" size={18} />

@@ -22,7 +22,7 @@ export interface AvatarProps {
 export function Avatar({ name, avatar, seed, color = 0, size = 36, group }: AvatarProps) {
   const style: CSSProperties = { width: size, height: size, borderRadius: group ? size * 0.3 : undefined, ...identity(color) };
   return (
-    <span role="img" aria-label={name} className={[styles.avatar, !group && styles.person].filter(Boolean).join(' ')} style={style}>
+    <span {...(name ? { role: 'img', 'aria-label': name } : { 'aria-hidden': true })} className={[styles.avatar, !group && styles.person].filter(Boolean).join(' ')} style={style}>
       {group ? <Icon name="users" size={size * 0.45} /> : <Character spec={resolveAvatar(avatar, seed ?? name)} size={size} />}
     </span>
   );

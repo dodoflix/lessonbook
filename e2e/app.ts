@@ -36,6 +36,8 @@ export class App {
   }
 
   async go(name: Parameters<App['tab']>[0]) {
+    // On phones Settings is only reachable from the gear in the Today header.
+    if (name === 'settings' && this.isPhone && !(await this.tab('settings').isVisible())) await this.tab('today').click();
     await this.tab(name).click();
   }
 

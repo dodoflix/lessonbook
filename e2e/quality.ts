@@ -27,7 +27,7 @@ export async function expectStable(page: Page, action: () => Promise<unknown>, l
   await action();
   await page.waitForTimeout(250);
   const delta = (await shiftTotal(page)) - before;
-  if (await supportsShifts(page)) expect(delta, `layout shift caused by ${label}`).toBeLessThan(0.02);
+  if (await supportsShifts(page)) expect.soft(delta, `layout shift caused by ${label}`).toBeLessThan(0.02);
 }
 
 /** Nothing wider than the viewport: no horizontal scrolling anywhere. */
@@ -51,9 +51,10 @@ export async function expectNoOverflow(page: Page, label = 'page') {
     }
     return { scroll: de.scrollWidth, client: de.clientWidth, bodyScroll: document.body.scrollWidth, wide: wide.slice(0, 5) };
   });
-  expect(r.scroll, `${label}: documentElement scrollWidth ${r.scroll} > viewport ${r.client}`).toBeLessThanOrEqual(r.client);
-  expect(r.bodyScroll, `${label}: body scrollWidth`).toBeLessThanOrEqual(r.client);
-  expect(r.wide, `${label}: elements past the right edge`).toEqual([]);
+  // Soft: one run lists every offending screen instead of stopping at the first.
+  expect.soft(r.scroll, `${label}: documentElement scrollWidth ${r.scroll} > viewport ${r.client}`).toBeLessThanOrEqual(r.client);
+  expect.soft(r.bodyScroll, `${label}: body scrollWidth`).toBeLessThanOrEqual(r.client);
+  expect.soft(r.wide, `${label}: elements past the right edge`).toEqual([]);
 }
 
 /** axe-core: no serious or critical violations (WCAG 2.x A/AA). `include` scopes the scan (e.g. an open dialog). */
@@ -62,7 +63,7 @@ export async function expectAccessible(page: Page, label = 'page', include?: str
   if (include) b = b.include(include);
   const { violations } = await b.analyze();
   const bad = violations.filter((v) => v.impact === 'serious' || v.impact === 'critical');
-  expect(
+  expect.soft(
     bad.map((v) => `${v.id} (${v.impact}): ${v.help} → ${v.nodes.slice(0, 3).map((n) => n.target.join(' ')).join(' | ')}`),
     `${label}: accessibility`,
   ).toEqual([]);

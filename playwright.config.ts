@@ -1,6 +1,7 @@
 import { defineConfig, devices } from '@playwright/test';
 
 const port = Number(process.env.E2E_PORT ?? 4799);
+const dist = process.env.E2E_DIST ?? 'dist-e2e';
 const phone = { viewport: { width: 390, height: 844 }, hasTouch: true, deviceScaleFactor: 2 };
 const desktop = { viewport: { width: 1280, height: 800 } };
 // Only where the browser supports it (Firefox has no `isMobile`).
@@ -39,7 +40,7 @@ export default defineConfig({
     { name: 'webkit-desktop', use: { ...devices['Desktop Safari'], ...desktop } },
   ],
   webServer: {
-    command: `node scripts/serve-dist.mjs dist-e2e ${port}`,
+    command: `node scripts/serve-dist.mjs ${dist} ${port}`,
     url: `http://localhost:${port}/lessonbook/`,
     reuseExistingServer: !process.env.CI,
     timeout: 20_000,
