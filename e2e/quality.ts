@@ -31,7 +31,11 @@ export async function settle(page: Page) {
       new Promise<boolean>((resolve) =>
         requestAnimationFrame(() =>
           requestAnimationFrame(() =>
-            resolve(document.getAnimations().every((a) => a.playState !== 'running' || a.effect?.getComputedTiming().iterations === Infinity)),
+            resolve(
+              // A dialog stays in the top layer (backdrop included) until its closing animation's end handler closes it.
+              !document.querySelector('dialog[open][class*="_closing_"]') &&
+                document.getAnimations().every((a) => a.playState !== 'running' || a.effect?.getComputedTiming().iterations === Infinity),
+            ),
           ),
         ),
       ),
