@@ -1,0 +1,17 @@
+# Probe for the SwiftUI menu Select (CI patches Select.tsx so the currency picker uses it; no screen uses it otherwise).
+appId: host.exp.Exponent
+---
+- runFlow: onboard.yaml
+- extendedWaitUntil:
+    visible: 'Log lesson'
+    timeout: 60000
+- waitForAnimationToEnd
+- tapOn: 'Settings'
+- waitForAnimationToEnd
+- takeScreenshot: 80-menu-closed
+- tapOn: '.*USD.*'
+- waitForAnimationToEnd
+- takeScreenshot: 81-menu-open
+- tapOn: '.*Euro.*'
+- waitForAnimationToEnd
+- takeScreenshot: 82-menu-chosen

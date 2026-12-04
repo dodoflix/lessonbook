@@ -15,7 +15,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        kind: [iphone, ipad]
+        kind: [iphone, ipad, iphone-menu]
     env:
       ART: ${{ github.workspace }}/artifacts/${{ matrix.kind }}
     steps:
@@ -31,11 +31,15 @@ jobs:
       - run: npm ci
       - run: mkdir -p "$ART"
 
+      - name: Force the SwiftUI menu Select (probe only)
+        if: matrix.kind == 'iphone-menu'
+        run: perl -0pi -e 's/options\.length <= MENU_MAX && sections\.every\(\(s\) => !s\.title\) && options\.every\(\(o\) => !o\.leading && !o\.subtitle\)/true/' src/ui/Select.tsx && git diff --stat
+
       - name: Boot simulator
         run: |
           xcodebuild -version | tee "$ART/xcode.txt"
           xcrun simctl list devices available | tee "$ART/devices.txt"
-          if [ "${{ matrix.kind }}" = ipad ]; then PATTERNS='^iPad Pro 13-inch|^iPad Pro 12\.9|^iPad'; else PATTERNS='^iPhone [0-9]+$|^iPhone'; fi
+          if [ "${{ matrix.kind }}" = ipad ]; then PATTERNS='^iPad Pro 11-inch|^iPad Air 11-inch|^iPad'; else PATTERNS='^iPhone [0-9]+$|^iPhone'; fi
           UDID=
           IFS='|' read -ra PS <<< "$PATTERNS"
           for p in "${PS[@]}"; do

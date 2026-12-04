@@ -20,5 +20,6 @@ appId: host.exp.Exponent
     times: 4
     commands:
       - tapOn: 'Skip'
+- waitForAnimationToEnd
 - takeScreenshot: 12-onboarding-finish
 - tapOn: 'Try sample data'

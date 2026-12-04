@@ -14,9 +14,14 @@ appId: host.exp.Exponent
 - takeScreenshot: 30-log-sheet
 - tapOn: 'Date'
 - waitForAnimationToEnd
-- takeScreenshot: 31-log-date-picker
+- takeScreenshot: 31-log-date-chip
+# The chip reveals UIKit's compact date picker; tapping it opens Apple's calendar popover.
 - tapOn:
-    point: 50%,6%
+    point: 21%,62%
+- waitForAnimationToEnd
+- takeScreenshot: 32-log-date-popover
+- tapOn:
+    point: 80%,95%
 - tapOn:
     text: 'Close'
     optional: true
@@ -36,15 +41,21 @@ appId: host.exp.Exponent
 - tapOn: 'Settings'
 - waitForAnimationToEnd
 - takeScreenshot: 70-settings
-- tapOn: '.*Currency.*'
+- tapOn: '.*USD.*'
 - waitForAnimationToEnd
 - takeScreenshot: 71-currency-select
 - tapOn:
     text: 'Close'
     optional: true
+- waitForAnimationToEnd
 - scrollUntilVisible:
     element: '.*After class.*'
 - takeScreenshot: 72-settings-reminders
 - tapOn: '.*After class.*'
+- waitForAnimationToEnd
+- takeScreenshot: 73-settings-switch-permission
+- tapOn:
+    text: 'Allow'
+    optional: true
 - waitForAnimationToEnd
 - takeScreenshot: 73-settings-switch-toggled
