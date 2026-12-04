@@ -31,12 +31,22 @@ function onResult({ data }: MessageEvent<Result>) {
   else p.reject(new Error(data.error));
 }
 
+/** Rejection of calls in flight when the database closes (page unload, another tab took it over). */
+class DbClosedError extends Error {
+  constructor() {
+    super('Database closed');
+  }
+}
+
 function stopWorker() {
   worker?.terminate();
   worker = null;
-  for (const p of inflight.values()) p.reject(new Error('Database closed'));
+  for (const p of inflight.values()) p.reject(new DbClosedError());
   inflight.clear();
 }
+
+// Background work (sync, reminders, payday) can be mid-query when the database closes; that is expected, not an error.
+globalThis.addEventListener?.('unhandledrejection', (e) => e.reason instanceof DbClosedError && e.preventDefault());
 
 // Release the OPFS handles promptly when the page goes away for good, so the next load (reload, another tab) can take them.
 globalThis.addEventListener?.('pagehide', (e) => !(e as PageTransitionEvent).persisted && stopWorker());
