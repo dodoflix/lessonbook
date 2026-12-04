@@ -3,7 +3,7 @@ import { Linking, Platform, View } from 'react-native';
 
 import { useFormat } from '@/domain/format';
 import { useT } from '@/i18n';
-import { Button, Card, Chip, Icon, Section, Segmented, Text } from '@/ui/kit';
+import { Button, Card, Icon, Section, Segmented, Text, Toggle } from '@/ui/kit';
 import { space, useTheme } from '@/ui/theme';
 
 import { usePermission } from './permission';
@@ -52,9 +52,7 @@ export function ReminderSettings() {
           />
         </View>
 
-        <View style={{ alignSelf: 'flex-start' }}>
-          <Chip icon={prefs.checkIn ? 'check' : undefined} label={t('reminders.settings.checkIn')} selected={prefs.checkIn} onPress={() => updatePrefs({ checkIn: !prefs.checkIn })} />
-        </View>
+        <Toggle label={t('reminders.settings.checkIn')} value={prefs.checkIn} onChange={(checkIn) => updatePrefs({ checkIn })} />
 
         {canAsk ? <Button kind="primary" icon="bell" label={t('reminders.settings.allow')} onPress={askPermission} /> : null}
         {blocked && !canAsk && !web ? <Button icon="settings" label={t('reminders.settings.openSettings')} onPress={() => Linking.openSettings()} /> : null}

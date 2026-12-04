@@ -9,7 +9,6 @@ import { addDays, isoWeekday, today } from '@/domain/dates';
 import { useFormat } from '@/domain/format';
 import { type Owner, ownerCols, useOwners } from '@/features/capture/data';
 import { OwnerPicker } from '@/features/capture/OwnerPicker';
-import { parseTime } from '@/features/capture/schedule';
 import { closeSheet, confirmDestructive } from '@/features/capture/util';
 import { useT } from '@/i18n';
 import { Avatar, Button, Sheet, Text } from '@/ui/kit';
@@ -171,9 +170,9 @@ function Reschedule({ occ, owners, onClose }: { occ: Occurrence; owners: Owner[]
   const { c } = useTheme();
   const { lessonMinutes } = useSettings();
   const [when, setWhen] = useState<WhenDraft>({ date: occ.date, time: occ.startTime ?? '', duration: occ.durationMin });
-  const time = parseTime(when.time);
+  const time = when.time;
   const dur = when.duration ?? lessonMinutes;
-  const valid = !!time && dur > 0 && /^\d{4}-\d{2}-\d{2}$/.test(when.date);
+  const valid = !!time && dur > 0;
   const clash = useDraftConflict({ date: when.date, time: when.time, durationMin: dur, ignoreKey: occ.key });
   return (
     <Sheet
@@ -183,7 +182,7 @@ function Reschedule({ occ, owners, onClose }: { occ: Occurrence; owners: Owner[]
         label: t('common.actions.save'),
         disabled: !valid,
         onPress: async () => {
-          await rescheduleOccurrence(occ, { date: when.date, startTime: time!, durationMin: dur });
+          await rescheduleOccurrence(occ, { date: when.date, startTime: time, durationMin: dur });
           closeSheet();
         },
       }}>
@@ -207,9 +206,8 @@ function EditSeries({ occ, owner, owners, series, from, onClose }: { occ: Occurr
   const [weekdays, setWeekdays] = useState(series.map((s) => s.weekday));
   const [time, setTime] = useState(series[0].start_time);
   const [duration, setDuration] = useState<number | null>(series[0].duration_min);
-  const start = parseTime(time);
   const dur = duration ?? lessonMinutes;
-  const valid = !!who && !!start && dur > 0 && weekdays.length > 0;
+  const valid = !!who && !!time && dur > 0 && weekdays.length > 0;
   const clash = useDraftConflict({ date: from, time, durationMin: dur, weekdays, endsOn: series[0].ends_on, ignoreKey: occ.key });
   return (
     <Sheet
@@ -219,7 +217,7 @@ function EditSeries({ occ, owner, owners, series, from, onClose }: { occ: Occurr
         label: t('common.actions.save'),
         disabled: !valid,
         onPress: async () => {
-          await editSeriesFrom(series[0].id, from, { ...ownerCols(who!), weekdays, startTime: start!, durationMin: dur });
+          await editSeriesFrom(series[0].id, from, { ...ownerCols(who!), weekdays, startTime: time, durationMin: dur });
           closeSheet();
         },
       }}>

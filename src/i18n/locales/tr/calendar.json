@@ -41,14 +41,12 @@
   },
   "form": {
     "date": "Tarih",
-    "dateError": "Geçerli bir tarih girin (YYYY-AA-GG)",
     "startTime": "Saat",
     "durationOther": "Diğer",
     "minutes": "Dakika",
     "once": "Tek sefer",
     "weekly": "Haftalık",
-    "endsOn": "Bitiş tarihi",
-    "endError": "İlk dersten sonra olmalı"
+    "endsOn": "Bitiş tarihi"
   },
   "session": {
     "title": "Ders",

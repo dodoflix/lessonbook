@@ -8,10 +8,9 @@ import { addDays, isoWeekday, today } from '@/domain/dates';
 import { useFormat } from '@/domain/format';
 import { durationChips, lessonCountFor } from '@/domain/money';
 import type { Owner } from '@/features/capture/data';
-import { isValidDate, parseTime } from '@/features/capture/schedule';
 import { LessonCountField } from '@/features/money/LessonCount';
 import { useT } from '@/i18n';
-import { Chip, ChipRow, Field, Icon, Text } from '@/ui/kit';
+import { Chip, ChipRow, DateField, Field, Icon, Text, TimeField } from '@/ui/kit';
 import { PressableScale } from '@/ui/motion';
 import { radius, space, useTheme } from '@/ui/theme';
 
@@ -76,7 +75,7 @@ export function WhenFields({ value, onChange, showDate = true }: { value: WhenDr
   const f = useFormat();
   const days = [today(), addDays(today(), 1)];
   const [other, setOther] = useState(!days.includes(value.date));
-  const time = parseTime(value.time);
+  const [asked, setAsked] = useState(false); // the Date chip was tapped: open the picker right away
   const patch = (x: Partial<WhenDraft>) => onChange({ ...value, ...x });
   return (
     <View style={{ gap: space.md }}>
@@ -84,25 +83,16 @@ export function WhenFields({ value, onChange, showDate = true }: { value: WhenDr
         <View style={{ gap: space.sm }}>
           <View style={row}>
             {days.map((d) => (
-              <Chip key={d} label={f.relativeDay(d)} selected={value.date === d && !other} onPress={() => { patch({ date: d }); setOther(false); }} />
+              <Chip key={d} label={f.relativeDay(d)} selected={value.date === d && !other} onPress={() => { patch({ date: d }); setOther(false); setAsked(false); }} />
             ))}
-            <Chip label={t('calendar.form.date')} icon="calendar" selected={other} onPress={() => setOther(true)} />
+            <Chip label={t('calendar.form.date')} icon="calendar" selected={other} onPress={() => { setOther(true); setAsked(true); }} />
           </View>
           {other ? (
-            <Field accessibilityLabel={t('calendar.form.date')} value={value.date} onChangeText={(date) => patch({ date })} placeholder="YYYY-MM-DD" error={isValidDate(value.date) ? undefined : t('calendar.form.dateError')} style={{ maxWidth: 200 }} />
+            <DateField accessibilityLabel={t('calendar.form.date')} value={value.date} onChange={(date) => patch({ date })} autoOpen={asked} />
           ) : null}
         </View>
       ) : null}
-      <Field
-        accessibilityLabel={t('calendar.form.startTime')}
-        value={value.time}
-        onChangeText={(v) => patch({ time: v })}
-        onBlur={() => time && patch({ time })}
-        placeholder={t('capture.log.timePlaceholder')}
-        keyboardType="numbers-and-punctuation"
-        error={!value.time.trim() || time ? undefined : t('capture.log.timeError')}
-        style={{ maxWidth: 200 }}
-      />
+      <TimeField accessibilityLabel={t('calendar.form.startTime')} value={value.time || null} onChange={(time) => patch({ time: time ?? '' })} />
       <DurationField value={value.duration} onChange={(duration) => patch({ duration })} />
     </View>
   );
@@ -139,13 +129,13 @@ export function WeekdayChips({ value, onChange }: { value: number[]; onChange: (
  * `ignoreKey` is the session being moved. Non-blocking: the UI only warns.
  */
 export function useDraftConflict(d: { date: string; time: string; durationMin: number; weekdays?: number[]; endsOn?: string | null; ignoreKey?: string }): Occurrence | null {
-  const date = isValidDate(d.date) ? d.date : today();
+  const date = d.date;
   const weekly = !!d.weekdays?.length;
   const horizon = addDays(date, 27);
-  const to = weekly ? (d.endsOn && isValidDate(d.endsOn) && d.endsOn < horizon ? d.endsOn : horizon) : date;
+  const to = weekly ? (d.endsOn && d.endsOn < horizon ? d.endsOn : horizon) : date;
   const existing = useOccurrences(date, to < date ? date : to);
-  const time = parseTime(d.time);
-  if (!existing || !time || d.durationMin <= 0 || !isValidDate(d.date)) return null;
+  const time = d.time;
+  if (!existing || !time || d.durationMin <= 0) return null;
   const draft = expandOccurrences(
     (weekly ? d.weekdays! : [isoWeekday(date)]).map((weekday) => ({ id: `draft${weekday}`, updated_at: '', deleted: 0, weekday, start_time: time, duration_min: d.durationMin, student_id: 'draft', group_id: null, starts_on: date, ends_on: weekly ? (d.endsOn ?? null) : date }) satisfies Slot),
     [],

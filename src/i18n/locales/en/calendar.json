@@ -41,14 +41,12 @@
   },
   "form": {
     "date": "Date",
-    "dateError": "Enter a valid date (YYYY-MM-DD)",
     "startTime": "Time",
     "durationOther": "Other",
     "minutes": "Minutes",
     "once": "Once",
     "weekly": "Weekly",
-    "endsOn": "End date",
-    "endError": "On or after the first session"
+    "endsOn": "End date"
   },
   "session": {
     "title": "Session",

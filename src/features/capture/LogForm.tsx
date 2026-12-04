@@ -12,14 +12,15 @@ import { durationChips, lessonCountFor, parseMoney, resolveRate } from '@/domain
 import { useT } from '@/i18n';
 import { fold } from '@/i18n/search';
 import { celebrate } from '@/ui/celebrate';
-import { Avatar, Button, Chip, ChipRow, Field, Icon, Segmented, Sheet, Text } from '@/ui/kit';
+import { Avatar, Button, Chip, ChipRow, DateField, Field, Icon, Segmented, Sheet, Text, TimeField, Toggle } from '@/ui/kit';
+import { defaultTime } from '@/ui/pickerValue';
 import { radius, space, useTheme } from '@/ui/theme';
 import { LessonCountField } from '@/features/money/LessonCount';
 
 import { type Owner, ownerCols, useOwners } from './data';
 import { celebrationFor } from './milestones';
 import { OwnerPicker } from './OwnerPicker';
-import { clip, completionLessonId, isValidDate, nextAttendance, parseTime, rateFromText } from './schedule';
+import { clip, completionLessonId, nextAttendance, rateFromText } from './schedule';
 import { closeSheet, confirmDestructive, tapHaptic } from './util';
 
 export interface Draft {
@@ -57,6 +58,7 @@ export function LogForm({ init, lesson, eventKey }: { init: Draft; lesson?: Less
   const t0 = today();
   const y0 = addDays(t0, -1);
   const [showDate, setShowDate] = useState(init.date !== t0 && init.date !== y0);
+  const [askDate, setAskDate] = useState(false); // the Date chip was tapped: open the picker right away
   const [customOpen, setCustomOpen] = useState(false);
   const [minText, setMinText] = useState(String(init.duration ?? settings.lessonMinutes));
   const [open, setOpen] = useState({ time: !!init.time, notes: !!init.notes, homework: !!init.homework }); // optional fields stay collapsed until asked for
@@ -108,7 +110,7 @@ export function LogForm({ init, lesson, eventKey }: { init: Draft; lesson?: Less
   const count = d.count ?? (d.duration ? lessonCountFor(d.duration, settings.lessonMinutes) : 1);
   const dur = byLesson ? count * settings.lessonMinutes : (d.duration ?? settings.lessonMinutes);
   const chips = durationChips(settings.durations, settings.lessonMinutes);
-  const valid = !!owner && isValidDate(d.date) && (!d.time.trim() || parseTime(d.time) !== null) && dur > 0;
+  const valid = !!owner && dur > 0;
 
   const resolved = owner ? resolveRate(owner.kind === 'student' ? owner : null, group ? owner : null, settings.defaultRateCents) : 0;
   const rate = d.rate === null ? resolved : rateFromText(d.rate, parseMoney, resolved);
@@ -142,7 +144,7 @@ export function LogForm({ init, lesson, eventKey }: { init: Draft; lesson?: Less
           id: lesson?.id ?? (eventKey ? completionLessonId(eventKey) : undefined),
           ...ownerCols(owner),
           date: d.date,
-          start_time: parseTime(d.time),
+          start_time: d.time || null,
           duration_min: dur,
           topic: d.topic.trim(),
           notes: d.notes.trim(),
@@ -256,12 +258,12 @@ export function LogForm({ init, lesson, eventKey }: { init: Draft; lesson?: Less
 
           <View style={{ gap: space.sm }}>
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.sm }}>
-              <Chip label={t('common.days.today')} selected={d.date === t0 && !showDate} onPress={() => { patch({ date: t0 }); setShowDate(false); }} />
-              <Chip label={t('common.days.yesterday')} selected={d.date === y0 && !showDate} onPress={() => { patch({ date: y0 }); setShowDate(false); }} />
-              <Chip label={t('capture.log.date')} icon="calendar" selected={showDate} onPress={() => setShowDate(true)} />
+              <Chip label={t('common.days.today')} selected={d.date === t0 && !showDate} onPress={() => { patch({ date: t0 }); setShowDate(false); setAskDate(false); }} />
+              <Chip label={t('common.days.yesterday')} selected={d.date === y0 && !showDate} onPress={() => { patch({ date: y0 }); setShowDate(false); setAskDate(false); }} />
+              <Chip label={t('capture.log.date')} icon="calendar" selected={showDate} onPress={() => { setShowDate(true); setAskDate(true); }} />
             </View>
             {showDate ? (
-              <Field accessibilityLabel={t('capture.log.date')} value={d.date} onChangeText={(date) => patch({ date })} placeholder="YYYY-MM-DD" error={isValidDate(d.date) ? undefined : t('capture.log.dateError')} style={{ maxWidth: 200 }} />
+              <DateField accessibilityLabel={t('capture.log.date')} value={d.date} onChange={(date) => patch({ date })} autoOpen={askDate} />
             ) : null}
             {byLesson ? (
               <LessonCountField value={count} onChange={(n) => patch({ count: n })} />
@@ -295,16 +297,14 @@ export function LogForm({ init, lesson, eventKey }: { init: Draft; lesson?: Less
           </View>
 
           {open.time ? (
-            <Field
+            <TimeField
               accessibilityLabel={t('capture.log.time')}
-              value={d.time}
-              onChangeText={(time) => patch({ time })}
-              onBlur={() => parseTime(d.time) && patch({ time: parseTime(d.time)! })}
-              placeholder={t('capture.log.timePlaceholder')}
-              keyboardType="numbers-and-punctuation"
-              autoFocus={!d.time}
-              error={!d.time.trim() || parseTime(d.time) ? undefined : t('capture.log.timeError')}
-              style={{ maxWidth: 200 }}
+              value={d.time || null}
+              onChange={(time) => {
+                patch({ time: time ?? '' });
+                if (!time) setOpen((s) => ({ ...s, time: false }));
+              }}
+              clearable
             />
           ) : null}
           {open.notes ? <Field accessibilityLabel={t('capture.log.notes')} value={d.notes} onChangeText={(notes) => patch({ notes })} placeholder={t('capture.log.notes')} multiline autoFocus={!d.notes} /> : null}
@@ -312,7 +312,7 @@ export function LogForm({ init, lesson, eventKey }: { init: Draft; lesson?: Less
           {closed.length ? (
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.sm }}>
               {closed.map((k) => (
-                <Chip key={k} icon="plus" label={t(`capture.log.${k}`)} onPress={() => setOpen((s) => ({ ...s, [k]: true }))} />
+                <Chip key={k} icon="plus" label={t(`capture.log.${k}`)} onPress={() => { setOpen((s) => ({ ...s, [k]: true })); if (k === 'time' && !d.time) patch({ time: defaultTime() }); }} />
               ))}
             </View>
           ) : null}
@@ -390,7 +390,7 @@ export function LogForm({ init, lesson, eventKey }: { init: Draft; lesson?: Less
                           placeholder="0"
                         />
                       </View>
-                      <Chip label={t('capture.log.billable')} icon={d.billable ? 'check' : undefined} selected={d.billable} onPress={() => patch({ billable: !d.billable })} />
+                      <Toggle label={t('capture.log.billable')} value={d.billable} onChange={(billable) => patch({ billable })} />
                     </View>
                   ) : null}
                 </>

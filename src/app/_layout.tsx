@@ -27,7 +27,10 @@ const sheet =
 
 export default function RootLayout() {
   const { dark, c } = useTheme();
-  const [fontsLoaded, fontError] = useFonts({ Baloo2_600SemiBold, Baloo2_700Bold, Nunito_500Medium, Nunito_500Medium_Italic, Nunito_700Bold });
+  // iOS uses SF Pro / SF Pro Rounded from the system; only the italic body face (reports) still comes from Nunito.
+  const [fontsLoaded, fontError] = useFonts(
+    Platform.OS === 'ios' ? { Nunito_500Medium_Italic } : { Baloo2_600SemiBold, Baloo2_700Bold, Nunito_500Medium, Nunito_500Medium_Italic, Nunito_700Bold },
+  );
   const [dbReady, setDbReady] = useState(false);
   const [dbError, setDbError] = useState<string>();
   const onboarded = useOnboarded();

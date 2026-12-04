@@ -1,6 +1,6 @@
 /**
  * Shared UI primitives. Every screen builds from these so the app stays visually one piece.
- * Icons: Feather only (one stroke weight).
+ * Icons: Feather everywhere except iOS, where `Icon` renders the matching SF Symbol (see symbols.ts).
  */
 import Feather from '@expo/vector-icons/Feather';
 import { LinearGradient } from 'expo-linear-gradient';
@@ -18,6 +18,7 @@ import {
   type TextProps,
   TextInput,
   type TextInputProps,
+  Switch,
   View,
   type ViewStyle,
 } from 'react-native';
@@ -29,21 +30,32 @@ import { useT } from '@/i18n';
 
 export { Avatar } from './Avatar';
 export { Capped } from './Capped';
+export { DateField, TimeField } from './DateTime';
 export { MultiSelect, Picker, Select } from './Select';
 export type { SelectOption, SelectSection } from './Select';
 
 import { ease, easeIn, haptic, PressableScale, type PressState, Reveal } from './motion';
+import { NativeSegmented, SymbolIcon } from './native';
+import { SF_SYMBOLS } from './symbols';
 import { MAX_READABLE, radius, type SectionKey, SectionProvider, space, type, type TypeVariant, useLayout, useTheme } from './theme';
+
+const IOS = Platform.OS === 'ios';
 
 export { Reveal } from './motion';
 export type { PressState } from './motion';
 
 export type IconName = ComponentProps<typeof Feather>['name'];
 
-export function Icon({ name, size = 20, color }: { name: IconName; size?: number; color?: string }) {
+/** `label` makes the icon meaningful to VoiceOver; without it the icon is decorative (its button carries the label). */
+export function Icon({ name, size = 20, color, label }: { name: IconName; size?: number; color?: string; label?: string }) {
   const { c } = useTheme();
-  return <Feather name={name} size={size} color={color ?? c.text} />;
+  const sf = SF_SYMBOLS[name];
+  if (SymbolIcon && sf) return <SymbolIcon name={sf} size={size} color={color ?? c.text} label={label} />;
+  return <Feather name={name} size={size} color={color ?? c.text} accessibilityLabel={label} />;
 }
+
+/** Dynamic Type stays on; the cap keeps tight UI (chips, tab-sized captions, titles) from breaking at the largest sizes. */
+const MAX_SCALE: Record<TypeVariant, number> = { display: 1.3, title: 1.3, heading: 1.5, body: 1.8, bodyStrong: 1.8, label: 1.4, small: 1.6, caption: 1.3, number: 1.8 };
 
 export function Text({
   variant = 'body',
@@ -55,6 +67,7 @@ export function Text({
   const { c } = useTheme();
   return (
     <RNText
+      maxFontSizeMultiplier={IOS ? MAX_SCALE[variant] : undefined}
       {...rest}
       style={[type[variant], { color: color ?? c.text }, tabular && type.number, style]}
     />
@@ -90,7 +103,7 @@ export function IconBadge({ icon, tint, size = 40 }: { icon: IconName; tint?: Se
   const { c, sections } = useTheme();
   const h = tint ? sections[tint] : { bg: c.accentSoft, fg: c.accent };
   return (
-    <View style={{ width: size, height: size, borderRadius: size * 0.36, backgroundColor: h.bg, alignItems: 'center', justifyContent: 'center' }}>
+    <View style={{ width: size, height: size, borderRadius: size * (IOS ? 0.24 : 0.36), backgroundColor: h.bg, alignItems: 'center', justifyContent: 'center' }}>
       <Icon name={icon} size={size * 0.5} color={h.fg} />
     </View>
   );
@@ -126,7 +139,7 @@ export function Screen({
       {title ? (
         <View style={[styles.header, { paddingTop: (wide ? space.xxl : space.lg) + (wide ? 0 : insets.top) }]}>
           <View style={{ flex: 1 }}>
-            <Text variant={wide ? 'display' : 'title'} accessibilityRole="header">
+            <Text variant={wide || IOS ? 'display' : 'title'} accessibilityRole="header">
               {title}
             </Text>
             {subtitle ? (
@@ -198,11 +211,18 @@ export function Section({
   );
 }
 
-/** A single soft card. Do not nest cards. */
+/** A single soft card. Do not nest cards. On iOS it is an inset-grouped list surface: flat, 10pt radius, no border. */
 export function Card({ children, style, padded = true }: { children: ReactNode; style?: StyleProp<ViewStyle>; padded?: boolean }) {
   const { c, shadows } = useTheme();
   return (
-    <View style={[{ backgroundColor: c.surface, borderRadius: radius.lg, borderWidth: StyleSheet.hairlineWidth, borderColor: c.border }, shadows.card, padded && { padding: space.lg }, style]}>
+    <View
+      style={[
+        { backgroundColor: c.surface, borderRadius: IOS ? radius.sm : radius.lg },
+        !IOS && { borderWidth: StyleSheet.hairlineWidth, borderColor: c.border },
+        shadows.card,
+        padded && { padding: space.lg },
+        style,
+      ]}>
       {children}
     </View>
   );
@@ -357,12 +377,53 @@ export function ChipGrid({ children, columns = 2 }: { children: ReactNode; colum
   );
 }
 
+type SegmentedProps<T extends string> = { value: T; options: { value: T; label: string }[]; onChange: (v: T) => void };
+
+/** One-of choice: UISegmentedControl on iOS (filled with the section accent), the sliding-thumb control elsewhere. */
+export function Segmented<T extends string>(props: SegmentedProps<T>) {
+  const { c, dark, section } = useTheme();
+  if (!NativeSegmented) return <JsSegmented {...props} />;
+  const { value, options, onChange } = props;
+  return (
+    <NativeSegmented
+      labels={options.map((o) => o.label)}
+      index={Math.max(0, options.findIndex((o) => o.value === value))}
+      onSelect={(i) => onChange(options[i].value)}
+      tint={section ? c.accent : c.surface}
+      textColor={c.text}
+      activeTextColor={section ? c.accentText : c.text}
+      dark={dark}
+    />
+  );
+}
+
+/** Boolean setting: a native switch (UISwitch / Material) with its label. Use instead of a chip for on/off. */
+export function Toggle({ label, value, onChange }: { label: string; value: boolean; onChange: (v: boolean) => void }) {
+  const { c } = useTheme();
+  return (
+    <View style={styles.toggle}>
+      <Text variant="bodyStrong" style={{ flexShrink: 1 }}>
+        {label}
+      </Text>
+      <Switch
+        accessibilityLabel={label}
+        value={value}
+        onValueChange={onChange}
+        trackColor={{ false: c.borderStrong, true: c.accent }}
+        thumbColor={IOS ? undefined : value ? c.accentText : c.faint}
+        // react-native-web colors the "on" thumb through this untyped prop.
+        {...(Platform.OS === 'web' ? ({ activeThumbColor: c.accentText } as object) : null)}
+      />
+    </View>
+  );
+}
+
 /**
  * One-of segmented control with a sliding thumb. Segments are equal-width flex children and the thumb is
  * sized and placed in percentages of the same track, so nothing is measured and nothing shifts: the
  * thumb is correct on the first frame and only its transform animates. Padding is equal on all sides.
  */
-export function Segmented<T extends string>({ value, options, onChange }: { value: T; options: { value: T; label: string }[]; onChange: (v: T) => void }) {
+function JsSegmented<T extends string>({ value, options, onChange }: SegmentedProps<T>) {
   const { c, shadows, dark } = useTheme();
   const reduced = useReducedMotion();
   const n = options.length;
@@ -416,6 +477,7 @@ export function Field({ label, hint, error, style, onFocus, onBlur, ...rest }: T
         style={[
           type.body,
           styles.input,
+          IOS && { borderRadius: radius.sm },
           { color: c.text, backgroundColor: focused ? c.surface : c.surfaceAlt, borderColor: error ? c.danger : focused ? c.accent : 'transparent' },
           rest.multiline && { minHeight: 88, textAlignVertical: 'top', paddingTop: space.md },
           style,
@@ -457,7 +519,7 @@ export function ListRow({
       disabled={!onPress}
       onPress={onPress}
       scaleTo={0.985}
-      style={({ pressed, hovered }) => [styles.listRow, selected && { backgroundColor: c.accentSoft }, !selected && (hovered || pressed) && { backgroundColor: c.surfaceAlt }]}>
+      style={({ pressed, hovered }) => [styles.listRow, IOS && styles.listRowIos, selected && { backgroundColor: c.accentSoft }, !selected && (hovered || pressed) && { backgroundColor: c.surfaceAlt }]}>
       {leading}
       <View style={{ flex: 1, minWidth: 0 }}>
         <Text variant="bodyStrong" numberOfLines={1}>
@@ -470,7 +532,7 @@ export function ListRow({
         ) : null}
       </View>
       {trailing}
-      {chevron ? <Icon name="chevron-right" size={18} color={c.faint} /> : null}
+      {chevron ? <Icon name="chevron-right" size={IOS ? 14 : 18} color={c.faint} /> : null}
     </PressableScale>
   );
   return index === undefined ? row : <Reveal index={index}>{row}</Reveal>;
@@ -513,9 +575,10 @@ export function EmptyState({ icon, title, body, action, tint }: { icon: IconName
   );
 }
 
-export function Divider() {
+/** Hairline separator. On iOS it sits flush between rows and starts at `inset` (past the leading icon, like a grouped list). */
+export function Divider({ inset = space.md }: { inset?: number }) {
   const { c } = useTheme();
-  return <View style={{ height: StyleSheet.hairlineWidth, backgroundColor: c.border, marginVertical: space.xs, marginHorizontal: space.md }} />;
+  return <View style={{ height: StyleSheet.hairlineWidth, backgroundColor: c.border, marginVertical: IOS ? 0 : space.xs, marginLeft: inset, marginRight: space.md }} />;
 }
 
 export function Loading() {
@@ -539,6 +602,8 @@ const styles = StyleSheet.create({
   segment: { flex: 1, height: 40, alignItems: 'center', justifyContent: 'center', borderRadius: radius.pill, paddingHorizontal: space.md },
   input: { minHeight: 48, borderRadius: radius.md, paddingHorizontal: space.lg, borderWidth: 2 },
   listRow: { flexDirection: 'row', alignItems: 'center', gap: space.md, minHeight: 60, paddingHorizontal: space.md, paddingVertical: space.sm, borderRadius: radius.md },
+  listRowIos: { minHeight: 52, borderRadius: radius.sm },
+  toggle: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: space.md, minHeight: 44 },
   empty: { alignItems: 'center', gap: space.sm, paddingVertical: space.xxxl, paddingHorizontal: space.xl },
   emptyArt: { width: 108, height: 108, alignItems: 'center', justifyContent: 'center', marginBottom: space.sm },
   emptyBlob: { width: 96, height: 96, borderRadius: 36, alignItems: 'center', justifyContent: 'center' },

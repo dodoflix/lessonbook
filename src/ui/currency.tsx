@@ -2,7 +2,7 @@ import { useMemo } from 'react';
 import { View } from 'react-native';
 
 import { currencySymbol } from '@/domain/money';
-import { LANGUAGES, localeTag, useLanguage, useT } from '@/i18n';
+import { LANGUAGES, type Language, localeTag, useLanguage, useT } from '@/i18n';
 
 import { Select, type SelectSection } from './Select';
 import { Text } from './kit';
@@ -37,6 +37,38 @@ export const CURRENCIES = [
   'KRW',
 ];
 
+/** Names for the listed currencies: Hermes has no Intl.DisplayNames, so this is what iOS/Android show and search ("dolar", "lira", "euro" work everywhere). */
+const NAMES: Record<string, Record<Language, string>> = {
+  USD: { en: 'US Dollar', tr: 'ABD Doları' },
+  EUR: { en: 'Euro', tr: 'Euro' },
+  GBP: { en: 'British Pound', tr: 'İngiliz Sterlini' },
+  TRY: { en: 'Turkish Lira', tr: 'Türk Lirası' },
+  CAD: { en: 'Canadian Dollar', tr: 'Kanada Doları' },
+  AUD: { en: 'Australian Dollar', tr: 'Avustralya Doları' },
+  NZD: { en: 'New Zealand Dollar', tr: 'Yeni Zelanda Doları' },
+  CHF: { en: 'Swiss Franc', tr: 'İsviçre Frangı' },
+  JPY: { en: 'Japanese Yen', tr: 'Japon Yeni' },
+  CNY: { en: 'Chinese Yuan', tr: 'Çin Yuanı' },
+  INR: { en: 'Indian Rupee', tr: 'Hindistan Rupisi' },
+  BRL: { en: 'Brazilian Real', tr: 'Brezilya Reali' },
+  MXN: { en: 'Mexican Peso', tr: 'Meksika Pesosu' },
+  ZAR: { en: 'South African Rand', tr: 'Güney Afrika Randı' },
+  SEK: { en: 'Swedish Krona', tr: 'İsveç Kronu' },
+  NOK: { en: 'Norwegian Krone', tr: 'Norveç Kronu' },
+  DKK: { en: 'Danish Krone', tr: 'Danimarka Kronu' },
+  PLN: { en: 'Polish Zloty', tr: 'Polonya Zlotisi' },
+  CZK: { en: 'Czech Koruna', tr: 'Çek Cumhuriyeti Korunası' },
+  HUF: { en: 'Hungarian Forint', tr: 'Macar Forinti' },
+  RON: { en: 'Romanian Leu', tr: 'Romanya Leyi' },
+  AED: { en: 'UAE Dirham', tr: 'BAE Dirhemi' },
+  SAR: { en: 'Saudi Riyal', tr: 'Suudi Arabistan Riyali' },
+  EGP: { en: 'Egyptian Pound', tr: 'Mısır Lirası' },
+  SGD: { en: 'Singapore Dollar', tr: 'Singapur Doları' },
+  KRW: { en: 'South Korean Won', tr: 'Güney Kore Wonu' },
+};
+
+const displayNames = (tag: string) => (typeof Intl.DisplayNames === 'function' ? new Intl.DisplayNames(tag, { type: 'currency' }) : null);
+
 function Mark({ symbol }: { symbol: string }) {
   const { c } = useTheme();
   return (
@@ -61,16 +93,13 @@ function Mark({ symbol }: { symbol: string }) {
 export function useCurrencySections(current: string): SelectSection[] {
   const lang = useLanguage();
   return useMemo(() => {
-    const tag = localeTag();
-    // Intl.DisplayNames is missing on Hermes: then rows show the code only.
-    const named = typeof Intl.DisplayNames === 'function';
-    const names = named ? new Intl.DisplayNames(tag, { type: 'currency' }) : null;
-    const everyName = named ? LANGUAGES.map((l) => new Intl.DisplayNames(l.defaultTag, { type: 'currency' })) : [];
+    const names = displayNames(localeTag());
+    const everyName = LANGUAGES.map((l) => displayNames(l.defaultTag));
     const option = (code: string) => ({
       value: code,
       label: code,
-      subtitle: names?.of(code),
-      keywords: everyName.map((n) => n.of(code)).join(' '),
+      subtitle: names?.of(code) ?? NAMES[code]?.[lang],
+      keywords: [...everyName.map((n) => n?.of(code)), ...Object.values(NAMES[code] ?? {})].join(' '),
       leading: (
         <Mark
           symbol={currencySymbol(code)}

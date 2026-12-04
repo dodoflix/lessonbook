@@ -6,7 +6,7 @@ import type { Assessment } from '@/db/schema';
 import { today } from '@/domain/dates';
 import { useFormat } from '@/domain/format';
 import { useT } from '@/i18n';
-import { Button, Capped, Card, Field, ListRow, Section, Text } from '@/ui/kit';
+import { Button, Capped, Card, DateField, Field, ListRow, Section, Text } from '@/ui/kit';
 import { space, useTheme } from '@/ui/theme';
 
 import { num, scorePct, scoreTrend } from './logic';
@@ -80,7 +80,7 @@ function ScoreForm({ studentId, initial, defaultMax, onDone }: { studentId: stri
   const [date, setDate] = useState(initial?.date ?? today());
   const [score, setScore] = useState(initial ? String(initial.score) : '');
   const [max, setMax] = useState(String(initial?.max_score ?? defaultMax ?? 100));
-  const valid = score.trim() !== '' && Number.isFinite(parse(score)) && parse(max) > 0 && /^\d{4}-\d{2}-\d{2}$/.test(date);
+  const valid = score.trim() !== '' && Number.isFinite(parse(score)) && parse(max) > 0;
 
   const submit = async () => {
     if (!valid) return;
@@ -99,7 +99,7 @@ function ScoreForm({ studentId, initial, defaultMax, onDone }: { studentId: stri
           <Field label={t('people.scores.max')} value={max} onChangeText={setMax} keyboardType="decimal-pad" onSubmitEditing={submit} />
         </View>
       </View>
-      <Field value={date} onChangeText={setDate} placeholder="YYYY-MM-DD" accessibilityLabel={t('people.scores.date')} autoCapitalize="none" onSubmitEditing={submit} />
+      <DateField accessibilityLabel={t('people.scores.date')} value={date} onChange={setDate} />
       <View style={{ flexDirection: 'row', gap: space.sm }}>
         <Button kind="primary" label={t('common.actions.save')} disabled={!valid} onPress={submit} style={{ flex: 1 }} />
         <Button label={t('common.actions.cancel')} onPress={onDone} />

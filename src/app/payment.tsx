@@ -5,7 +5,7 @@ import { View } from "react-native";
 import { newId, remove, save } from "@/db/db";
 import { useSettings } from "@/db/settings";
 import { type Account, accountKey, summarize } from "@/domain/charges";
-import { addDays, fromISODate, toISODate, today } from "@/domain/dates";
+import { addDays, today } from "@/domain/dates";
 import { isPaydayId } from "@/domain/payday";
 import { useFormat } from "@/domain/format";
 import { parseMoney } from "@/domain/money";
@@ -13,15 +13,13 @@ import { accountInfo, useLedger } from "@/features/money/balance";
 import { METHODS, methodLabel } from "@/features/money/report";
 import { useT } from "@/i18n";
 import { compareNames } from "@/i18n/search";
-import { Avatar, Button, Chip, Field, Icon, Select, Sheet, Text } from "@/ui/kit";
+import { Avatar, Button, Chip, DateField, Field, Icon, Select, Sheet, Text } from "@/ui/kit";
 import { space, useTheme } from "@/ui/theme";
 
 const close = () =>
   router.canGoBack() ? router.back() : router.replace("/money");
 const plain = (cents: number) =>
   cents % 100 ? (cents / 100).toFixed(2) : String(cents / 100);
-const validDate = (s: string) =>
-  /^\d{4}-\d{2}-\d{2}$/.test(s) && toISODate(fromISODate(s)) === s;
 
 interface Draft {
   account?: Account;
@@ -98,7 +96,6 @@ export default function PaymentSheet() {
   const note = draft.note ?? existing?.note ?? "";
   const cents = parseMoney(amount);
   const amountOk = cents !== null && cents > 0;
-  const dateOk = validDate(date);
   const set = (d: Draft) => setDraft((prev) => ({ ...prev, ...d }));
 
   const accounts = [
@@ -172,7 +169,7 @@ export default function PaymentSheet() {
         label: t("common.actions.save"),
         onPress: onSave,
         loading: busy,
-        disabled: (!account && !payday) || !amountOk || !dateOk,
+        disabled: (!account && !payday) || !amountOk,
       }}
     >
       {pick ? (
@@ -224,13 +221,10 @@ export default function PaymentSheet() {
       />
 
       <View style={{ gap: space.sm }}>
-        <Field
+        <DateField
           accessibilityLabel={t("money.payment.date")}
           value={date}
-          onChangeText={(v) => set({ date: v })}
-          placeholder={t("money.payment.dateHint")}
-          error={!dateOk ? t("money.payment.dateError") : undefined}
-          autoCapitalize="none"
+          onChange={(v) => set({ date: v })}
         />
         <View style={{ flexDirection: "row", gap: space.sm }}>
           <Chip

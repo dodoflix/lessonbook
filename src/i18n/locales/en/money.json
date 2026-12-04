@@ -91,8 +91,6 @@
     "amount": "Amount ({{currency}})",
     "amountError": "Enter an amount.",
     "date": "Date",
-    "dateHint": "YYYY-MM-DD",
-    "dateError": "Use YYYY-MM-DD.",
     "note": "Note",
     "delete": "Delete payment",
     "deleteConfirm": "Tap again to delete",

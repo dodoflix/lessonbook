@@ -9,6 +9,10 @@
 import { createContext, type ReactNode, use, useSyncExternalStore, createElement } from 'react';
 import { Platform, type TextStyle, useColorScheme, useWindowDimensions, type ViewStyle } from 'react-native';
 
+import { useRouteSection } from './routeSection';
+
+const IOS = Platform.OS === 'ios';
+
 const lightColors = {
   bg: '#FAF7F2', // soft warm off-white
   surface: '#FFFFFF', // raised card
@@ -81,8 +85,39 @@ const SECTIONS = {
 /** Brand rainbow, used only for brand moments (log button ring, confetti). */
 export const RAINBOW = ['#FF6B6B', '#FFA24C', '#FFD23F', '#46D39A', '#3FB6E8', '#7C8CFF', '#E66BD8'] as const;
 
-/** Per-section color sets, built once: base neutrals with the section's accent folded in. */
-const THEMED: Record<'light' | 'dark', Record<SectionKey | 'ink', Colors>> = { light: build(lightColors, SECTIONS.light), dark: build(darkColors, SECTIONS.dark) };
+/** iOS: Apple's grouped-list neutrals (systemGroupedBackground / secondarySystemGroupedBackground / fills / separators), contrast-checked against the text colors. */
+const IOS_LIGHT: Partial<Colors> = {
+  bg: '#F2F2F7',
+  surface: '#FFFFFF',
+  surfaceAlt: '#EBEBF0',
+  border: '#D1D1D6',
+  borderStrong: '#AEAEB2',
+  text: '#000000',
+  muted: '#5C5C61',
+  faint: '#6C6C70',
+  accent: '#000000',
+  accentSoft: '#E5E5EA',
+  overlay: 'rgba(0,0,0,0.3)',
+};
+const IOS_DARK: Partial<Colors> = {
+  bg: '#000000',
+  surface: '#1C1C1E',
+  surfaceAlt: '#2C2C2E',
+  border: '#38383A',
+  borderStrong: '#48484A',
+  text: '#FFFFFF',
+  muted: '#AEAEB2',
+  faint: '#98989D',
+  accent: '#FFFFFF',
+  accentText: '#000000',
+  accentSoft: '#3A3A3C',
+  overlay: 'rgba(0,0,0,0.5)',
+};
+
+const THEMED: Record<'light' | 'dark', Record<SectionKey | 'ink', Colors>> = {
+  light: build(IOS ? { ...lightColors, ...IOS_LIGHT } : lightColors, SECTIONS.light),
+  dark: build(IOS ? { ...darkColors, ...IOS_DARK } : darkColors, SECTIONS.dark),
+};
 
 function build(base: Colors, hues: Record<SectionKey, SectionHue>): Record<SectionKey | 'ink', Colors> {
   const out = { ink: base } as Record<SectionKey | 'ink', Colors>;
@@ -157,7 +192,8 @@ function makeShadows(dark: boolean): Shadows {
   const k = dark ? '0,0,0' : '60,50,40';
   const [a, b, c] = dark ? [0.28, 0.36, 0.5] : [0.06, 0.1, 0.18];
   return {
-    card: { boxShadow: `0 1px 2px rgba(${k},${a}), 0 6px 16px rgba(${k},${a})` },
+    // Inset-grouped lists are flat on iOS: separation comes from the surface color, not a shadow.
+    card: IOS ? {} : { boxShadow: `0 1px 2px rgba(${k},${a}), 0 6px 16px rgba(${k},${a})` },
     raised: { boxShadow: `0 2px 4px rgba(${k},${a}), 0 10px 24px rgba(${k},${b})` },
     float: { boxShadow: `0 4px 8px rgba(${k},${a}), 0 20px 48px rgba(${k},${c})` },
   };
@@ -171,18 +207,33 @@ export const fonts = {
   bodyItalic: 'Nunito_500Medium_Italic',
 };
 
-/** Type scale. `display`/`title`/`heading` are the rounded display face; the rest is Nunito. */
-export const type = {
-  display: { fontFamily: fonts.display, fontSize: 36, lineHeight: 44, letterSpacing: -0.3 },
-  title: { fontFamily: fonts.display, fontSize: 28, lineHeight: 36, letterSpacing: -0.2 },
-  heading: { fontFamily: fonts.displaySemi, fontSize: 20, lineHeight: 28 },
-  body: { fontFamily: fonts.body, fontSize: 16, lineHeight: 23 },
-  bodyStrong: { fontFamily: fonts.bodyBold, fontSize: 16, lineHeight: 23 },
-  label: { fontFamily: fonts.bodyBold, fontSize: 14, lineHeight: 19 },
-  small: { fontFamily: fonts.body, fontSize: 13.5, lineHeight: 19 },
-  caption: { fontFamily: fonts.bodyBold, fontSize: 12, lineHeight: 16, letterSpacing: 0.2 },
-  number: { fontVariant: ['tabular-nums'] },
-} satisfies Record<string, TextStyle>;
+/**
+ * Type scale. Web/Android: `display`/`title`/`heading` are the rounded Baloo face, the rest is Nunito.
+ * iOS: SF Pro Rounded (`ui-rounded`) for display/title/heading, SF Pro (system) for the rest, sized like Apple's text styles.
+ */
+export const type: Record<'display' | 'title' | 'heading' | 'body' | 'bodyStrong' | 'label' | 'small' | 'caption' | 'number', TextStyle> = IOS
+  ? {
+      display: { fontFamily: 'ui-rounded', fontWeight: '700', fontSize: 34, lineHeight: 41, letterSpacing: 0.3 },
+      title: { fontFamily: 'ui-rounded', fontWeight: '700', fontSize: 28, lineHeight: 34, letterSpacing: 0.3 },
+      heading: { fontFamily: 'ui-rounded', fontWeight: '600', fontSize: 20, lineHeight: 25 },
+      body: { fontWeight: '400', fontSize: 17, lineHeight: 22 },
+      bodyStrong: { fontWeight: '600', fontSize: 17, lineHeight: 22 },
+      label: { fontWeight: '600', fontSize: 15, lineHeight: 20 },
+      small: { fontWeight: '400', fontSize: 13, lineHeight: 18 },
+      caption: { fontWeight: '600', fontSize: 11, lineHeight: 13, letterSpacing: 0.1 },
+      number: { fontVariant: ['tabular-nums'] },
+    }
+  : {
+      display: { fontFamily: fonts.display, fontSize: 36, lineHeight: 44, letterSpacing: -0.3 },
+      title: { fontFamily: fonts.display, fontSize: 28, lineHeight: 36, letterSpacing: -0.2 },
+      heading: { fontFamily: fonts.displaySemi, fontSize: 20, lineHeight: 28 },
+      body: { fontFamily: fonts.body, fontSize: 16, lineHeight: 23 },
+      bodyStrong: { fontFamily: fonts.bodyBold, fontSize: 16, lineHeight: 23 },
+      label: { fontFamily: fonts.bodyBold, fontSize: 14, lineHeight: 19 },
+      small: { fontFamily: fonts.body, fontSize: 13.5, lineHeight: 19 },
+      caption: { fontFamily: fonts.bodyBold, fontSize: 12, lineHeight: 16, letterSpacing: 0.2 },
+      number: { fontVariant: ['tabular-nums'] },
+    };
 
 export type TypeVariant = keyof typeof type;
 
@@ -203,7 +254,9 @@ export function useTheme(): Theme {
   const dark = useColorScheme() === 'dark';
   const ctx = use(SectionContext);
   const last = useSyncExternalStore(subscribe, getLast, getLast);
-  const key = ctx ?? last ?? 'ink';
+  // iOS native tabs render the route files directly (no JS provider around them): the route's own tab decides.
+  const routed = useRouteSection();
+  const key = ctx ?? routed ?? last ?? 'ink';
   return {
     dark,
     c: THEMED[dark ? 'dark' : 'light'][key],

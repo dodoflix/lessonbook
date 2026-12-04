@@ -2,18 +2,13 @@ import type { Lesson, Slot } from '@/db/schema';
 import { type Charge, lessonCharges, summarize } from '@/domain/charges';
 import { expandOccurrences } from '@/features/calendar/occurrences';
 
-import { agendaFor, dateParam, isValidDate, nextAttendance, parseTime, weekSummary } from '../schedule';
+import { agendaFor, dateParam, isValidDate, nextAttendance, weekSummary } from '../schedule';
 
 const base = { updated_at: '', deleted: 0 as const };
 const slot = (o: Partial<Slot>): Slot => ({ ...base, id: 's', weekday: 4, start_time: '16:00', duration_min: 60, student_id: 'a', group_id: null, starts_on: '2026-01-01', ends_on: null, ...o });
 const lesson = (o: Partial<Lesson>): Lesson => ({
   ...base, id: 'l', date: '2026-12-03', start_time: null, duration_min: 60, student_id: 'a', group_id: null, topic: '', notes: '', homework: '',
   homework_status: null, status: 'done', billable: 1, rate_cents: 4000, created_at: '', event_key: null, lesson_count: null, ...o,
-});
-
-describe('parseTime', () => {
-  it.each([['9', '09:00'], ['930', '09:30'], ['9.30', '09:30'], ['16:05', '16:05'], [' 7:45 ', '07:45']])('%s → %s', (i, o) => expect(parseTime(i)).toBe(o));
-  it.each(['', '24:00', '12:60', 'abc', '9:5'])('rejects %j', (i) => expect(parseTime(i)).toBeNull());
 });
 
 describe('dates', () => {

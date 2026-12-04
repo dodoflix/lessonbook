@@ -3,17 +3,6 @@ import { addDays, fromISODate, toISODate, today } from '@/domain/dates';
 import type { Occurrence } from '@/features/calendar/occurrences';
 import type { Charge } from '@/domain/charges';
 
-const p2 = (n: number) => String(n).padStart(2, '0');
-
-/** Lenient 'HH:MM' parser: "9", "930", "9.30", "09:30" → "09:30"; null when not a time. */
-export function parseTime(input: string): string | null {
-  const m = /^(\d{1,2})(?:[:.h]?(\d{2}))?$/.exec(input.trim());
-  if (!m) return null;
-  const h = Number(m[1]);
-  const min = m[2] ? Number(m[2]) : 0;
-  return h < 24 && min < 60 ? `${p2(h)}:${p2(min)}` : null;
-}
-
 /** True for a real calendar date written 'YYYY-MM-DD'. */
 export function isValidDate(s: string): boolean {
   return /^\d{4}-\d{2}-\d{2}$/.test(s) && toISODate(fromISODate(s)) === s;

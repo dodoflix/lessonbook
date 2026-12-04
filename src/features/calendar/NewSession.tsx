@@ -2,13 +2,12 @@ import { useState } from 'react';
 import { View } from 'react-native';
 
 import { useSettings } from '@/db/settings';
-import { isoWeekday, nowTime } from '@/domain/dates';
+import { addDays, isoWeekday, nowTime } from '@/domain/dates';
 import { type Owner, ownerCols } from '@/features/capture/data';
 import { OwnerPicker } from '@/features/capture/OwnerPicker';
-import { isValidDate, parseTime } from '@/features/capture/schedule';
 import { closeSheet } from '@/features/capture/util';
 import { useT } from '@/i18n';
-import { Chip, Field, IconButton, Segmented, Sheet } from '@/ui/kit';
+import { Chip, DateField, IconButton, Segmented, Sheet } from '@/ui/kit';
 import { space } from '@/ui/theme';
 
 import { scheduleOneOff, scheduleWeekly } from './actions';
@@ -27,12 +26,12 @@ export function NewSession({ date, time, ownerId, owners }: { date: string; time
   const [endsOn, setEndsOn] = useState('');
   const [saving, setSaving] = useState(false);
 
-  const startTime = parseTime(when.time);
+  const startTime = when.time;
   const dur = when.duration ?? lessonMinutes;
-  const weekdays = picked ?? (isValidDate(when.date) ? [isoWeekday(when.date)] : []);
-  const until = ends ? endsOn : null;
-  const endOk = !ends || (isValidDate(endsOn) && endsOn >= when.date);
-  const valid = !!owner && isValidDate(when.date) && !!startTime && dur > 0 && (!weekly || (weekdays.length > 0 && endOk));
+  const weekdays = picked ?? [isoWeekday(when.date)];
+  const endDate = endsOn < when.date ? when.date : endsOn; // moving the start past the end pushes the end along
+  const until = ends ? endDate : null;
+  const valid = !!owner && !!startTime && dur > 0 && (!weekly || weekdays.length > 0);
   const clash = useDraftConflict({ date: when.date, time: when.time, durationMin: dur, weekdays: weekly ? weekdays : undefined, endsOn: until });
 
   async function submit() {
@@ -59,15 +58,13 @@ export function NewSession({ date, time, ownerId, owners }: { date: string; time
         <View style={{ gap: space.md }}>
           <WeekdayChips value={weekdays} onChange={setPicked} />
           {ends ? (
-            <View style={{ flexDirection: 'row', alignItems: 'flex-start', gap: space.sm }}>
-              <View style={{ flex: 1, maxWidth: 200 }}>
-                <Field accessibilityLabel={t('calendar.form.endsOn')} value={endsOn} onChangeText={setEndsOn} placeholder="YYYY-MM-DD" autoFocus error={endOk || !endsOn ? undefined : t('calendar.form.endError')} />
-              </View>
-              <IconButton icon="x" label={t('common.actions.close')} onPress={() => { setEnds(false); setEndsOn(''); }} style={{ marginTop: 2 }} />
+            <View style={{ flexDirection: 'row', alignItems: 'flex-end', gap: space.sm }}>
+              <DateField label={t('calendar.form.endsOn')} value={endDate} onChange={setEndsOn} min={when.date} />
+              <IconButton icon="x" label={t('common.actions.close')} onPress={() => { setEnds(false); setEndsOn(''); }} />
             </View>
           ) : (
             <View style={{ alignSelf: 'flex-start' }}>
-              <Chip icon="plus" label={t('calendar.form.endsOn')} onPress={() => setEnds(true)} />
+              <Chip icon="plus" label={t('calendar.form.endsOn')} onPress={() => { setEnds(true); setEndsOn(addDays(when.date, 84)); }} />
             </View>
           )}
         </View>

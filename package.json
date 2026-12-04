@@ -8,6 +8,8 @@
     "@expo-google-fonts/nunito": "^0.4.2",
     "@expo/ui": "~58.1.0",
     "@expo/vector-icons": "^15.0.2",
+    "@react-native-community/datetimepicker": "9.2.1",
+    "@react-native-segmented-control/segmented-control": "2.5.7",
     "expo": "~58.1.1",
     "expo-auth-session": "~58.0.20",
     "expo-constants": "~58.0.16",

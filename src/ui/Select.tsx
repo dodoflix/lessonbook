@@ -5,7 +5,7 @@
  * It is an in-place Modal, so any screen (including sheets) can use it. Use `Chip`s only for small fixed sets.
  */
 import { type ComponentRef, type ReactNode, useEffect, useRef, useState } from 'react';
-import { FlatList, KeyboardAvoidingView, Modal, Platform, Pressable, StyleSheet, View } from 'react-native';
+import { FlatList, KeyboardAvoidingView, Modal, Platform, Pressable, StyleSheet, TextInput, type TextInputProps, View } from 'react-native';
 import Animated, { useAnimatedStyle, useReducedMotion, useSharedValue, withTiming } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -14,7 +14,12 @@ import { fold } from '@/i18n/search';
 
 import { Button, Field, Icon, IconButton, Text } from './kit';
 import { canHover, ease, easeIn, PressableScale, type PressState } from './motion';
-import { radius, space, useLayout, useTheme } from './theme';
+import { NativeMenu } from './native';
+import { radius, space, type, useLayout, useTheme } from './theme';
+
+const IOS = Platform.OS === 'ios';
+/** iOS shows lists this short as a native menu; longer ones need search, so they open the sheet. */
+const MENU_MAX = 8;
 
 export interface SelectOption {
   value: string;
@@ -101,6 +106,8 @@ function Panel({ onClose, title, sections, selected, multiple, onSelect }: Picke
   const close = () => {
     if (closing.current) return;
     closing.current = true;
+    // iOS: the native page sheet animates itself.
+    if (IOS) return onClose();
     p.value = withTiming(0, { duration: reduced ? 100 : 170, easing: easeIn });
     setTimeout(onClose, reduced ? 100 : 170);
   };
@@ -163,105 +170,172 @@ function Panel({ onClose, title, sections, selected, multiple, onSelect }: Picke
         borderTopRightRadius: radius.xl,
       };
 
+  const search: TextInputProps = {
+    autoFocus: true,
+    value: q,
+    onChangeText: (v) => {
+      setQ(v);
+      setActive(0);
+    },
+    placeholder: t('common.actions.search'),
+    accessibilityLabel: t('common.actions.search'),
+    autoCorrect: false,
+    autoCapitalize: 'none',
+    returnKeyType: 'search',
+    blurOnSubmit: false,
+    onKeyPress: (e) => {
+      const k = e.nativeEvent.key;
+      if ((k !== 'ArrowDown' && k !== 'ArrowUp') || !flat.length) return;
+      e.preventDefault();
+      const n = Math.min(flat.length - 1, Math.max(0, cur + (k === 'ArrowDown' ? 1 : -1)));
+      setActive(n);
+      reveal(n);
+    },
+    onSubmitEditing: () => flat[cur] && pick(flat[cur]),
+  };
+
+  const content = (
+    <>
+      <View style={styles.header}>
+        <IconButton icon="x" label={t('common.actions.close')} onPress={close} />
+        <Text variant="heading" numberOfLines={1} style={{ flex: 1, textAlign: 'center' }}>
+          {title}
+        </Text>
+        {multiple ? <Button kind="primary" label={t('common.actions.done')} onPress={close} style={{ minHeight: 40 }} /> : <View style={{ width: 44 }} />}
+      </View>
+      <View style={{ paddingHorizontal: space.lg, paddingBottom: space.sm }}>{IOS ? <SearchBar {...search} /> : <Field {...search} />}</View>
+      <FlatList
+        ref={list}
+        data={rows}
+        extraData={[selected, cur]}
+        keyExtractor={(r) => r.key}
+        getItemLayout={(_, i) => ({
+          length: rows[i].h,
+          offset: offsets[i],
+          index: i,
+        })}
+        initialScrollIndex={startRow}
+        initialNumToRender={14}
+        windowSize={7}
+        keyboardShouldPersistTaps="handled"
+        keyboardDismissMode="on-drag"
+        onScroll={(e) => (scrollY.current = e.nativeEvent.contentOffset.y)}
+        onLayout={(e) => (viewH.current = e.nativeEvent.layout.height)}
+        scrollEventThrottle={16}
+        contentContainerStyle={{
+          paddingHorizontal: IOS ? space.lg : space.sm,
+          paddingBottom: space.lg + (wide ? 0 : insets.bottom),
+        }}
+        ListEmptyComponent={
+          <View style={styles.empty}>
+            <Icon name="search" size={28} color={c.faint} />
+            <Text color={c.muted}>{t('ui.select.empty')}</Text>
+          </View>
+        }
+        renderItem={({ item, index }) =>
+          item.kind === 'header' ? (
+            <View
+              style={{
+                height: HEAD_H,
+                justifyContent: 'flex-end',
+                paddingHorizontal: IOS ? space.lg : space.md,
+                paddingBottom: space.xs,
+              }}
+            >
+              <Text variant="label" color={c.muted}>
+                {item.title}
+              </Text>
+            </View>
+          ) : (
+            <OptionRow
+              option={item.option}
+              on={selected.includes(item.option.value)}
+              multiple={!!multiple}
+              active={wide && item.index === cur}
+              first={rows[index - 1]?.kind !== 'option'}
+              last={rows[index + 1]?.kind !== 'option'}
+              onPress={() => pick(item.option)}
+            />
+          )
+        }
+      />
+    </>
+  );
+
+  // iOS: a native page sheet holding an inset-grouped list on the grouped background.
+  if (IOS) {
+    return (
+      <Modal visible animationType="slide" presentationStyle="pageSheet" onRequestClose={close} onDismiss={onClose}>
+        <View style={{ flex: 1, backgroundColor: c.bg }}>{content}</View>
+      </Modal>
+    );
+  }
+
   return (
     <Modal transparent visible animationType="none" statusBarTranslucent onRequestClose={close}>
       <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={[styles.wrap, { justifyContent: wide ? 'center' : 'flex-end' }]}>
         <Animated.View style={[StyleSheet.absoluteFill, { backgroundColor: c.overlay }, backdrop]}>
           <Pressable accessibilityLabel={t('common.actions.close')} onPress={close} style={StyleSheet.absoluteFill} />
         </Animated.View>
-        <Animated.View style={[{ backgroundColor: c.surface, overflow: 'hidden' }, shadows.float, panelStyle, panelAnim]}>
-          <View style={styles.header}>
-            <IconButton icon="x" label={t('common.actions.close')} onPress={close} />
-            <Text variant="heading" numberOfLines={1} style={{ flex: 1, textAlign: 'center' }}>
-              {title}
-            </Text>
-            {multiple ? <Button kind="primary" label={t('common.actions.done')} onPress={close} style={{ minHeight: 40 }} /> : <View style={{ width: 44 }} />}
-          </View>
-          <View style={{ paddingHorizontal: space.lg, paddingBottom: space.sm }}>
-            <Field
-              autoFocus
-              value={q}
-              onChangeText={(v) => {
-                setQ(v);
-                setActive(0);
-              }}
-              placeholder={t('common.actions.search')}
-              accessibilityLabel={t('common.actions.search')}
-              autoCorrect={false}
-              autoCapitalize="none"
-              returnKeyType="search"
-              blurOnSubmit={false}
-              onKeyPress={(e) => {
-                const k = e.nativeEvent.key;
-                if ((k !== 'ArrowDown' && k !== 'ArrowUp') || !flat.length) return;
-                e.preventDefault();
-                const n = Math.min(flat.length - 1, Math.max(0, cur + (k === 'ArrowDown' ? 1 : -1)));
-                setActive(n);
-                reveal(n);
-              }}
-              onSubmitEditing={() => flat[cur] && pick(flat[cur])}
-            />
-          </View>
-          <FlatList
-            ref={list}
-            data={rows}
-            extraData={[selected, cur]}
-            keyExtractor={(r) => r.key}
-            getItemLayout={(_, i) => ({
-              length: rows[i].h,
-              offset: offsets[i],
-              index: i,
-            })}
-            initialScrollIndex={startRow}
-            initialNumToRender={14}
-            windowSize={7}
-            keyboardShouldPersistTaps="handled"
-            onScroll={(e) => (scrollY.current = e.nativeEvent.contentOffset.y)}
-            onLayout={(e) => (viewH.current = e.nativeEvent.layout.height)}
-            scrollEventThrottle={16}
-            contentContainerStyle={{
-              paddingHorizontal: space.sm,
-              paddingBottom: space.lg + (wide ? 0 : insets.bottom),
-            }}
-            ListEmptyComponent={
-              <View style={styles.empty}>
-                <Icon name="search" size={28} color={c.faint} />
-                <Text color={c.muted}>{t('ui.select.empty')}</Text>
-              </View>
-            }
-            renderItem={({ item }) =>
-              item.kind === 'header' ? (
-                <View
-                  style={{
-                    height: HEAD_H,
-                    justifyContent: 'flex-end',
-                    paddingHorizontal: space.md,
-                    paddingBottom: space.xs,
-                  }}
-                >
-                  <Text variant="label" color={c.muted}>
-                    {item.title}
-                  </Text>
-                </View>
-              ) : (
-                <OptionRow option={item.option} on={selected.includes(item.option.value)} multiple={!!multiple} active={wide && item.index === cur} onPress={() => pick(item.option)} />
-              )
-            }
-          />
-        </Animated.View>
+        <Animated.View style={[{ backgroundColor: c.surface, overflow: 'hidden' }, shadows.float, panelStyle, panelAnim]}>{content}</Animated.View>
       </KeyboardAvoidingView>
     </Modal>
   );
 }
 
-function OptionRow({ option, on, multiple, active, onPress }: { option: SelectOption; on: boolean; multiple: boolean; active: boolean; onPress: () => void }) {
+/** iOS search field: leading magnifier, clear button, secondary-fill rounded rectangle. */
+function SearchBar(props: TextInputProps) {
   const { c } = useTheme();
   return (
+    <View style={[styles.search, { backgroundColor: c.surfaceAlt }]}>
+      <Icon name="search" size={16} color={c.faint} />
+      <TextInput {...props} placeholderTextColor={c.faint} selectionColor={c.accent} clearButtonMode="while-editing" style={[type.body, { flex: 1, color: c.text, paddingVertical: 0 }]} />
+    </View>
+  );
+}
+
+function OptionRow({ option, on, multiple, active, first, last, onPress }: { option: SelectOption; on: boolean; multiple: boolean; active: boolean; first: boolean; last: boolean; onPress: () => void }) {
+  const { c } = useTheme();
+  const label = (
+    <View style={{ flex: 1, minWidth: 0 }}>
+      <Text variant="bodyStrong" numberOfLines={1}>
+        {option.label}
+      </Text>
+      {option.subtitle ? (
+        <Text variant="small" color={c.muted} numberOfLines={1}>
+          {option.subtitle}
+        </Text>
+      ) : null}
+    </View>
+  );
+  const a11y = {
+    accessibilityRole: multiple ? ('checkbox' as const) : ('radio' as const),
+    accessibilityState: multiple ? { checked: on } : { selected: on },
+    accessibilityLabel: option.subtitle ? `${option.label}, ${option.subtitle}` : option.label,
+    onPress,
+  };
+  if (IOS) {
+    // Inset-grouped row: checkmark for the selection (also for multiple), hairline inset past the leading element.
+    return (
+      <PressableScale
+        {...a11y}
+        scaleTo={1}
+        style={({ pressed }) => [
+          styles.rowIos,
+          { backgroundColor: pressed ? c.surfaceAlt : c.surface },
+          first && { borderTopLeftRadius: radius.sm, borderTopRightRadius: radius.sm },
+          last && { borderBottomLeftRadius: radius.sm, borderBottomRightRadius: radius.sm },
+        ]}>
+        {option.leading}
+        {label}
+        {on ? <Icon name="check" size={18} color={c.accent} /> : null}
+        {last ? null : <View pointerEvents="none" style={[styles.separator, { left: space.lg + (option.leading ? 52 : 0), backgroundColor: c.border }]} />}
+      </PressableScale>
+    );
+  }
+  return (
     <PressableScale
-      accessibilityRole={multiple ? 'checkbox' : 'radio'}
-      accessibilityState={multiple ? { checked: on } : { selected: on }}
-      accessibilityLabel={option.subtitle ? `${option.label}, ${option.subtitle}` : option.label}
-      onPress={onPress}
+      {...a11y}
       scaleTo={0.985}
       style={({ pressed, hovered }) => [
         styles.row,
@@ -272,16 +346,7 @@ function OptionRow({ option, on, multiple, active, onPress }: { option: SelectOp
       ]}
     >
       {option.leading}
-      <View style={{ flex: 1, minWidth: 0 }}>
-        <Text variant="bodyStrong" numberOfLines={1}>
-          {option.label}
-        </Text>
-        {option.subtitle ? (
-          <Text variant="small" color={c.muted} numberOfLines={1}>
-            {option.subtitle}
-          </Text>
-        ) : null}
-      </View>
+      {label}
       {multiple ? (
         <View
           style={[
@@ -367,12 +432,34 @@ const EMPTY = '—';
 export function Select({ value, onChange, ...rest }: FieldProps & { value: string | null; onChange: (value: string) => void }) {
   const [open, setOpen] = useState(false);
   const sections = toSections(rest);
-  const current = sections.flatMap((s) => s.options).find((o) => o.value === value);
+  const options = sections.flatMap((s) => s.options);
+  const current = options.find((o) => o.value === value);
+  if (NativeMenu && options.length <= MENU_MAX && sections.every((s) => !s.title) && options.every((o) => !o.leading && !o.subtitle)) {
+    return <MenuRow label={rest.label} options={options} value={value} placeholder={rest.placeholder ?? EMPTY} onChange={onChange} />;
+  }
   return (
     <>
       <Trigger label={rest.label} text={current?.label ?? rest.placeholder ?? EMPTY} subtitle={current?.subtitle} leading={current?.leading} open={open} onPress={() => setOpen(true)} />
       <Picker open={open} onClose={() => setOpen(false)} title={rest.title ?? rest.label ?? ''} sections={sections} selected={value === null ? [] : [value]} onSelect={onChange} />
     </>
+  );
+}
+
+/** iOS: label on the left, the native SwiftUI menu picker (current choice + chevrons) on the right. */
+function MenuRow({ label, options, value, placeholder, onChange }: { label?: string; options: SelectOption[]; value: string | null; placeholder: string; onChange: (value: string) => void }) {
+  const { c } = useTheme();
+  if (!NativeMenu) return null;
+  return (
+    <View style={[styles.menuRow, { backgroundColor: c.surfaceAlt }]}>
+      {label ? (
+        <Text variant="bodyStrong" style={{ flexShrink: 1 }}>
+          {label}
+        </Text>
+      ) : null}
+      <View style={{ flex: 1, alignItems: label ? 'flex-end' : 'flex-start' }}>
+        <NativeMenu label={label} options={options} value={value} placeholder={placeholder} tint={c.accent} onChange={onChange} />
+      </View>
+    </View>
   );
 }
 
@@ -439,4 +526,8 @@ const styles = StyleSheet.create({
     borderWidth: 2,
   },
   empty: { alignItems: 'center', gap: space.sm, paddingVertical: space.xxl },
+  rowIos: { height: ROW_H, flexDirection: 'row', alignItems: 'center', gap: space.md, paddingHorizontal: space.lg },
+  separator: { position: 'absolute', right: 0, bottom: 0, height: StyleSheet.hairlineWidth },
+  search: { flexDirection: 'row', alignItems: 'center', gap: space.sm, height: 40, paddingHorizontal: space.md, borderRadius: radius.sm },
+  menuRow: { flexDirection: 'row', alignItems: 'center', gap: space.md, minHeight: 48, paddingHorizontal: space.lg, borderRadius: radius.sm },
 });
