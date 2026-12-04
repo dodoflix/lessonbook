@@ -1,3 +1,1 @@
-import { PagePlaceholder } from './Placeholder';
-
-export const Calendar = () => <PagePlaceholder name="Calendar" section="calendar" />;
+export { CalendarScreen as Calendar } from '@/features/calendar/CalendarScreen';

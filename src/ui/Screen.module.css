@@ -1,5 +1,7 @@
 .screen { position: relative; height: 100%; overflow-y: auto; overscroll-behavior: contain; background: var(--bg); }
 .fixed { overflow: hidden; display: flex; flex-direction: column; }
+/* The page fills the screen so a child can scroll on its own (split views, calendar grid). */
+.fixed > .page { flex: 1; min-height: 0; display: flex; flex-direction: column; padding-bottom: 0; }
 .page {
   position: relative; width: 100%; max-width: calc(var(--page-max, var(--max-readable)) + var(--space-xxl) * 2); margin: 0 auto;
   padding-bottom: calc(var(--space-xxxl) + var(--tabbar-inset) + var(--safe-bottom));
