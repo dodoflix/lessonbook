@@ -366,9 +366,9 @@ export function LogForm({ init, lesson, eventKey }: { init: Draft; lesson?: Less
                     label={t(`capture.log.${k}`)}
                     selected={open[k]}
                     onClick={() => {
+                      if (open[k] && d[k]) return; // typed content is never hidden by a stray tap (time: the field's clear button removes it)
                       setOpen((o) => ({ ...o, [k]: !o[k] }));
-                      if (open[k]) patch({ [k]: '' });
-                      else if (k === 'time' && !d.time) patch({ time: defaultTime() });
+                      if (!open[k] && k === 'time' && !d.time) patch({ time: defaultTime() });
                     }}
                   />
                 ))}

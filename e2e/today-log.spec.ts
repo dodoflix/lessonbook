@@ -99,6 +99,13 @@ test('hourly mode: duration chips, custom minutes, price preview, notes and home
 
   await app.sheet.getByRole('button', { name: exact(t('capture.log.notes')) }).click();
   await app.sheet.getByRole('textbox', { name: t('capture.log.notes') }).fill('Great focus today');
+  // Tapping the chip of a field that holds text must not hide (or lose) it; an empty one folds away again.
+  await app.sheet.getByRole('button', { name: exact(t('capture.log.notes')) }).click();
+  await expect(app.sheet.getByRole('textbox', { name: t('capture.log.notes') })).toHaveValue('Great focus today');
+  await app.sheet.getByRole('button', { name: exact(t('capture.log.homework')) }).click();
+  await expect(app.sheet.getByRole('textbox', { name: t('capture.log.homework') })).toBeVisible();
+  await app.sheet.getByRole('button', { name: exact(t('capture.log.homework')) }).click();
+  await expect(app.sheet.getByRole('textbox', { name: t('capture.log.homework') })).toHaveCount(0);
   await app.sheet.getByRole('button', { name: exact(t('capture.log.homework')) }).click();
   await app.sheet.getByRole('textbox', { name: t('capture.log.homework') }).fill('Exercises 4-6');
   await app.sheet.getByRole('textbox', { name: t('capture.log.topic') }).fill('Stoichiometry');
