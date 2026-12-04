@@ -64,9 +64,12 @@ jobs:
           SDK="$(node -p "require('expo/package.json').version.split('.')[0]").0.0"
           URL="$(curl -fsS https://api.expo.dev/v2/versions/latest | jq -r --arg sdk "$SDK" '.data.sdkVersions[$sdk].iosClientUrl')"
           echo "Expo Go for SDK $SDK: $URL" | tee "$ART/expo-go-version.txt"
-          mkdir -p "$RUNNER_TEMP/expo-go"
-          curl -fsSL "$URL" | tar -xz -C "$RUNNER_TEMP/expo-go"
-          xcrun simctl install "$UDID" "$(find "$RUNNER_TEMP/expo-go" -maxdepth 2 -name '*.app' | head -1)"
+          # The archive holds the app bundle's contents directly.
+          APP="$RUNNER_TEMP/ExpoGo.app"
+          mkdir -p "$APP"
+          curl -fsSL "$URL" | tar -xz -C "$APP"
+          ls "$APP" | head
+          xcrun simctl install "$UDID" "$APP"
 
       - name: Start Metro and open the project in Expo Go
         run: |
