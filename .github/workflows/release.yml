@@ -2,7 +2,8 @@ name: Release
 
 # Every push to main: release-please maintains the release PR; an APK is built (kept as a workflow artifact);
 # an EAS Update goes to channel `preview`. Merging the release PR tags vX.Y.Z; that run attaches the signed APK
-# to the GitHub Release and publishes the EAS Update to channel `production`. EAS steps are skipped without EXPO_TOKEN.
+# to the GitHub Release, publishes the EAS Update to channel `production` and attaches the desktop apps (desktop.yml).
+# EAS steps are skipped without EXPO_TOKEN.
 on:
   push:
     branches: [main]
@@ -84,6 +85,15 @@ jobs:
       - name: Attach to the GitHub Release
         if: needs.release-please.outputs.released == 'true'
         run: gh release upload "${{ needs.release-please.outputs.tag }}" out/*.apk --clobber
+
+  desktop:
+    name: Desktop apps
+    needs: release-please
+    if: needs.release-please.outputs.released == 'true'
+    uses: ./.github/workflows/desktop.yml
+    with:
+      tag: ${{ needs.release-please.outputs.tag }}
+    secrets: inherit
 
   eas-update:
     name: EAS Update

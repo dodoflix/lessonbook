@@ -1,0 +1,69 @@
+name: Desktop
+
+# Electron apps for Windows, macOS and Linux (desktop/). Called by release.yml with the release tag, which attaches the
+# installers to the GitHub Release; run it by hand (Actions, Desktop, Run workflow) to get them as workflow artifacts only.
+on:
+  workflow_call:
+    inputs:
+      tag:
+        type: string
+        default: ''
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    name: ${{ matrix.name }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { name: Windows, os: windows-latest, assets: 'Lessonbook-Setup-*.exe Lessonbook-Setup-*.exe.blockmap latest.yml' }
+          - { name: macOS, os: macos-latest, assets: 'Lessonbook-*.dmg' }
+          - { name: Linux, os: ubuntu-latest, assets: 'Lessonbook-*.AppImage Lessonbook-*.deb latest-linux.yml' }
+    defaults:
+      run:
+        shell: bash
+    env:
+      EXPO_PUBLIC_GOOGLE_CLIENT_ID_WEB: ${{ vars.EXPO_PUBLIC_GOOGLE_CLIENT_ID_WEB }}
+      EXPO_PUBLIC_GOOGLE_CLIENT_ID_IOS: ${{ vars.EXPO_PUBLIC_GOOGLE_CLIENT_ID_IOS }}
+      EXPO_PUBLIC_GOOGLE_CLIENT_ID_ANDROID: ${{ vars.EXPO_PUBLIC_GOOGLE_CLIENT_ID_ANDROID }}
+      GOOGLE_DESKTOP_CLIENT_ID: ${{ vars.GOOGLE_DESKTOP_CLIENT_ID }}
+      GOOGLE_DESKTOP_CLIENT_SECRET: ${{ secrets.GOOGLE_DESKTOP_CLIENT_SECRET }}
+      GH_TOKEN: ${{ github.token }}
+      CSC_IDENTITY_AUTO_DISCOVERY: 'false' # unsigned builds: never pick up a stray certificate
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ inputs.tag || github.sha }}
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: |
+            package-lock.json
+            desktop/package-lock.json
+      - run: npm ci
+      # Base path "/": the app is served from the custom app://lessonbook/ origin.
+      - run: npx expo export --platform web
+      - run: npm ci
+        working-directory: desktop
+      - run: npm test && npm run stage
+        working-directory: desktop
+      - name: Package
+        working-directory: desktop
+        run: npx electron-builder --publish never -c.extraMetadata.version="$(node -p "require('../package.json').version")"
+      - uses: actions/upload-artifact@v7
+        with:
+          name: lessonbook-desktop-${{ matrix.os }}
+          path: |
+            desktop/dist/Lessonbook-*
+            desktop/dist/latest*.yml
+      - name: Attach to the GitHub Release
+        if: inputs.tag != ''
+        working-directory: desktop/dist
+        run: gh release upload "${{ inputs.tag }}" ${{ matrix.assets }} --clobber

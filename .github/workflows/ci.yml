@@ -26,6 +26,7 @@ jobs:
       - run: npm ci
       - run: npm run typecheck
       - run: npm test -- --ci
+      - run: node --test "desktop/test/*.test.js"
 
   web:
     name: Web export
