@@ -5,6 +5,9 @@ node_modules/
 
 # Build
 dist/
+dist-e2e/
+playwright-report/
+test-results/
 dev-dist/
 .expo/
 

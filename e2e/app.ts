@@ -1,0 +1,80 @@
+import { type Locator, type Page, expect } from '@playwright/test';
+
+import type { Lang, T } from './i18n';
+import { esc } from './format';
+
+/** Case-insensitive substring match for accessible names, tolerant of extra words (counts, hints). */
+export const has = (s: string) => new RegExp(esc(s), 'i');
+/** Whole-name match. */
+export const exact = (s: string) => new RegExp(`^${esc(s)}$`, 'i');
+
+/** Thin page helper: navigation and onboarding. Everything else locates by role/label in the specs. */
+export class App {
+  constructor(
+    readonly page: Page,
+    readonly t: T,
+    readonly lang: Lang,
+    readonly isPhone: boolean,
+  ) {}
+
+  /** Wait until the database is open and the first screen rendered (the loading spinner is `aria-busy`). */
+  async ready() {
+    await this.page.waitForFunction(() => (document.querySelector('#root')?.childElementCount ?? 0) > 0 && !document.querySelector('[aria-busy="true"]'));
+  }
+
+  /** Navigate to an app path (relative to /lessonbook/) and wait for the app. */
+  async open(path = '') {
+    await this.page.goto(path);
+    await this.ready();
+  }
+
+  /** In-app navigation tabs: sidebar link on wide screens, bottom bar on phones (Settings is behind the gear there). */
+  tab(name: 'today' | 'calendar' | 'students' | 'money' | 'settings'): Locator {
+    const label = { today: 'common.tabs.today', calendar: 'ui.nav.calendar', students: 'common.tabs.students', money: 'common.tabs.earnings', settings: 'common.tabs.settings' }[name];
+    // The sidebar and the bottom bar are both in the DOM; only the one for this viewport is visible (and so exposed).
+    return this.page.getByRole('link', { name: exact(this.t(label)) }).first();
+  }
+
+  async go(name: Parameters<App['tab']>[0]) {
+    await this.tab(name).click();
+  }
+
+  /** Dialog (sheet) currently open. */
+  get sheet() {
+    return this.page.locator('dialog[open]');
+  }
+
+  /** The workspace shell is up (its tab links are visible). */
+  async expectShell() {
+    await expect(this.tab('today')).toBeVisible();
+  }
+
+  /** Onboarding: first launch shows it before the workspace. */
+  get onboarding() {
+    return this.page.getByRole('heading', { name: has(this.t('onboarding.welcome.title')) });
+  }
+
+  /** Walk through onboarding quickly (skipping every optional step) and land on Today with the sample data. */
+  async seedSample() {
+    const { page, t } = this;
+    await this.open();
+    await page.getByRole('button', { name: has(t('onboarding.next')) }).click(); // welcome
+    await page.getByRole('button', { name: has(t('onboarding.sync.localTitle')) }).click(); // keep it local
+    for (let i = 0; i < 4; i++) await page.getByRole('button', { name: exact(t('onboarding.skip')) }).click(); // you, billing, pay, students
+    await page.getByRole('button', { name: has(t('onboarding.finish.sample')) }).click();
+    await expect(this.tab('today')).toBeVisible();
+    await this.ready();
+  }
+
+  /** Onboarding without sample data: an empty workspace. */
+  async seedEmpty() {
+    const { page, t } = this;
+    await this.open();
+    await page.getByRole('button', { name: has(t('onboarding.next')) }).click();
+    await page.getByRole('button', { name: has(t('onboarding.sync.localTitle')) }).click();
+    for (let i = 0; i < 4; i++) await page.getByRole('button', { name: exact(t('onboarding.skip')) }).click();
+    await page.getByRole('button', { name: has(t('onboarding.finish.start')) }).click();
+    await expect(this.tab('today')).toBeVisible();
+    await this.ready();
+  }
+}

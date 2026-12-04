@@ -24,6 +24,7 @@ const device = tags.map((tag) => ({ tag, code: codeOf(tag) })).find((d) => LANGU
 const detect = (): Language => (device?.code as Language | undefined) ?? 'en';
 
 let lang: Language = detect();
+if (typeof document !== 'undefined') document.documentElement.lang = lang; // index.html says "en"; screen readers need the real language from the first paint
 const listeners = new Set<() => void>();
 
 /** Active language code. */
