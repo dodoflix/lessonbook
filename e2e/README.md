@@ -10,7 +10,7 @@ npm run test:e2e                           # build + run
 npx playwright show-report
 ```
 
-Several agents share one checkout: give yourself a private build dir and port (`E2E_DIST=/tmp/dist-me E2E_PORT=4811`) and output dir (`--output=/tmp/pw-me`), otherwise concurrent builds/servers/`test-results` clobber each other. Rebuild after every source change (the suite never sees `src/` directly). `E2E_PORT` (default 4799) and `E2E_DIST` (default `dist-e2e`) select the server port and build dir; `npm run build:e2e` honours `E2E_DIST` too. Use `env -u CI` locally if `CI` is set in your shell (it enables retries/github reporter).
+Several agents share one checkout: give yourself a private build dir and port (`E2E_DIST=.e2e/me/dist E2E_PORT=4811`) and output dir (`--output=.e2e/me/out`); if `/tmp` is a RAM-backed tmpfs, point `TMPDIR` at a disk directory too (WebKit contexts create their profiles there), otherwise concurrent builds/servers/`test-results` clobber each other. Rebuild after every source change (the suite never sees `src/` directly). `E2E_PORT` (default 4799) and `E2E_DIST` (default `dist-e2e`) select the server port and build dir; `npm run build:e2e` honours `E2E_DIST` too. Use `env -u CI` locally if `CI` is set in your shell (it enables retries/github reporter).
 
 ## WebKit and OPFS
 
