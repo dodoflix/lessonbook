@@ -1,0 +1,117 @@
+{
+  "title": "Ayarlar",
+  "profile": {
+    "title": "Profil",
+    "name": "Adınız"
+  },
+  "billing": {
+    "title": "Ücretlendirme"
+  },
+  "sync": {
+    "title": "Eşitleme",
+    "syncing": "Eşitleniyor…",
+    "lastSynced": "Eşitlendi: {{ago}}",
+    "notYet": "Bekleniyor…",
+    "skipped_one": "{{count}} dosya atlandı, yeniden denenecek",
+    "skipped_other": "{{count}} dosya atlandı, yeniden denenecek",
+    "syncNow": "Şimdi eşitle",
+    "badge": {
+      "local": "Yalnızca bu cihazda",
+      "syncing": "Eşitleniyor…",
+      "synced": "Eşitlendi: {{ago}} · Google Drive",
+      "waiting": "Google Drive bağlı",
+      "offline": "Çevrimdışı · sonra eşitlenecek",
+      "attention": "Eşitlemede sorun var"
+    },
+    "ago": {
+      "now": "az önce",
+      "minutes_one": "{{count}} dk önce",
+      "minutes_other": "{{count}} dk önce",
+      "hours_one": "{{count}} sa önce",
+      "hours_other": "{{count}} sa önce",
+      "days_one": "{{count}} gün önce",
+      "days_other": "{{count}} gün önce"
+    },
+    "errors": {
+      "offline": {
+        "message": "Çevrimdışı",
+        "hint": "Bağlantı gelince eşitlenir."
+      },
+      "auth": {
+        "message": "Google oturumu doldu",
+        "hint": "Yeniden giriş yapın. Hiçbir şey kaybolmaz."
+      },
+      "server": {
+        "message": "Google bir hata verdi",
+        "hint": "Biraz sonra tekrar deneyin."
+      },
+      "unknown": {
+        "message": "Eşitleme durdu",
+        "hint": "Verileriniz güvende. “Şimdi eşitle”yi deneyin."
+      },
+      "scope": {
+        "message": "Drive erişimine izin verilmedi",
+        "hint": "Tekrar giriş yapın ve Lessonbook kutusunu işaretleyin."
+      }
+    },
+    "connect": "Google ile bağlan",
+    "connectFailed": "Bağlanılamadı. Tekrar deneyin.",
+    "local": "Yalnızca bu cihaz",
+    "advanced": "Gelişmiş",
+    "clientId": "İstemci kimliği",
+    "clientIdRequired": "Bu sürümde bağlanmak için gerekli.",
+    "howTo": "Nasıl alınır",
+    "connected": "Google Drive",
+    "signInAgain": "Yeniden giriş yap",
+    "disconnect": "Bağlantıyı kes"
+  },
+  "backup": {
+    "title": "Veri",
+    "export": "Yedeği dışa aktar",
+    "restore": "Yedeği geri yükle",
+    "shareTitle": "Lessonbook yedeği",
+    "exportFailed": "Dışa aktarılamadı. Tekrar deneyin.",
+    "notBackup": "Lessonbook yedeği değil.",
+    "restoreFailed": "Geri yüklenemedi. Hiçbir şey değişmedi.",
+    "confirm_one": "{{device}} cihazından {{count}} kayıt eklensin veya güncellensin mi?",
+    "confirm_other": "{{device}} cihazından {{count}} kayıt eklensin veya güncellensin mi?",
+    "merge": "Birleştir",
+    "nothing": "Bu yedekte yeni bir şey yok.",
+    "done_one": "{{count}} kayıt geri yüklendi.",
+    "done_other": "{{count}} kayıt geri yüklendi."
+  },
+  "sample": {
+    "load": "Örnek veri ekle",
+    "done": "Örnek veriler eklendi",
+    "subjects": {
+      "maths": "Matematik",
+      "physics": "Fizik",
+      "english": "İngilizce",
+      "chemistry": "Kimya",
+      "music": "Piyano"
+    },
+    "groups": {
+      "maths": "10. Sınıf Matematik",
+      "ielts": "IELTS Akşam Kursu"
+    },
+    "topics": {
+      "maths": "Kesirler ve ondalık sayılar|Yüzdeler|Oran ve orantı|Cebire giriş|Doğrusal denklemler|Doğru grafikleri",
+      "physics": "Hareket ve hız|Kuvvetler|İş ve enerji|Elektrik devreleri|Dalgalar|Işık ve aynalar",
+      "english": "Zamanların tekrarı|Okuduğunu anlama|Kompozisyon yapısı|Phrasal verbs|Dinleme çalışması|Konuşma: fikir belirtme",
+      "chemistry": "Atom ve periyodik tablo|Kimyasal bağlar|Denklem denkleştirme|Asitler ve bazlar|Tepkime hızı|Mol kavramı",
+      "music": "Gamlar ve duruş|Ritim okuma|Sol el kalıpları|Basit akorlar|Do majör parçalar|Dinamik ve cümleleme"
+    },
+    "notes": "Bugün çabuk kavradı.|Problem sorularında biraz daha pratik gerekiyor.|Yarım saat sonra dikkati dağıldı; kısa molalar işe yarıyor.|Çok güzel sorular sordu.|Bir sonraki derse kadar geçen haftanın konusunu tekrar etmeli.|Kendinden emin, yeni konuya geçmeye hazır.",
+    "homework": "Alıştırma soruları: {{topic}}",
+    "methods": "Nakit|Havale",
+    "assessments": "Ünite sınavı|Kısa sınav|Deneme sınavı"
+  },
+  "about": {
+    "title": "Hakkında",
+    "policy": "Gizlilik Politikası",
+    "terms": "Kullanım Koşulları",
+    "privacy": "Veriler cihazınızda kalır",
+    "source": "Açık kaynak",
+    "version": "Lessonbook {{version}}"
+  }
+}

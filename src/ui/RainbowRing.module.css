@@ -1,0 +1,10 @@
+.ring { position: relative; display: block; overflow: hidden; flex: none; }
+/* Rotating conic gradient behind a solid fill: only the thin ring shows. Runs on the compositor, never touches layout. */
+.ring::before {
+  content: ''; position: absolute; left: 50%; top: 50%; width: 200%; aspect-ratio: 1; translate: -50% -50%;
+  background: conic-gradient(var(--rainbow-0), var(--rainbow-1), var(--rainbow-2), var(--rainbow-3), var(--rainbow-4), var(--rainbow-5), var(--rainbow-6), var(--rainbow-0));
+  animation: turn 9s linear infinite;
+}
+.fill { position: absolute; inset: var(--thickness); display: flex; align-items: center; justify-content: center; background: var(--fill); }
+@keyframes turn { to { rotate: 360deg; } }
+@media (prefers-reduced-motion: reduce) { .ring::before { animation: none; } }

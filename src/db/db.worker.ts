@@ -1,0 +1,77 @@
+/// <reference lib="webworker" />
+import sqlite3InitModule, { type Database } from '@sqlite.org/sqlite-wasm';
+
+import type { OpenInfo, Param, Request, Result } from './protocol';
+
+const FILE = '/lessonbook.db';
+let db: Database | null = null;
+
+const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
+
+/**
+ * opfs-sahpool keeps exclusive access handles, so right after a reload the previous page's worker may
+ * still hold them for a moment: retry briefly before giving up on persistence.
+ */
+async function open(): Promise<OpenInfo> {
+  const sqlite3 = await sqlite3InitModule();
+  const canOpfs = typeof navigator.storage?.getDirectory === 'function';
+  for (let attempt = 0; canOpfs && attempt < 8; attempt++) {
+    try {
+      const pool = await sqlite3.installOpfsSAHPoolVfs({
+        forceReinitIfPreviouslyFailed: true,
+      } as Parameters<typeof sqlite3.installOpfsSAHPoolVfs>[0]);
+      db = new pool.OpfsSAHPoolDb(FILE);
+      return { memory: false };
+    } catch (e) {
+      console.warn('opfs-sahpool unavailable', attempt, e);
+      await wait(150 * (attempt + 1));
+    }
+  }
+  db = new sqlite3.oo1.DB(':memory:');
+  return { memory: true };
+}
+
+/** sqlite-wasm rejects an empty bind array for a statement without parameters. */
+const bind = (p?: Param[]) => (p?.length ? p : undefined);
+
+function conn(): Database {
+  if (!db) throw new Error('Database not opened');
+  return db;
+}
+
+function handle(r: Request): unknown {
+  switch (r.op) {
+    case 'exec':
+      conn().exec(r.sql);
+      return null;
+    case 'run': {
+      const d = conn();
+      d.exec({ sql: r.sql, bind: bind(r.params) });
+      return { changes: d.changes() };
+    }
+    case 'all':
+      return conn().selectObjects(r.sql, bind(r.params));
+    case 'first':
+      return conn().selectObject(r.sql, bind(r.params)) ?? null;
+    case 'batch': {
+      const d = conn();
+      d.transaction(() => {
+        for (const s of r.stmts) d.exec({ sql: s.sql, bind: bind(s.params) });
+      });
+      return null;
+    }
+    default:
+      throw new Error('Unknown op');
+  }
+}
+
+self.onmessage = async (ev: MessageEvent<Request>) => {
+  const r = ev.data;
+  let res: Result;
+  try {
+    res = { id: r.id, ok: true, value: r.op === 'open' ? await open() : handle(r) };
+  } catch (e) {
+    res = { id: r.id, ok: false, error: e instanceof Error ? e.message : String(e) };
+  }
+  postMessage(res);
+};

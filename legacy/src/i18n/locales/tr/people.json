@@ -1,0 +1,148 @@
+{
+  "percent": "%{{value}}",
+  "archived": "Arşivlendi",
+  "guardian": "Veli",
+  "student": "Öğrenci",
+  "actions": {
+    "payment": "Ödeme",
+    "report": "Rapor"
+  },
+  "stats": {
+    "attendance": "Katılım {{pct}}",
+    "homework": "Ödev {{pct}}",
+    "lessons_one": "{{count}} ders",
+    "lessons_other": "{{count}} ders"
+  },
+  "notFound": {
+    "title": "Kayıt bulunamadı"
+  },
+  "pick": {
+    "title": "Bir öğrenci seçin"
+  },
+  "list": {
+    "students": "Öğrenciler",
+    "groups": "Gruplar",
+    "addStudent": "Öğrenci ekle",
+    "addGroup": "Grup ekle",
+    "clearSearch": "Aramayı temizle",
+    "searchHint": "Ara ( / )",
+    "members_one": "{{count}} öğrenci",
+    "members_other": "{{count}} öğrenci",
+    "noStudents": "Henüz öğrenci yok",
+    "noGroups": "Henüz grup yok",
+    "noMatches": "Eşleşme yok",
+    "showArchived": "Arşiv ({{count}})",
+    "hideArchived": "Arşivi gizle"
+  },
+  "leftOff": {
+    "title": "Son ders",
+    "homework": "Ödev"
+  },
+  "syllabus": {
+    "title": "Müfredat",
+    "progress": "{{covered}}/{{total}}",
+    "coveredOn": "{{date}}",
+    "add": "Yeni konu",
+    "addLabel": "Konuyu ekle",
+    "moveUp": "Yukarı taşı",
+    "moveDown": "Aşağı taşı",
+    "remove": "{{title}} konusunu sil"
+  },
+  "lessons": {
+    "title": "Önceki",
+    "noTopic": "Konu girilmedi",
+    "cancelled": "İptal",
+    "noShow": "Habersiz gelmedi",
+    "absent": "Gelmedi",
+    "late": "Geç kaldı",
+    "excused": "Mazeretli",
+    "hwDone": "Ödev tamam",
+    "hwPartial": "Ödev kısmen",
+    "hwMissed": "Ödev yapılmadı"
+  },
+  "scores": {
+    "title": "Sınav notları",
+    "add": "Ekle",
+    "titlePlaceholder": "Quiz, sınav, kompozisyon…",
+    "untitled": "Değerlendirme",
+    "score": "Puan",
+    "max": "Üzerinden",
+    "date": "Tarih",
+    "of": "{{score}}/{{max}}",
+    "trend": {
+      "up": "Yükselişte",
+      "down": "Düşüşte",
+      "flat": "Sabit"
+    }
+  },
+  "balance": {
+    "title": "Bakiye",
+    "line": "Ücretlendirilen {{billed}} · Ödenen {{paid}}",
+    "owed": "Borç {{amount}}",
+    "credit": "{{amount}} fazla ödeme",
+    "settled": "Hesap denk"
+  },
+  "group": {
+    "members": "Üyeler",
+    "addStudent": "Öğrenci ekle",
+    "attendance": "{{attended}}/{{total}} · {{pct}}",
+    "remove": "{{name}} adlı öğrenciyi gruptan çıkar",
+    "billingGroup": "Grup öder",
+    "billingEach": "Her biri öder",
+    "rate": "{{rate}}/saat"
+  },
+  "form": {
+    "newStudent": "Yeni öğrenci",
+    "editStudent": "Öğrenciyi düzenle",
+    "newGroup": "Yeni grup",
+    "editGroup": "Grubu düzenle",
+    "name": "Ad soyad",
+    "groupName": "Grup adı",
+    "subject": "Ders",
+    "color": "Renk",
+    "colorN": "Renk {{n}}",
+    "rate": "Saatlik ücret",
+    "rateDefault": "Varsayılan {{rate}}/saat",
+    "rateNone": "Ücret yok",
+    "rateInvalid": "Geçersiz tutar",
+    "more": "Ayrıntı ekle",
+    "guardianName": "Veli",
+    "guardianContact": "Veli iletişim",
+    "studentContact": "Öğrenci iletişim",
+    "notes": "Notlar",
+    "billingGroup": "Grup öder",
+    "billingEach": "Her biri öder",
+    "noStudents": "Henüz öğrenci yok",
+    "archiveStudent": "Öğrenciyi arşivle",
+    "restoreStudent": "Öğrenciyi geri al",
+    "archiveGroup": "Grubu arşivle",
+    "restoreGroup": "Grubu geri al",
+    "deleteStudent": "Öğrenciyi sil",
+    "deleteGroup": "Grubu sil",
+    "deleteStudentWarning": "{{name}} ve tüm verileri silinsin mi?",
+    "deleteGroupWarning": "{{name}} ve tüm verileri silinsin mi?"
+  },
+  "report": {
+    "screenTitle": "Rapor",
+    "title": "Gelişim raporu: {{name}}",
+    "thisMonth": "Bu ay",
+    "lastMonth": "Geçen ay",
+    "term": "Son 90 gün",
+    "all": "Tüm zamanlar",
+    "noteLabel": "Veliye not",
+    "copied": "Kopyalandı",
+    "summary": "Özet",
+    "noLessons": "Bu dönemde kayıtlı ders yok.",
+    "attended_one": "{{total}} dersin {{attended}} tanesine katıldı ({{pct}}).",
+    "attended_other": "{{total}} dersin {{attended}} tanesine katıldı ({{pct}}).",
+    "homework": "Ödevleri tamamlama oranı: {{pct}}.",
+    "covered": "İşlediğimiz konular",
+    "syllabus": "Müfredat ilerlemesi",
+    "syllabusLine": "{{total}} konunun {{covered}} tanesi işlendi ({{pct}}).",
+    "next": "Sıradaki konu: {{title}}.",
+    "scores": "Sınav notları",
+    "scoreLine": "{{title}}: {{score}}/{{max}} ({{pct}}), {{date}}",
+    "untitled": "Değerlendirme",
+    "note": "Öğretmen notu"
+  }
+}

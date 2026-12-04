@@ -1,0 +1,25 @@
+{
+  "title": "{{name}}’s character",
+  "titleTeacher": "Your character",
+  "edit": "Edit character",
+  "preview": "Character preview",
+  "randomize": "Randomize",
+  "optionN": "Option {{n}}",
+  "colorN": "Color {{n}}",
+  "tab": {
+    "hair": "Hair",
+    "face": "Face",
+    "glasses": "Glasses",
+    "outfit": "Outfit",
+    "extras": "Extras",
+    "background": "Background"
+  },
+  "row": {
+    "style": "Style",
+    "color": "Color",
+    "skin": "Skin",
+    "shape": "Shape",
+    "expression": "Expression",
+    "pattern": "Pattern"
+  }
+}

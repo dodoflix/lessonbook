@@ -1,0 +1,20 @@
+.segmented { position: relative; display: flex; padding: 4px; border-radius: var(--radius-pill); background: var(--surface-alt); }
+/* Equal-width segments; the thumb is sized and placed in percentages of the same track, so nothing is measured and nothing shifts. */
+.thumb {
+  position: absolute; top: 4px; bottom: 4px; left: 4px;
+  width: calc((100% - 8px) / var(--n)); border-radius: var(--radius-pill);
+  background: var(--surface); box-shadow: var(--shadow-card);
+  transform: translateX(calc(var(--i) * 100%));
+  transition: transform 240ms var(--ease);
+  pointer-events: none;
+}
+@media (prefers-color-scheme: dark) { .thumb { background: var(--border-strong); } }
+.segment {
+  position: relative; flex: 1; display: flex; align-items: center; justify-content: center;
+  height: 40px; padding: 0 var(--space-md); border-radius: var(--radius-pill);
+  font-weight: 700; font-size: 14px; line-height: 19px; color: var(--muted);
+  cursor: pointer; transition: color 160ms; text-align: center;
+}
+.segment:has(:checked) { color: var(--text); }
+.segment:has(:focus-visible) { outline: 2px solid var(--accent); outline-offset: 2px; }
+.segment input { position: absolute; opacity: 0; inset: 0; margin: 0; cursor: pointer; }

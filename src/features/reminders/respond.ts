@@ -1,7 +1,7 @@
-import { router } from 'expo-router';
-
 import { first } from '@/db/db';
 import { cancelOccurrence as cancelInCalendar } from '@/features/calendar/actions';
+
+import { navigate } from '@/nav';
 
 import type { NotifData, Response } from './types';
 
@@ -26,5 +26,5 @@ export async function cancelOccurrence(d: NotifData) {
 /** A tap or action on a reminder: open its screen, or cancel the occurrence in the background. */
 export function respond(r: Response) {
   if (r.action === 'cancel') void cancelOccurrence(r.data);
-  else router.push(r.data.url as never);
+  else navigate(r.data.url);
 }

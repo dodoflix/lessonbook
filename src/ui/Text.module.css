@@ -1,0 +1,20 @@
+.text { color: var(--text); margin: 0; }
+.display { font-family: var(--font-display); font-weight: 700; font-size: 36px; line-height: 44px; letter-spacing: -0.3px; }
+.title { font-family: var(--font-display); font-weight: 700; font-size: 28px; line-height: 36px; letter-spacing: -0.2px; }
+.heading { font-family: var(--font-display); font-weight: 600; font-size: 20px; line-height: 28px; }
+.body { font-size: 16px; line-height: 23px; }
+.bodyStrong { font-weight: 700; font-size: 16px; line-height: 23px; }
+.label { font-weight: 700; font-size: 14px; line-height: 19px; }
+.small { font-size: 13.5px; line-height: 19px; }
+.caption { font-weight: 700; font-size: 12px; line-height: 16px; letter-spacing: 0.2px; }
+.number { font-variant-numeric: tabular-nums; }
+.tabular { font-variant-numeric: tabular-nums; }
+.clamp { overflow: hidden; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: var(--lines, 1); overflow-wrap: anywhere; }
+
+.muted { color: var(--muted); }
+.faint { color: var(--faint); }
+.accent { color: var(--accent); }
+.danger { color: var(--danger); }
+.success { color: var(--success); }
+.warning { color: var(--warning); }
+.center { text-align: center; }

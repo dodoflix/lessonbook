@@ -1,0 +1,6 @@
+.section { margin-top: var(--space-xl); }
+.head { display: flex; align-items: center; justify-content: space-between; gap: var(--space-sm); min-height: 32px; margin-bottom: var(--space-sm); }
+.titleWrap { display: flex; align-items: center; gap: var(--space-sm); flex: 1; min-width: 0; }
+.card { background: var(--surface); border-radius: var(--radius-lg); border: 1px solid var(--border); box-shadow: var(--shadow-card); }
+.pad { padding: var(--space-lg); }
+.badge { display: inline-flex; align-items: center; justify-content: center; flex: none; background: var(--accent-soft); color: var(--accent); }

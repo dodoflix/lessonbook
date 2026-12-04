@@ -1,5 +1,4 @@
 import { useEffect } from 'react';
-import { AppState } from 'react-native';
 
 import { query, remove, save, transaction } from '@/db/db';
 import { DEFAULT_SETTINGS, setSetting, useSettings } from '@/db/settings';
@@ -57,14 +56,15 @@ export async function setPayday(patch: { payMode?: 'per_account' | 'payday'; pay
   await settlePaydays();
 }
 
-/** Settles paydays when the app starts, returns to the foreground, or the payday settings change. */
+/** Settles paydays when the app starts, becomes visible again, or the payday settings change. */
 export function usePaydays(enabled: boolean) {
   const { payMode, paydayDay } = useSettings();
   useEffect(() => {
     if (!enabled) return;
     const run = () => void settlePaydays().catch((e) => console.warn('payday: settle failed', e));
     run();
-    const sub = AppState.addEventListener('change', (s) => s === 'active' && run());
-    return () => sub.remove();
+    const onVisible = () => document.visibilityState === 'visible' && run();
+    document.addEventListener('visibilitychange', onVisible);
+    return () => document.removeEventListener('visibilitychange', onVisible);
   }, [enabled, payMode, paydayDay]);
 }

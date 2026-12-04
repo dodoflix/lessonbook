@@ -1,5 +1,4 @@
 import { memo } from 'react';
-import { Circle, Ellipse, Path, Rect, Svg } from 'react-native-svg';
 
 import {
   ACCESSORIES,
@@ -31,22 +30,22 @@ export const Character = memo(function Character({ spec, size, view = 'full' }: 
   const acc = OUTFIT_COLORS[spec.accessoryColor];
   const style = HAIRS[spec.hair];
   return (
-    <Svg width={size} height={size} viewBox={VIEWBOX[view]}>
-      <Rect width={100} height={100} fill={BG_COLORS[spec.bg]} />
+    <svg width={size} height={size} viewBox={VIEWBOX[view]}>
+      <rect width={100} height={100} fill={BG_COLORS[spec.bg]} />
       {PATTERNS[spec.pattern]}
       {style.back?.(hair, hairShade)}
-      <Rect x={43} y={56} width={14} height={32} fill={skin} />
-      <Path d="M43 58H57V68Q50 73 43 68Z" fill={skinShade} />
+      <rect x={43} y={56} width={14} height={32} fill={skin} />
+      <path d="M43 58H57V68Q50 73 43 68Z" fill={skinShade} />
       {OUTFITS[spec.outfit](outfit, shade(outfit, 0.8))}
-      <Circle cx={30.5} cy={48} r={4.4} fill={skin} />
-      <Circle cx={69.5} cy={48} r={4.4} fill={skin} />
-      <Path d={FACES[spec.face]} fill={skin} />
-      <Ellipse cx={36.5} cy={53} rx={4} ry={2.6} fill="#FF6F8E" fillOpacity={0.3} />
-      <Ellipse cx={63.5} cy={53} rx={4} ry={2.6} fill="#FF6F8E" fillOpacity={0.3} />
+      <circle cx={30.5} cy={48} r={4.4} fill={skin} />
+      <circle cx={69.5} cy={48} r={4.4} fill={skin} />
+      <path d={FACES[spec.face]} fill={skin} />
+      <ellipse cx={36.5} cy={53} rx={4} ry={2.6} fill="#FF6F8E" fillOpacity={0.3} />
+      <ellipse cx={63.5} cy={53} rx={4} ry={2.6} fill="#FF6F8E" fillOpacity={0.3} />
       {EXPRESSIONS[spec.eyes]}
       {style.front?.(hair, hairShade)}
       {GLASSES[spec.glasses]}
       {ACCESSORIES[spec.accessory](acc, shade(acc, 0.78))}
-    </Svg>
+    </svg>
   );
 });

@@ -6,7 +6,6 @@
  * In components use `const t = useT()` so a language switch re-renders immediately.
  * Outside React (exports, reports built on demand) the global `t()` reads the active language.
  */
-import { getLocales } from 'expo-localization';
 import { useSyncExternalStore } from 'react';
 
 import { getMeta, setMeta } from '@/db/db';
@@ -18,9 +17,11 @@ export { LANGUAGES, type Language };
 type Vars = Record<string, string | number>;
 type Tree = { [k: string]: string | Tree };
 
-const device = getLocales()[0];
-const detect = (): Language =>
-  (LANGUAGES.find((l) => l.code === device?.languageCode)?.code ?? 'en') as Language;
+const tags = typeof navigator === 'undefined' ? [] : navigator.languages?.length ? navigator.languages : [navigator.language];
+const codeOf = (tag: string) => tag.split('-')[0].toLowerCase();
+/** First device language we ship, with its full tag (region kept for Intl). */
+const device = tags.map((tag) => ({ tag, code: codeOf(tag) })).find((d) => LANGUAGES.some((l) => l.code === d.code));
+const detect = (): Language => (device?.code as Language | undefined) ?? 'en';
 
 let lang: Language = detect();
 const listeners = new Set<() => void>();
@@ -32,6 +33,7 @@ export const getLanguage = () => lang;
 export function setLanguage(next: Language) {
   if (next === lang) return;
   lang = next;
+  if (typeof document !== 'undefined') document.documentElement.lang = next;
   listeners.forEach((fn) => fn());
 }
 
@@ -43,14 +45,12 @@ export const deviceLanguage = detect;
  * language (en-GB stays en-GB), otherwise the language's default region.
  */
 export function localeTag(): string {
-  if (device?.languageCode === lang && device.languageTag) return device.languageTag;
+  if (device?.code === lang && device.tag.includes('-')) return device.tag;
   return LANGUAGES.find((l) => l.code === lang)!.defaultTag;
 }
 
-// Hermes (React Native's engine) has no Intl.PluralRules; en and tr only use one/other, so fall back to that.
 const pluralRules = new Map<string, Intl.PluralRules>();
 function pluralCategory(n: number): string {
-  if (typeof Intl.PluralRules !== 'function') return n === 1 ? 'one' : 'other';
   const tag = localeTag();
   let r = pluralRules.get(tag);
   if (!r) pluralRules.set(tag, (r = new Intl.PluralRules(tag)));

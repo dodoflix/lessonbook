@@ -1,0 +1,38 @@
+.button {
+  position: relative;
+  display: inline-flex; align-items: center; justify-content: center; gap: var(--space-sm);
+  min-height: 44px; padding: 0 var(--space-lg);
+  border-radius: var(--radius-pill);
+  font-weight: 700; font-size: 14px; line-height: 19px; white-space: nowrap;
+  text-align: center;
+  transition: transform 160ms var(--ease), background-color 120ms, opacity 120ms;
+  user-select: none;
+}
+.button:active:not(:disabled) { transform: scale(0.96); }
+.lg { min-height: 54px; padding: 0 var(--space-xl); font-size: 16px; line-height: 23px; }
+.primary { background: var(--accent); color: var(--accent-text); box-shadow: var(--shadow-card); }
+.secondary { background: var(--surface-alt); color: var(--text); }
+.ghost { background: transparent; color: var(--accent); }
+.danger { background: var(--danger-soft); color: var(--danger); }
+.button:disabled { opacity: 0.45; box-shadow: none; }
+@media (hover: hover) {
+  .ghost:hover:not(:disabled) { background: var(--accent-soft); }
+  .button:not(.ghost):hover:not(:disabled) { opacity: 0.92; }
+}
+.content { display: inline-flex; align-items: center; justify-content: center; gap: var(--space-sm); }
+/* Loading keeps the content's box (hidden) so the button never changes size. */
+.loading .content { visibility: hidden; }
+.spinner {
+  position: absolute; inset: 0; margin: auto; width: 18px; height: 18px;
+  border: 2px solid currentColor; border-right-color: transparent; border-radius: 50%;
+  animation: spin 700ms linear infinite;
+}
+@keyframes spin { to { transform: rotate(360deg); } }
+.icon {
+  width: 44px; height: 44px; padding: 0; border-radius: var(--radius-pill);
+  display: inline-flex; align-items: center; justify-content: center;
+  color: var(--muted); transition: background-color 120ms, transform 160ms var(--ease);
+  flex: none;
+}
+.icon:active { transform: scale(0.88); }
+@media (hover: hover) { .icon:hover { background: var(--surface-alt); } }

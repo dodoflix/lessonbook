@@ -1,0 +1,148 @@
+{
+  "percent": "{{value}}%",
+  "archived": "Archived",
+  "guardian": "Guardian",
+  "student": "Student",
+  "actions": {
+    "payment": "Payment",
+    "report": "Report"
+  },
+  "stats": {
+    "attendance": "Attendance {{pct}}",
+    "homework": "Homework {{pct}}",
+    "lessons_one": "{{count}} lesson",
+    "lessons_other": "{{count}} lessons"
+  },
+  "notFound": {
+    "title": "Not found"
+  },
+  "pick": {
+    "title": "Pick a student"
+  },
+  "list": {
+    "students": "Students",
+    "groups": "Groups",
+    "addStudent": "Add student",
+    "addGroup": "Add group",
+    "clearSearch": "Clear search",
+    "searchHint": "Search ( / )",
+    "members_one": "{{count}} student",
+    "members_other": "{{count}} students",
+    "noStudents": "No students yet",
+    "noGroups": "No groups yet",
+    "noMatches": "No matches",
+    "showArchived": "Archived ({{count}})",
+    "hideArchived": "Hide archived"
+  },
+  "leftOff": {
+    "title": "Last lesson",
+    "homework": "Homework"
+  },
+  "syllabus": {
+    "title": "Syllabus",
+    "progress": "{{covered}}/{{total}}",
+    "coveredOn": "{{date}}",
+    "add": "New topic",
+    "addLabel": "Add topic",
+    "moveUp": "Move up",
+    "moveDown": "Move down",
+    "remove": "Remove {{title}}"
+  },
+  "lessons": {
+    "title": "Earlier",
+    "noTopic": "No topic",
+    "cancelled": "Cancelled",
+    "noShow": "No-show",
+    "absent": "Absent",
+    "late": "Late",
+    "excused": "Excused",
+    "hwDone": "Homework done",
+    "hwPartial": "Homework partly",
+    "hwMissed": "Homework missed"
+  },
+  "scores": {
+    "title": "Scores",
+    "add": "Add",
+    "titlePlaceholder": "Quiz, test, essay…",
+    "untitled": "Assessment",
+    "score": "Score",
+    "max": "Out of",
+    "date": "Date",
+    "of": "{{score}}/{{max}}",
+    "trend": {
+      "up": "Trending up",
+      "down": "Slipping lately",
+      "flat": "Steady"
+    }
+  },
+  "balance": {
+    "title": "Balance",
+    "line": "Billed {{billed}} · Paid {{paid}}",
+    "owed": "Owes {{amount}}",
+    "credit": "{{amount}} in credit",
+    "settled": "Settled up"
+  },
+  "group": {
+    "members": "Members",
+    "addStudent": "Add student",
+    "attendance": "{{attended}}/{{total}} · {{pct}}",
+    "remove": "Remove {{name}} from the group",
+    "billingGroup": "Group pays",
+    "billingEach": "Each pays",
+    "rate": "{{rate}}/h"
+  },
+  "form": {
+    "newStudent": "New student",
+    "editStudent": "Edit student",
+    "newGroup": "New group",
+    "editGroup": "Edit group",
+    "name": "Name",
+    "groupName": "Group name",
+    "subject": "Subject",
+    "color": "Color",
+    "colorN": "Color {{n}}",
+    "rate": "Hourly rate",
+    "rateDefault": "Default {{rate}}/h",
+    "rateNone": "No rate",
+    "rateInvalid": "Invalid amount",
+    "more": "Add details",
+    "guardianName": "Parent",
+    "guardianContact": "Parent contact",
+    "studentContact": "Student contact",
+    "notes": "Notes",
+    "billingGroup": "Group pays",
+    "billingEach": "Each pays",
+    "noStudents": "No students yet",
+    "archiveStudent": "Archive student",
+    "restoreStudent": "Restore student",
+    "archiveGroup": "Archive group",
+    "restoreGroup": "Restore group",
+    "deleteStudent": "Delete student",
+    "deleteGroup": "Delete group",
+    "deleteStudentWarning": "Delete {{name}} and all their data?",
+    "deleteGroupWarning": "Delete {{name}} and all its data?"
+  },
+  "report": {
+    "screenTitle": "Report",
+    "title": "Progress report: {{name}}",
+    "thisMonth": "This month",
+    "lastMonth": "Last month",
+    "term": "Last 90 days",
+    "all": "All time",
+    "noteLabel": "Note for parents",
+    "copied": "Copied",
+    "summary": "Summary",
+    "noLessons": "No lessons recorded in this period.",
+    "attended_one": "Attended {{attended}} of {{total}} lesson ({{pct}}).",
+    "attended_other": "Attended {{attended}} of {{total}} lessons ({{pct}}).",
+    "homework": "Homework completed: {{pct}}.",
+    "covered": "What we covered",
+    "syllabus": "Syllabus progress",
+    "syllabusLine": "{{covered}} of {{total}} topics covered ({{pct}}).",
+    "next": "Next up: {{title}}.",
+    "scores": "Scores",
+    "scoreLine": "{{title}}: {{score}}/{{max}} ({{pct}}), {{date}}",
+    "untitled": "Assessment",
+    "note": "Teacher’s note"
+  }
+}

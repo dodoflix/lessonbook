@@ -1,0 +1,4 @@
+.divider { border: 0; height: 1px; background: var(--border); margin: var(--space-xs) var(--space-md); }
+.loading { flex: 1; min-height: 160px; display: flex; align-items: center; justify-content: center; padding: var(--space-xxl); }
+.spinner { width: 28px; height: 28px; border: 3px solid var(--accent-soft); border-top-color: var(--accent); border-radius: 50%; animation: spin 700ms linear infinite; }
+@keyframes spin { to { transform: rotate(360deg); } }

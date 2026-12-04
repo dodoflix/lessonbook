@@ -1,0 +1,117 @@
+{
+  "title": "Settings",
+  "profile": {
+    "title": "Profile",
+    "name": "Your name"
+  },
+  "billing": {
+    "title": "Billing"
+  },
+  "sync": {
+    "title": "Sync",
+    "syncing": "Syncing…",
+    "lastSynced": "Synced {{ago}}",
+    "notYet": "Waiting…",
+    "skipped_one": "{{count}} file skipped, will retry",
+    "skipped_other": "{{count}} files skipped, will retry",
+    "syncNow": "Sync now",
+    "badge": {
+      "local": "Local only",
+      "syncing": "Syncing…",
+      "synced": "Synced {{ago}} · Google Drive",
+      "waiting": "Google Drive connected",
+      "offline": "Offline · will sync later",
+      "attention": "Sync needs attention"
+    },
+    "ago": {
+      "now": "just now",
+      "minutes_one": "{{count}} min ago",
+      "minutes_other": "{{count}} min ago",
+      "hours_one": "{{count}} h ago",
+      "hours_other": "{{count}} h ago",
+      "days_one": "{{count}} day ago",
+      "days_other": "{{count}} days ago"
+    },
+    "errors": {
+      "offline": {
+        "message": "Offline",
+        "hint": "Will sync when you're back online."
+      },
+      "auth": {
+        "message": "Google sign-in expired",
+        "hint": "Sign in again. Nothing is lost."
+      },
+      "server": {
+        "message": "Google returned an error",
+        "hint": "Try again in a moment."
+      },
+      "unknown": {
+        "message": "Sync stopped",
+        "hint": "Your data is safe. Try Sync now."
+      },
+      "scope": {
+        "message": "Drive access not allowed",
+        "hint": "Sign in again and tick the Lessonbook box."
+      }
+    },
+    "connect": "Connect Google",
+    "connectFailed": "Couldn't connect. Try again.",
+    "local": "This device only",
+    "advanced": "Advanced",
+    "clientId": "Client ID",
+    "clientIdRequired": "Needed to connect in this build.",
+    "howTo": "How to get one",
+    "connected": "Google Drive",
+    "signInAgain": "Sign in again",
+    "disconnect": "Disconnect"
+  },
+  "backup": {
+    "title": "Data",
+    "export": "Export backup",
+    "restore": "Restore backup",
+    "shareTitle": "Lessonbook backup",
+    "exportFailed": "Export failed. Try again.",
+    "notBackup": "Not a Lessonbook backup.",
+    "restoreFailed": "Restore failed. Nothing changed.",
+    "confirm_one": "Add or update {{count}} record from {{device}}?",
+    "confirm_other": "Add or update {{count}} records from {{device}}?",
+    "merge": "Merge",
+    "nothing": "Nothing new in this backup.",
+    "done_one": "Restored {{count}} record.",
+    "done_other": "Restored {{count}} records."
+  },
+  "sample": {
+    "load": "Add sample data",
+    "done": "Sample data added",
+    "subjects": {
+      "maths": "Maths",
+      "physics": "Physics",
+      "english": "English",
+      "chemistry": "Chemistry",
+      "music": "Piano"
+    },
+    "groups": {
+      "maths": "Year 10 Maths",
+      "ielts": "IELTS Evening Class"
+    },
+    "topics": {
+      "maths": "Fractions and decimals|Percentages|Ratio and proportion|Algebra basics|Linear equations|Graphs of lines",
+      "physics": "Motion and speed|Forces|Work and energy|Electric circuits|Waves|Light and mirrors",
+      "english": "Tenses review|Reading comprehension|Essay structure|Phrasal verbs|Listening practice|Speaking: opinions",
+      "chemistry": "Atoms and the periodic table|Chemical bonding|Balancing equations|Acids and bases|Reaction rates|The mole",
+      "music": "Scales and posture|Reading rhythm|Left-hand patterns|Simple chords|Pieces in C major|Dynamics and phrasing"
+    },
+    "notes": "Quick learner today.|Needs more practice with word problems.|Lost focus after half an hour; short breaks help.|Asked great questions.|Revise last week's topic before next lesson.|Confident, ready to move on.",
+    "homework": "Practice problems: {{topic}}",
+    "methods": "Cash|Bank transfer",
+    "assessments": "Unit test|Quiz|Mock exam"
+  },
+  "about": {
+    "title": "About",
+    "policy": "Privacy Policy",
+    "terms": "Terms of Service",
+    "privacy": "Data stays on your devices",
+    "source": "Open source",
+    "version": "Lessonbook {{version}}"
+  }
+}

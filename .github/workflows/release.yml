@@ -1,8 +1,7 @@
 name: Release
 
-# Every push to main: release-please maintains the release PR; an APK is built (kept as a workflow artifact);
-# an EAS Update goes to channel `preview`. Merging the release PR tags vX.Y.Z; that run attaches the signed APK
-# to the GitHub Release and publishes the EAS Update to channel `production`. EAS steps are skipped without EXPO_TOKEN.
+# Every push to main: release-please maintains the release PR; merging it tags vX.Y.Z and updates the changelog.
+# The web app deploys from pages.yml on every push to main.
 on:
   push:
     branches: [main]
@@ -15,112 +14,11 @@ concurrency:
   group: release
   cancel-in-progress: false
 
-env:
-  EXPO_PUBLIC_GOOGLE_CLIENT_ID_WEB: ${{ vars.EXPO_PUBLIC_GOOGLE_CLIENT_ID_WEB }}
-  EXPO_PUBLIC_GOOGLE_CLIENT_ID_IOS: ${{ vars.EXPO_PUBLIC_GOOGLE_CLIENT_ID_IOS }}
-  EXPO_PUBLIC_GOOGLE_CLIENT_ID_ANDROID: ${{ vars.EXPO_PUBLIC_GOOGLE_CLIENT_ID_ANDROID }}
-  GH_TOKEN: ${{ github.token }}
-
 jobs:
   release-please:
     runs-on: ubuntu-latest
-    outputs:
-      released: ${{ steps.rp.outputs.release_created }}
-      tag: ${{ steps.rp.outputs.tag_name }}
     steps:
-      - id: rp
-        uses: googleapis/release-please-action@v4
+      - uses: googleapis/release-please-action@v4
         with:
           config-file: release-please-config.json
           manifest-file: .release-please-manifest.json
-
-  android:
-    name: Signed Android APK
-    needs: release-please
-    runs-on: ubuntu-latest
-    timeout-minutes: 45
-    steps:
-      - uses: actions/checkout@v7
-        with:
-          # On a release run build exactly the tagged commit.
-          ref: ${{ needs.release-please.outputs.tag || github.sha }}
-      - uses: actions/setup-node@v7
-        with:
-          node-version: 22
-          cache: npm
-      - uses: actions/setup-java@v5
-        with:
-          distribution: temurin
-          java-version: 17
-      - uses: gradle/actions/setup-gradle@v5
-      - run: npm ci
-      - name: Generate the native project (never committed)
-        run: npx expo prebuild -p android --no-install
-      - name: Decode the release keystore
-        env:
-          KEYSTORE_B64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
-        run: |
-          echo "$KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/release.keystore"
-          echo "ANDROID_KEYSTORE_PATH=$RUNNER_TEMP/release.keystore" >> "$GITHUB_ENV"
-      - name: Build
-        env:
-          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
-          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
-          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
-          EXPO_UPDATES_CHANNEL: ${{ needs.release-please.outputs.released == 'true' && 'production' || 'preview' }}
-        # arm64 covers current phones, x86_64 emulators; skipping 32-bit ABIs halves build time and size.
-        run: cd android && ./gradlew assembleRelease -PreactNativeArchitectures=arm64-v8a,x86_64 --no-daemon
-      - name: Name and verify the APK
-        run: |
-          VERSION=$(node -p "require('./app.json').expo.version")
-          [ "${{ needs.release-please.outputs.released }}" = true ] || VERSION="$VERSION-${GITHUB_SHA::7}"
-          mkdir -p out
-          cp android/app/build/outputs/apk/release/app-release.apk "out/lessonbook-v$VERSION.apk"
-          "$(ls -d "$ANDROID_HOME"/build-tools/*/ | sort -V | tail -1)apksigner" verify --print-certs "out/lessonbook-v$VERSION.apk"
-      - uses: actions/upload-artifact@v7
-        with:
-          name: lessonbook-apk
-          path: out/*.apk
-      - name: Attach to the GitHub Release
-        if: needs.release-please.outputs.released == 'true'
-        run: gh release upload "${{ needs.release-please.outputs.tag }}" out/*.apk --clobber
-
-  eas-update:
-    name: EAS Update
-    needs: release-please
-    runs-on: ubuntu-latest
-    env:
-      EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
-      CHANNEL: ${{ needs.release-please.outputs.released == 'true' && 'production' || 'preview' }}
-    steps:
-      - name: Skip without EXPO_TOKEN
-        if: env.EXPO_TOKEN == ''
-        run: echo "EXPO_TOKEN is not set, skipping EAS Update."
-      - uses: actions/checkout@v7
-        if: env.EXPO_TOKEN != ''
-        with:
-          ref: ${{ needs.release-please.outputs.tag || github.sha }}
-      - uses: actions/setup-node@v7
-        if: env.EXPO_TOKEN != ''
-        with:
-          node-version: 22
-          cache: npm
-      - name: Publish
-        if: env.EXPO_TOKEN != ''
-        run: |
-          npm ci
-          MSG=$(git log -1 --format=%s)
-          npx eas-cli@latest update --channel "$CHANNEL" --environment "$CHANNEL" --message "$MSG" --json --non-interactive > update.json
-          GROUP=$(jq -r '.[0].group' update.json)
-          PROJECT=$(node -p "require('./app.json').expo.extra.eas.projectId")
-          {
-            echo "### Expo Go (channel \`$CHANNEL\`)"
-            echo "Open in Expo Go: \`exp://u.expo.dev/$PROJECT/group/$GROUP\`"
-            echo "Dashboard (QR code): https://expo.dev/accounts/dodoflix/projects/lessonbook/updates/$GROUP"
-          } | tee -a "$GITHUB_STEP_SUMMARY" notes.md
-      - name: Add the Expo Go link to the release notes
-        if: env.EXPO_TOKEN != '' && needs.release-please.outputs.released == 'true'
-        run: |
-          TAG="${{ needs.release-please.outputs.tag }}"
-          { gh release view "$TAG" --json body -q .body; echo; cat notes.md; } > body.md
-          gh release edit "$TAG" --notes-file body.md

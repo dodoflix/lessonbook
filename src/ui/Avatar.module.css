@@ -1,0 +1,2 @@
+.avatar { display: inline-flex; align-items: center; justify-content: center; overflow: hidden; flex: none; background: var(--id-bg); color: var(--id-fg); }
+.person { border-radius: 50%; }

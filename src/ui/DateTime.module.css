@@ -1,0 +1,9 @@
+.wrap { display: flex; flex-direction: column; gap: var(--space-xs); align-items: flex-start; }
+.label { font-weight: 700; font-size: 14px; line-height: 19px; color: var(--muted); }
+.row { display: flex; align-items: center; gap: var(--space-xs); }
+.input {
+  min-height: 48px; padding: 0 var(--space-lg); border: 2px solid transparent; border-radius: var(--radius-md);
+  background: var(--surface-alt); color: var(--text); font-size: 16px; font-variant-numeric: tabular-nums;
+  accent-color: var(--accent); cursor: pointer; transition: border-color 120ms, background-color 120ms;
+}
+.input:focus { background: var(--surface); border-color: var(--accent); outline: none; }

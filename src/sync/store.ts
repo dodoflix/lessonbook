@@ -1,7 +1,4 @@
-import * as Device from 'expo-device';
-import { Platform } from 'react-native';
-
-import { getDb, getDeviceId, getMeta, notify, query, setMeta, transaction } from '@/db/db';
+import { getDeviceId, getMeta, notify, query, run, setMeta, transaction } from '@/db/db';
 import * as clock from '@/db/hlc';
 import { COLUMNS, TABLES } from '@/db/schema';
 
@@ -23,7 +20,7 @@ async function apply(changes: Tables, maxStamp: string | null): Promise<void> {
         const cols = (COLUMNS[t] as readonly string[]).filter((c) => c in row);
         const all = ['id', ...cols, 'updated_at', 'deleted'];
         const sets = [...cols, 'updated_at', 'deleted'].map((c) => `${c} = excluded.${c}`).join(', ');
-        await getDb().runAsync(
+        await run(
           `INSERT INTO ${t} (${all.join(', ')}) VALUES (${all.map(() => '?').join(', ')})
            ON CONFLICT(id) DO UPDATE SET ${sets} WHERE excluded.updated_at > ${t}.updated_at`,
           all.map((c) => row[c]),
@@ -39,7 +36,7 @@ async function apply(changes: Tables, maxStamp: string | null): Promise<void> {
 export function dbStore(): Store {
   return {
     deviceId: getDeviceId(),
-    deviceName: Device.deviceName ?? Device.modelName ?? Platform.OS,
+    deviceName: navigator.platform || 'web',
     readAll,
     apply,
     getMeta,

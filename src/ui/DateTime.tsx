@@ -1,161 +1,107 @@
+import { type ChangeEvent, useEffect, useId, useRef, useState } from 'react';
+
+import { localeTag, useT } from '@/i18n';
+
+import styles from './DateTime.module.css';
+import { IconButton } from './Button';
+
+export interface DateFieldProps {
+  label?: string;
+  'aria-label'?: string;
+  /** 'YYYY-MM-DD' */
+  value: string;
+  onChange: (date: string) => void;
+  /** 'YYYY-MM-DD' bounds, inclusive. */
+  min?: string;
+  max?: string;
+  /** Open the browser's picker on mount (browsers may refuse without a recent gesture). */
+  autoOpen?: boolean;
+}
+
+export interface TimeFieldProps {
+  label?: string;
+  'aria-label'?: string;
+  /** 'HH:MM' */
+  value: string | null;
+  onChange: (time: string | null) => void;
+  /** Minutes between choices. Default 5. */
+  minuteInterval?: 1 | 5 | 10 | 15 | 30;
+  /** Allow removing the time (shows a clear button). */
+  clearable?: boolean;
+  autoOpen?: boolean;
+}
+
+function useInput(autoOpen?: boolean) {
+  const ref = useRef<HTMLInputElement>(null);
+  useEffect(() => {
+    if (!autoOpen) return;
+    try {
+      ref.current?.showPicker();
+    } catch {
+      // Browsers refuse showPicker() without a recent user gesture; the field is still right there to click.
+    }
+  }, [autoOpen]);
+  return ref;
+}
+
 /**
- * Date and time fields backed by the platform's own picker (web: DateTime.web.tsx).
- * iOS: UIDatePicker, compact style (Apple's pill that opens the calendar / time popover).
- * Android: Material dialogs through DateTimePickerAndroid. Values stay 'YYYY-MM-DD' / 'HH:MM'.
+ * Browsers report '' or a 0002-style year while a date/time is typed digit by digit; a controlled input
+ * would snap back and make typing impossible. Keep such drafts locally and tell the parent only about complete values.
  */
-import DateTimePicker, { DateTimePickerAndroid, type DateTimePickerEvent } from '@react-native-community/datetimepicker';
-import { type ReactNode, useEffect, useMemo } from 'react';
-import { Platform, Pressable, View } from 'react-native';
-
-import { toISODate } from '@/domain/dates';
-import { useFormat } from '@/domain/format';
-import { localeTag, useLanguage, useT } from '@/i18n';
-
-import { Icon, type IconName, Text } from './kit';
-import { type DateFieldProps, dateFromValue, defaultTime, is24HourLocale, type TimeFieldProps, timeFromValue, timeToValue } from './pickerValue';
-import { radius, space, useTheme } from './theme';
-
-/** Locale tag and 12/24h preference, refreshed on language switch (the compiler would otherwise cache localeTag()). */
-function useLocale() {
-  const lang = useLanguage();
-  return useMemo(() => {
-    const tag = localeTag();
-    return { tag, h24: is24HourLocale(tag) };
-  }, [lang]); // eslint-disable-line react-hooks/exhaustive-deps -- `lang` is what localeTag() reads
+function useTyped(value: string, complete: RegExp, onChange: (v: string) => void) {
+  const [draft, setDraft] = useState<string | null>(null);
+  return {
+    value: draft ?? value,
+    onChange: (e: ChangeEvent<HTMLInputElement>) => {
+      const v = e.target.value;
+      setDraft(complete.test(v) ? null : v);
+      if (complete.test(v)) onChange(v);
+    },
+    onBlur: () => setDraft(null),
+  };
 }
 
-function Shell({ label, children }: { label?: string; children: ReactNode }) {
-  const { c } = useTheme();
+const pop = (e: { currentTarget: HTMLInputElement }) => {
+  try {
+    e.currentTarget.showPicker();
+  } catch {
+    // Not every browser allows it; the input's own picker icon still works.
+  }
+};
+
+/** The browser's own `<input type="date">`; display follows the document language (`lang`). */
+export function DateField({ label, value, onChange, min, max, autoOpen, ...aria }: DateFieldProps) {
+  const id = useId();
+  const ref = useInput(autoOpen);
+  const typed = useTyped(value, /^[1-9]\d{3}-\d\d-\d\d$/, onChange);
   return (
-    <View style={{ gap: space.xs, alignItems: 'flex-start' }}>
+    <div className={styles.wrap}>
       {label ? (
-        <Text variant="label" color={c.muted}>
+        <label htmlFor={id} className={styles.label}>
           {label}
-        </Text>
+        </label>
       ) : null}
-      {children}
-    </View>
+      <input id={id} ref={ref} type="date" lang={localeTag()} className={styles.input} min={min} max={max} onClick={pop} {...aria} {...typed} />
+    </div>
   );
 }
 
-/** Field-looking button; the platform picker opens from it. */
-function Trigger({ icon, text, a11y, onPress }: { icon: IconName; text: string; a11y?: string; onPress: () => void }) {
-  const { c } = useTheme();
-  return (
-    <Pressable
-      accessibilityRole="button"
-      accessibilityLabel={a11y ? `${a11y}, ${text}` : text}
-      onPress={onPress}
-      style={({ pressed }) => ({
-        minHeight: 48,
-        minWidth: 140,
-        flexDirection: 'row',
-        alignItems: 'center',
-        gap: space.sm,
-        paddingHorizontal: space.lg,
-        borderRadius: radius.md,
-        backgroundColor: pressed ? c.accentSoft : c.surfaceAlt,
-      })}>
-      <Icon name={icon} size={18} color={c.accent} />
-      <Text tabular>{text}</Text>
-    </Pressable>
-  );
-}
-
-export function DateField({ label, accessibilityLabel, value, onChange, min, max, autoOpen }: DateFieldProps) {
-  const { c, dark } = useTheme();
-  const f = useFormat();
-  const { tag } = useLocale();
-  const date = dateFromValue(value);
-  const minimumDate = min ? dateFromValue(min) : undefined;
-  const maximumDate = max ? dateFromValue(max) : undefined;
-  const a11y = accessibilityLabel ?? label;
-
-  const openAndroid = () =>
-    DateTimePickerAndroid.open({
-      value: date,
-      mode: 'date',
-      design: 'material',
-      minimumDate,
-      maximumDate,
-      onChange: (e: DateTimePickerEvent, d?: Date) => e.type === 'set' && d && onChange(toISODate(d)),
-    });
-  useEffect(() => {
-    if (autoOpen && Platform.OS === 'android') openAndroid();
-  }, []); // eslint-disable-line react-hooks/exhaustive-deps -- once, on mount
-
-  return (
-    <Shell label={label}>
-      {Platform.OS === 'ios' ? (
-        <DateTimePicker
-          accessibilityLabel={a11y}
-          value={date}
-          mode="date"
-          display="compact"
-          locale={tag}
-          themeVariant={dark ? 'dark' : 'light'}
-          accentColor={c.accent}
-          minimumDate={minimumDate}
-          maximumDate={maximumDate}
-          onChange={(_, d) => d && onChange(toISODate(d))}
-        />
-      ) : (
-        <Trigger icon="calendar" text={f.date(value)} a11y={a11y} onPress={openAndroid} />
-      )}
-    </Shell>
-  );
-}
-
-export function TimeField({ label, accessibilityLabel, value, onChange, minuteInterval = 5, clearable, autoOpen }: TimeFieldProps) {
-  const { c, dark } = useTheme();
-  const f = useFormat();
+export function TimeField({ label, value, onChange, minuteInterval = 5, clearable, autoOpen, ...aria }: TimeFieldProps) {
   const t = useT();
-  const { tag, h24 } = useLocale();
-  const a11y = accessibilityLabel ?? label;
-
-  const openAndroid = () =>
-    DateTimePickerAndroid.open({
-      value: timeFromValue(value, minuteInterval),
-      mode: 'time',
-      design: 'material',
-      is24Hour: h24,
-      onChange: (e: DateTimePickerEvent, d?: Date) => e.type === 'set' && d && onChange(timeToValue(d)),
-    });
-  useEffect(() => {
-    if (autoOpen && Platform.OS === 'android') openAndroid();
-  }, []); // eslint-disable-line react-hooks/exhaustive-deps -- once, on mount
-
-  // iOS shows the native pill only while there is a time (it cannot render "empty"); until then a plain button sets the default.
-  const native = Platform.OS === 'ios' && value !== null;
+  const id = useId();
+  const ref = useInput(autoOpen);
+  const typed = useTyped(value ?? '', /^\d\d:\d\d$/, onChange);
   return (
-    <Shell label={label}>
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.xs }}>
-        {native ? (
-          <DateTimePicker
-            accessibilityLabel={a11y}
-            value={timeFromValue(value, minuteInterval)}
-            mode="time"
-            display="compact"
-            locale={tag}
-            minuteInterval={minuteInterval}
-            themeVariant={dark ? 'dark' : 'light'}
-            accentColor={c.accent}
-            onChange={(_, d) => d && onChange(timeToValue(d))}
-          />
-        ) : (
-          <Trigger
-            icon="clock"
-            text={value ? f.time(value) : '--:--'}
-            a11y={a11y}
-            onPress={() => (Platform.OS === 'ios' ? onChange(defaultTime(minuteInterval)) : openAndroid())}
-          />
-        )}
-        {clearable && value ? (
-          <Pressable accessibilityRole="button" accessibilityLabel={t('common.actions.close')} hitSlop={8} onPress={() => onChange(null)} style={{ width: 44, height: 44, alignItems: 'center', justifyContent: 'center' }}>
-            <Icon name="x" size={18} color={c.muted} />
-          </Pressable>
-        ) : null}
-      </View>
-    </Shell>
+    <div className={styles.wrap}>
+      {label ? (
+        <label htmlFor={id} className={styles.label}>
+          {label}
+        </label>
+      ) : null}
+      <div className={styles.row}>
+        <input id={id} ref={ref} type="time" lang={localeTag()} className={styles.input} step={minuteInterval * 60} onClick={pop} {...aria} {...typed} />
+        {clearable && value ? <IconButton icon="x" label={t('common.actions.close')} onClick={() => onChange(null)} /> : null}
+      </div>
+    </div>
   );
 }

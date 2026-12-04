@@ -1,6 +1,6 @@
 import { pickCelebration } from '../milestones';
 
-jest.mock('@/db/db', () => ({ first: jest.fn() }));
+vi.mock('@/db/db', () => ({ first: vi.fn() }));
 
 describe('pickCelebration', () => {
   it('celebrates plain lessons with the name', () => {

@@ -1,30 +1,33 @@
-import { StyleSheet, View } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useRegisterSW } from 'virtual:pwa-register/react';
+import { useEffect } from 'react';
 
 import { useT } from '@/i18n';
 import { Button, Text } from '@/ui/kit';
-import { radius, space, useTheme } from '@/ui/theme';
 
-import { reloadForUpdate, useUpdateReady } from './register';
+import styles from './UpdateToast.module.css';
 
-/** "Update available — Reload": shown on web when a new service worker is waiting. Mounted once at the root. */
+/** Registers the service worker and shows "Update available — Reload" when a new version waits. Mounted once at the root. */
 export function UpdateToast() {
-  const ready = useUpdateReady();
-  const { c, shadows } = useTheme();
   const t = useT();
-  const insets = useSafeAreaInsets();
-  if (!ready) return null;
+  const {
+    needRefresh: [needRefresh],
+    updateServiceWorker,
+  } = useRegisterSW({
+    onRegisteredSW(_url, reg) {
+      // Installed apps stay open for days: look for a new deploy whenever the app becomes visible again.
+      if (reg) document.addEventListener('visibilitychange', () => document.visibilityState === 'visible' && void reg.update());
+    },
+  });
+  useEffect(() => {
+    if (needRefresh) document.documentElement.dataset.update = '1';
+  }, [needRefresh]);
+  if (!needRefresh) return null;
   return (
-    <View pointerEvents="box-none" style={[styles.host, { paddingBottom: insets.bottom + space.xxxl + space.xxl }]}>
-      <View accessibilityRole="alert" accessibilityLiveRegion="polite" style={[styles.toast, shadows.float, { backgroundColor: c.surface, borderColor: c.border }]}>
+    <div className={styles.host}>
+      <div role="alert" className={styles.toast}>
         <Text variant="bodyStrong">{t('ui.update.title')}</Text>
-        <Button kind="primary" label={t('ui.update.reload')} onPress={reloadForUpdate} />
-      </View>
-    </View>
+        <Button kind="primary" label={t('ui.update.reload')} onClick={() => void updateServiceWorker(true)} />
+      </div>
+    </div>
   );
 }
-
-const styles = StyleSheet.create({
-  host: { ...StyleSheet.absoluteFill, justifyContent: 'flex-end', alignItems: 'center', zIndex: 1001, elevation: 1001 },
-  toast: { flexDirection: 'row', alignItems: 'center', gap: space.md, marginHorizontal: space.lg, paddingVertical: space.sm, paddingLeft: space.lg, paddingRight: space.sm, borderRadius: radius.xl, borderWidth: StyleSheet.hairlineWidth },
-});

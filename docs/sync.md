@@ -68,25 +68,22 @@ Release builds can ship with a built-in Google client ID so users only tap **Con
 
    | Platform | Client type | Settings |
    | --- | --- | --- |
-   | Web / PWA | Web application | Authorized JavaScript origins: your site (`https://lessons.example.org`, and `http://localhost:8081` for development). Authorized redirect URIs: `https://lessons.example.org/oauth`, `http://localhost:8081/oauth` |
-   | iOS / iPadOS | iOS | Bundle ID `org.lessonbook.app` (or yours, from `app.json`) |
-   | Android | Android | Package `org.lessonbook.app`, SHA-1 of the signing certificate (debug keystore for dev builds, your release/Play signing key for releases). Under *Advanced settings* enable **custom URI scheme** |
+   | Web / PWA | Web application | Authorized JavaScript origins: your site (`https://lessons.example.org`, and `http://localhost:5173` for development). Authorized redirect URIs: `https://lessons.example.org/oauth`, `http://localhost:5173/oauth` |
 
-   Google accepts plain-HTTP redirects only for `http://localhost`, not for other hostnames such as `sync.localhost`, so sign in from `http://localhost:8081` when developing.
+   Google accepts plain-HTTP redirects only for `http://localhost`, not for other hostnames such as `sync.localhost`, so sign in from `http://localhost:5173` when developing.
 6. Give the client ID to the app, either way:
    - **In the app (per device):** Settings → Sync → **Advanced** → paste the client ID. It overrides a built-in one.
-   - **At build time:** copy `.env.example` to `.env.local` and set `EXPO_PUBLIC_GOOGLE_CLIENT_ID_WEB`, `_IOS`, `_ANDROID`, then restart the dev server (Expo inlines these at build time). Client IDs are public identifiers, not secrets.
+   - **At build time:** copy `.env.example` to `.env.local` and set `VITE_GOOGLE_CLIENT_ID`, then restart the dev server (Vite inlines it at build time). For GitHub Pages set the repository variable `VITE_GOOGLE_CLIENT_ID` (renamed from `EXPO_PUBLIC_GOOGLE_CLIENT_ID_WEB`). Client IDs are public identifiers, not secrets.
 
 Without any client ID Settings shows the **Advanced** field expanded and the connect button disabled until you paste one.
 
-### How sign-in works per platform
+### How sign-in works
 
-- **iOS / Android:** system browser sheet, authorization code with PKCE, refresh token kept in the Keychain / Keystore (`expo-secure-store`). Redirect `org.lessonbook.app:/oauth` (the bundle/package id is registered as a URL scheme in `app.json`). Tokens refresh silently.
-- **Web:** a full-page redirect to Google and back to `/oauth`, then back to the page where you started (Settings or onboarding). Popups are avoided on purpose: they lose their opener under `Cross-Origin-Opener-Policy`. Web has no refresh token (browser clients cannot keep one safely), so the access token lasts about an hour; after that the next sync shows **Sign in to Google again**, one tap. The token is kept in this browser's local database only.
+- a full-page redirect to Google and back to `/oauth`, then back to the page where you started (Settings or onboarding). Popups are avoided on purpose: they lose their opener under `Cross-Origin-Opener-Policy`. Web has no refresh token (browser clients cannot keep one safely), so the access token lasts about an hour; after that the next sync shows **Sign in to Google again**, one tap. The token is kept in this browser's local database only.
 
 ## Web storage persistence
 
-On the web the database lives in the browser's origin-private file system (OPFS) through `expo-sqlite`'s WebAssembly build, and it persists across reloads and restarts. It does **not** need cross-origin isolation: the app uses only the asynchronous SQLite API, and `SharedArrayBuffer` (which needs the COOP/COEP headers) is only used by the synchronous API. This was checked in a page with `crossOriginIsolated === false`: a value written, reloaded, read back. Clearing site data erases the database, so connect Google or export a backup before doing that. The browser may also evict storage of sites you rarely open unless persistent storage is granted (installing the PWA helps).
+On the web the database lives in the browser's origin-private file system (OPFS) through `@sqlite.org/sqlite-wasm` in a Web Worker (`opfs-sahpool` VFS), and it persists across reloads and restarts. It does **not** need cross-origin isolation (no COOP/COEP headers). Checked in Chromium and WebKit: a value written, reloaded, read back. Clearing site data erases the database, so connect Google or export a backup before doing that. The browser may also evict storage of sites you rarely open unless persistent storage is granted (installing the PWA helps).
 
 Avoid `Cross-Origin-Opener-Policy: same-origin` on your host: it is unnecessary here and breaks popup-based sign-in flows.
 

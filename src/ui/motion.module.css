@@ -1,0 +1,10 @@
+.reveal { animation: reveal 280ms var(--ease) backwards; animation-delay: calc(var(--i, 0) * 32ms); }
+.slide { animation: slide 320ms var(--ease) backwards; }
+.pop { animation: popin 520ms cubic-bezier(0.3, 1.6, 0.5, 1) backwards; animation-delay: var(--delay, 0ms); }
+@keyframes reveal { from { opacity: 0; transform: translateY(12px); } }
+@keyframes slide { from { opacity: 0; transform: translateX(var(--from, 48px)); } }
+@keyframes popin { from { opacity: 0; transform: scale(0.6); } }
+@media (prefers-reduced-motion: reduce) {
+  .reveal, .slide, .pop { animation-name: fade; }
+  @keyframes fade { from { opacity: 0; } }
+}

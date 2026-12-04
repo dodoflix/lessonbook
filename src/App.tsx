@@ -1,0 +1,58 @@
+import { lazy, Suspense } from 'react';
+import { Navigate, Route, Routes, useLocation } from 'react-router';
+
+import { useOnboarded } from '@/features/onboarding/state';
+import { ReminderHost } from '@/features/reminders';
+import { Onboarding } from '@/routes/onboarding';
+import { OAuthReturn } from '@/routes/oauth';
+import { isModalPath, modalRoutes, pageRoutes } from '@/routes';
+import { sectionOf, Shell } from '@/shell/Shell';
+import { useBoot } from '@/shell/boot';
+import { DbErrorScreen, LoadingScreen, OtherTabScreen } from '@/shell/Gate';
+import { CelebrationHost } from '@/ui/kit';
+import { UpdateToast } from '@/pwa/UpdateToast';
+
+// Component showcase: development builds only.
+const Kit = import.meta.env.DEV ? lazy(() => import('@/routes/kit')) : null;
+
+/**
+ * Background-location pattern: a sheet route (`/log`, …) renders as a dialog over the page it was opened
+ * from (`location.state.background`); a direct load renders it over Today.
+ */
+function Workspace() {
+  const location = useLocation();
+  const modal = isModalPath(location.pathname);
+  const background = location.state?.background as typeof location | undefined;
+  const pageLocation = background ?? (modal ? { ...location, pathname: '/', search: '', hash: '', key: 'bg' } : location);
+  return (
+    <Shell section={sectionOf(pageLocation.pathname)}>
+      <Routes location={pageLocation}>
+        {pageRoutes}
+        <Route path="*" element={<Navigate to="/" replace />} />
+      </Routes>
+      {modal ? <Routes>{modalRoutes}</Routes> : null}
+      <ReminderHost />
+    </Shell>
+  );
+}
+
+function Pages() {
+  const { pathname } = useLocation();
+  const onboarded = useOnboarded();
+  if (pathname === '/oauth') return <OAuthReturn />; // reachable before and after onboarding
+  if (Kit && pathname === '/__kit') return <Suspense><Kit /></Suspense>;
+  if (!onboarded) return pathname === '/onboarding' ? <Onboarding /> : <Navigate to="/onboarding" replace />;
+  if (pathname === '/onboarding') return <Navigate to="/" replace />;
+  return <Workspace />;
+}
+
+export function App() {
+  const gate = useBoot();
+  return (
+    <>
+      {gate === 'ready' ? <Pages /> : gate === 'locked' ? <OtherTabScreen /> : gate === 'error' ? <DbErrorScreen /> : <LoadingScreen />}
+      <CelebrationHost />
+      <UpdateToast />
+    </>
+  );
+}

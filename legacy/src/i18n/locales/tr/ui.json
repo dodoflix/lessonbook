@@ -1,0 +1,28 @@
+{
+  "celebrate": {
+    "lesson": {
+      "title": "Ders kaydedildi!"
+    },
+    "milestone": {
+      "title": "{{count}}. ders kaydedildi!",
+      "body": "Böyle devam edin!"
+    },
+    "syllabus": {
+      "title": "Müfredat tamamlandı!",
+      "body": "{{name}} tüm konuları tamamladı."
+    }
+  },
+  "nav": {
+    "calendar": "Takvim",
+    "settings": "Ayarlar"
+  },
+  "select": {
+    "empty": "Sonuç yok"
+  },
+  "more": "Tümünü göster ({{count}})",
+  "less": "Daha az göster",
+  "update": {
+    "title": "Güncelleme var",
+    "reload": "Yenile"
+  }
+}

@@ -1,0 +1,11 @@
+.empty { display: flex; flex-direction: column; align-items: center; gap: var(--space-sm); padding: var(--space-xxxl) var(--space-xl); text-align: center; animation: fade 220ms var(--ease) backwards; }
+.art { position: relative; width: 108px; height: 108px; display: flex; align-items: center; justify-content: center; margin-bottom: var(--space-sm); animation: pop 520ms cubic-bezier(0.3, 1.6, 0.5, 1) backwards; }
+.blob { width: 96px; height: 96px; border-radius: 36px; background: var(--accent-soft); color: var(--accent); display: flex; align-items: center; justify-content: center; }
+.dot { position: absolute; border-radius: 50%; background: var(--accent-solid); }
+.d1 { top: 6px; right: 4px; width: 16px; height: 16px; }
+.d2 { bottom: 10px; left: 0; width: 10px; height: 10px; background: var(--sun); }
+.d3 { top: 24px; left: -6px; width: 7px; height: 7px; opacity: 0.6; }
+.body { max-width: 360px; }
+.action { margin-top: var(--space-sm); }
+@keyframes fade { from { opacity: 0; } }
+@keyframes pop { from { transform: scale(0.7); } }

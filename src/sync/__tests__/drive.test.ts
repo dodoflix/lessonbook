@@ -3,12 +3,12 @@ import { SyncError } from '../types';
 
 const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status });
 
-afterEach(() => jest.restoreAllMocks());
+afterEach(() => vi.restoreAllMocks());
 
 test('lists appDataFolder files, creates then updates own file, refreshes an expired token once', async () => {
   const calls: { url: string; method: string; auth: string }[] = [];
   let expired = true;
-  jest.spyOn(globalThis, 'fetch').mockImplementation(async (url, init) => {
+  vi.spyOn(globalThis, 'fetch').mockImplementation(async (url, init) => {
     const u = String(url);
     const auth = (init?.headers as Record<string, string>).Authorization;
     calls.push({ url: u, method: init?.method ?? 'GET', auth });
@@ -40,23 +40,23 @@ test('lists appDataFolder files, creates then updates own file, refreshes an exp
 });
 
 test('a refused token asks the teacher to sign in again; no network means offline', async () => {
-  jest.spyOn(globalThis, 'fetch').mockResolvedValue(json({}, 401));
+  vi.spyOn(globalThis, 'fetch').mockResolvedValue(json({}, 401));
   await expect(driveTarget(async () => 't').list()).rejects.toMatchObject({ code: 'auth' });
-  jest.spyOn(globalThis, 'fetch').mockRejectedValue(new TypeError('Failed to fetch'));
+  vi.spyOn(globalThis, 'fetch').mockRejectedValue(new TypeError('Failed to fetch'));
   const err = await driveTarget(async () => 't').list().catch((e) => e);
   expect(err).toBeInstanceOf(SyncError);
   expect(err.code).toBe('offline');
 });
 
 test('a token without the Drive scope (box unticked on the consent screen) reports scope, not expiry', async () => {
-  jest.spyOn(globalThis, 'fetch').mockResolvedValue(json({ error: { code: 403, status: 'PERMISSION_DENIED', details: [{ reason: 'ACCESS_TOKEN_SCOPE_INSUFFICIENT' }] } }, 403));
+  vi.spyOn(globalThis, 'fetch').mockResolvedValue(json({ error: { code: 403, status: 'PERMISSION_DENIED', details: [{ reason: 'ACCESS_TOKEN_SCOPE_INSUFFICIENT' }] } }, 403));
   const err = await driveTarget(async () => 't').list().catch((e) => e);
   expect(err.code).toBe('scope');
   expect(err.needsSignIn).toBe(true);
 });
 
 test('a rate-limited 403 is a temporary server problem, not an expired sign-in', async () => {
-  jest.spyOn(globalThis, 'fetch').mockResolvedValue(json({ error: { code: 403, errors: [{ reason: 'userRateLimitExceeded' }] } }, 403));
+  vi.spyOn(globalThis, 'fetch').mockResolvedValue(json({ error: { code: 403, errors: [{ reason: 'userRateLimitExceeded' }] } }, 403));
   const err = await driveTarget(async () => 't').list().catch((e) => e);
   expect(err.code).toBe('server');
   expect(err.needsSignIn).toBe(false);

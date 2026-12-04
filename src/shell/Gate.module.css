@@ -1,0 +1,2 @@
+.gate { min-height: 100dvh; display: flex; flex-direction: column; justify-content: center; background: var(--bg); }
+.detail { padding: 0 var(--space-xl); overflow-wrap: anywhere; }

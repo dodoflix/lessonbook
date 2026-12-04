@@ -1,6 +1,13 @@
-import { getLocales } from 'expo-localization';
-
 import { save, useQuery } from './db';
+
+const EURO = 'AT BE CY DE EE ES FI FR GR HR IE IT LT LU LV MT NL PT SI SK';
+/** Best-effort default from the browser's region; the user changes it in Settings. */
+function deviceCurrency(): string {
+  const region = navigator.language.split('-')[1]?.toUpperCase() ?? (navigator.language.startsWith('tr') ? 'TR' : '');
+  if (region === 'TR') return 'TRY';
+  if (region === 'GB') return 'GBP';
+  return EURO.includes(region) && region ? 'EUR' : 'USD';
+}
 
 /** Synced, user-facing preferences. Device-local state (sync target, tokens) lives in `meta`. */
 export interface Settings {
@@ -26,7 +33,7 @@ export interface Settings {
 
 export const DEFAULT_SETTINGS: Settings = {
   teacherName: '',
-  currency: getLocales()[0]?.currencyCode ?? 'USD',
+  currency: deviceCurrency(),
   defaultRateCents: 0,
   durations: [30, 45, 60, 90],
   teacherAvatar: null,

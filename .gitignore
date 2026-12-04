@@ -3,11 +3,10 @@
 # dependencies
 node_modules/
 
-# Expo
-.expo/
+# Build
 dist/
-web-build/
-expo-env.d.ts
+dev-dist/
+.expo/
 
 # Native
 .kotlin/

@@ -1,0 +1,38 @@
+import { useEffect, useState } from 'react';
+
+import { openDb, useDbStatus } from '@/db/db';
+import { restoreOnboarded } from '@/features/onboarding/state';
+import { restoreLanguage } from '@/i18n';
+import { startSync } from '@/sync/manager';
+
+let booted = false;
+let boot: Promise<void> | null = null;
+
+/** Open the database and load device-local state once; a failed open can be retried. */
+export function bootApp(): Promise<void> {
+  boot ??= openDb()
+    .then(() => Promise.all([restoreLanguage(), restoreOnboarded()]))
+    .then(() => {
+      booted = true;
+      void startSync();
+    })
+    .catch(() => {
+      boot = null; // the status store already carries the error
+    });
+  return boot;
+}
+
+/** 'ready' once the DB is open and device state restored; the other values select the gate screen. */
+export function useBoot(): 'loading' | 'locked' | 'error' | 'ready' {
+  const { state } = useDbStatus();
+  const [ready, setReady] = useState(booted);
+  useEffect(() => {
+    let alive = true;
+    void bootApp().then(() => alive && setReady(booted));
+    return () => {
+      alive = false;
+    };
+  }, []);
+  if (state === 'locked' || state === 'error') return state;
+  return state === 'ready' && ready ? 'ready' : 'loading';
+}

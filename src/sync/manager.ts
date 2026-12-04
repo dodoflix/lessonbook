@@ -1,5 +1,3 @@
-import { AppState, Platform } from 'react-native';
-
 import { getMeta, setMeta, subscribe } from '@/db/db';
 
 import { driveTarget } from './drive';
@@ -79,12 +77,8 @@ export async function startSync() {
   const foreground = () => {
     if (Date.now() - lastAttempt > FOREGROUND_MIN_GAP_MS) void syncNow(false);
   };
-  if (Platform.OS === 'web') {
-    window.addEventListener('focus', foreground);
-    document.addEventListener('visibilitychange', () => document.visibilityState === 'visible' && foreground());
-  } else {
-    AppState.addEventListener('change', (s) => s === 'active' && foreground());
-  }
+  window.addEventListener('focus', foreground);
+  document.addEventListener('visibilitychange', () => document.visibilityState === 'visible' && foreground());
   subscribe(() => {
     if (selfWriting || !getSyncStatus().connected) return;
     clearTimeout(timer);
@@ -101,8 +95,7 @@ async function activate() {
 /**
  * Sign in with Google, then restore: every other device's data is pulled and merged before this
  * device publishes anything, so a new device ends up with the teacher's existing data.
- * Web: redirects to Google and returns through /oauth, which finishes the same way (resolves false here).
- * Native: resolves true once connected and the first sync did not fail.
+ * Redirects to Google and returns through /oauth, which finishes the same way (resolves false here).
  */
 export async function connectGoogle(): Promise<boolean> {
   if (!(await signIn())) return false;

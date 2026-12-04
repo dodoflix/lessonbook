@@ -1,15 +1,15 @@
 # Architecture
 
-Lessonbook is a single Expo app (iOS, iPadOS, Android, web) with no server. All state is a local SQLite database; sync is a file-merge between devices.
+Lessonbook is a single web app (a PWA hosted on GitHub Pages) with no server. All state is a local SQLite database; sync is a file-merge between devices.
 
-Stack: Expo SDK 58, React Native 0.88, expo-router, TypeScript (strict), `expo-sqlite`, React Compiler.
+Stack: Vite 8, React 19 with React Compiler, TypeScript (strict), react-router 8, plain CSS (design tokens + CSS Modules), `@sqlite.org/sqlite-wasm`, Vitest.
 
 ## Layers
 
 ```
-src/app        routes only (expo-router): thin screens that compose features
+src/routes     one component per route (thin: compose features); src/shell = responsive shell and database gates
 src/features   one folder per feature: calendar, reminders, avatar, onboarding, capture, people, money
-src/ui         theme (colors, spacing, type, layout hooks), kit (Text, Button, Sheet, ...), motion, celebrations
+src/ui         tokens.css, global.css, kit (Text, Button, Sheet, ...) with a CSS Module per component, motion, celebrations
 src/domain     pure logic, no I/O: money, dates, charges, locale-aware formatting hook
 src/db         schema + migrations, db client + live queries, hybrid logical clock, settings, sample data
 src/i18n       translations (JSON per language and namespace), `t()` / `useT()`
@@ -20,7 +20,7 @@ Dependencies point downwards: `app` → `features` → `ui`, `domain`, `db`; `sy
 
 - **Reads** use `useQuery` / `useFirst`, live queries that re-run on any data change (local write or sync merge). Every query filters `deleted = 0`.
 - **Writes** go through `save` (upsert of the given columns, stamps `updated_at`), `remove` (tombstone) and `transaction` (atomic, one notification).
-- **Platforms**: `expo-sqlite` uses native SQLite on iOS/Android and wa-sqlite (WASM) on web, persisted in OPFS. The app only uses the asynchronous API, which does **not** need cross-origin isolation, so any static host works without special headers. Web is verified in Chromium; Safari needs OPFS (17+). Hosting notes: [README](../README.md#publish-the-web-app).
+- **Storage**: SQLite (WASM) runs in a dedicated Web Worker (`src/db/db.worker.ts`) on the `opfs-sahpool` VFS, which needs no cross-origin isolation, so any static host works without special headers. `src/db/db.ts` is the main-thread API (typed request/response messages to the worker; `exec`, `run`, `all`, `first`, atomic `batch`). One tab owns the database through the Web Locks API; another tab shows an "open in another tab" screen with *Use here* (`useDbStatus()`, `claimDb()`). If OPFS is unavailable the worker falls back to an in-memory database and the shell shows a one-line warning. Verified in Chromium and WebKit; Safari needs 16.4+. Hosting notes: [README](../README.md#publish-the-web-app).
 - **Device-local state** lives in the `meta` table (never synced): device id, language, `onboarded`, reminder preferences, sync bookkeeping and tokens.
 
 ## Data model
@@ -62,11 +62,11 @@ Entities with an owner (`lessons`, `slots`, `events`, `syllabus_items`, `payment
 
 `src/features/reminders/plan.ts` is a pure planner: from the next 7 days of occurrences and the preferences it produces the notifications to hold: a reminder `before` minutes ahead (0 = off; default 10) and, if enabled, a check-in when the session ends. Cancelled and already-logged sessions get none; past fire times are dropped; at most 60 are kept (iOS allows 64 pending). Ids are deterministic (`<kind>:<occurrence key>`) and each carries a `sig`, so the scheduler only touches what changed.
 
-`scheduler.ts` reconciles the plan with the platform backend (debounced; on start, foreground, data change, and every 6 hours since the window is short). Backends: native uses `expo-notifications` local notifications with *Completed* / *Cancelled* actions; web (`platform.web.ts`) keeps timers that live as long as the tab and shows an in-app banner when focused or a system notification otherwise. Every notification carries the data needed to act on it (`respond.ts`: open the logger for that occurrence, or cancel it). Preferences are device-local (`meta`).
+`scheduler.ts` reconciles the plan with the platform backend (debounced; on start, foreground, data change, and every 6 hours since the window is short). Browsers cannot schedule notifications without a server, so the backend (`platform.ts`) keeps timers that live as long as the tab and shows an in-app banner when focused or a system notification otherwise. Every notification carries the data needed to act on it (`respond.ts`: open the logger for that occurrence, or cancel it). Preferences are device-local (`meta`).
 
 ## Characters (avatars)
 
-A character is an `AvatarSpec`: one integer index per layer (background and pattern, skin, face, hair and hair color, eyes/mouth expression, glasses, outfit and color, accessory and color), with the option counts in `spec.ts` and the matching vector parts in `parts.tsx`, rendered as `react-native-svg` by `Character.tsx` (a test checks the tables agree). It is stored as compact JSON in `students.avatar` or in the `teacherAvatar` setting. `parseAvatar` always returns a valid spec (invalid fields fall back to 0). With no stored value, `avatarFromSeed(id)` derives a deterministic character, so everybody has one on every device without writing anything; new students and the first-launch teacher start with `randomAvatar()`.
+A character is an `AvatarSpec`: one integer index per layer (background and pattern, skin, face, hair and hair color, eyes/mouth expression, glasses, outfit and color, accessory and color), with the option counts in `spec.ts` and the matching vector parts in `parts.tsx`, rendered as plain SVG by `Character.tsx` (a test checks the tables agree). It is stored as compact JSON in `students.avatar` or in the `teacherAvatar` setting. `parseAvatar` always returns a valid spec (invalid fields fall back to 0). With no stored value, `avatarFromSeed(id)` derives a deterministic character, so everybody has one on every device without writing anything; new students and the first-launch teacher start with `randomAvatar()`.
 
 ## Onboarding
 
@@ -119,9 +119,9 @@ English and Turkish ship in the app. Strings are JSON files in `src/i18n/locales
 
 ## Design system and motion
 
-`src/ui/theme.ts` holds the tokens: a cream (light) and aubergine (dark) base, one violet accent for actions, a hue per app section (Today, Calendar, Students, Earnings, Settings), identity colors for students and groups, layered shadows, and the type scale (Baloo 2 for headings, Nunito for text; both cover Turkish). Components take colors from `useTheme()`, never hard-coded values, and reuse `src/ui/kit.tsx`.
+`src/ui/tokens.css` holds the tokens (CSS custom properties, light/dark through `light-dark()`): a cream (light) and charcoal (dark) base, an accent that follows the active section (`data-section` on an ancestor), a hue per app section (Today, Calendar, Students, Earnings, Settings), identity colors for students and groups, layered shadows, and the type scale (Baloo 2 for headings, Nunito for text; both cover Turkish). Components use the variables, never hard-coded colors, and come from `@/ui/kit`.
 
-`src/ui/motion.tsx` is the motion system: short (about 150-280 ms) ease-out curves or springs that never block input, spring press feedback (`PressableScale`), light haptics on native. `src/ui/celebrate.tsx` shows a non-modal toast with a sparkle burst after a logged lesson; milestones (10, 50, 100, 250, 500, 1000 lessons) and a completed syllabus get a bigger one. All motion uses reanimated's `useReducedMotion`: with reduced motion there is no movement, only opacity or instant changes.
+`src/ui/motion.tsx` is the motion system: short (about 150-300 ms) CSS ease-out animations that never block input, press feedback through `:active` transforms. `src/ui/celebrate.tsx` shows a non-modal toast with a sparkle burst after a logged lesson; milestones (10, 50, 100, 250, 500, 1000 lessons) and a completed syllabus get a bigger one. All motion honors `prefers-reduced-motion`: no movement, only opacity or instant changes.
 
 ## Migrations
 
@@ -131,7 +131,7 @@ English and Turkish ship in the app. Strings are JSON files in `src/i18n/locales
 
 ## Testing
 
-- `npm run typecheck`, `npm test` (jest-expo).
+- `npm run typecheck`, `npm test` (Vitest).
 - Unit tests cover pure logic only: money and charge rules, dates, merge/HLC behavior, occurrence expansion, series planning, reminder planning, `.ics` output, avatar specs, milestones and translation completeness. They live in `__tests__/*.test.ts` next to the code and are deterministic.
-- UI is verified by running the web build (`npm run web`) at phone and desktop widths, in light and dark.
-- CI ([`.github/workflows/ci.yml`](../.github/workflows/ci.yml)) runs typecheck and tests on Ubuntu, Windows and macOS, and a web export on Ubuntu.
+- UI is verified by running the web build (`npm run dev`, `/__kit`) at phone and desktop widths, in light and dark.
+- CI ([`.github/workflows/ci.yml`](../.github/workflows/ci.yml)) runs typecheck, tests and a production build on Ubuntu.

@@ -24,5 +24,10 @@
   "update": {
     "title": "Güncelleme var",
     "reload": "Yenile"
-  }
+  },
+  "otherTab": {
+    "title": "Lessonbook başka bir sekmede açık",
+    "action": "Burada kullan"
+  },
+  "memory": "Bu cihaza kaydedilmiyor: bu sekmeyi kapatınca değişiklikler kaybolur"
 }

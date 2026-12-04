@@ -2,7 +2,7 @@ name: CI
 
 on:
   push:
-    branches: [main]
+    branches: [main, vite]
   pull_request:
 
 concurrency:
@@ -11,24 +11,7 @@ concurrency:
 
 jobs:
   check:
-    name: Typecheck and test (${{ matrix.os }})
-    runs-on: ${{ matrix.os }}
-    strategy:
-      fail-fast: false
-      matrix:
-        os: [ubuntu-latest, windows-latest, macos-latest]
-    steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-node@v7
-        with:
-          node-version: 22
-          cache: npm
-      - run: npm ci
-      - run: npm run typecheck
-      - run: npm test -- --ci
-
-  web:
-    name: Web export
+    name: Typecheck, test, build
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
@@ -37,8 +20,6 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
-      - run: npx expo export --platform web
-      - uses: actions/upload-artifact@v7
-        with:
-          name: lessonbook-web
-          path: dist
+      - run: npm run typecheck
+      - run: npm test
+      - run: npm run build:pages

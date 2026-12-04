@@ -1,6 +1,4 @@
-import { Alert, AppState, Platform } from 'react-native';
-
-import { getMeta, setMeta, subscribe } from '@/db/db';
+import { subscribe } from '@/db/db';
 import { formatTime } from '@/domain/dates';
 import { t } from '@/i18n';
 
@@ -15,7 +13,6 @@ type Reason = 'start' | 'foreground' | 'change';
 
 /** The notification window is only 7 days; refresh it even when nothing else triggers a sync. */
 const REFRESH_MS = 6 * 60 * 60 * 1000;
-const ASKED = 'reminders.asked';
 
 let timer: ReturnType<typeof setTimeout> | undefined;
 let busy = false;
@@ -49,23 +46,14 @@ async function flush(reason: Reason) {
 
 async function run(reason: Reason) {
   const prefs = getPrefs();
-  const permission = await refreshPermission();
+  await refreshPermission();
   const now = Date.now();
   const input = prefs.before || prefs.checkIn ? await loadPlanInput(now) : null;
   const plan = input ? planReminders(input.occurrences, prefs, now, { t, time: formatTime, name: input.name, topic: input.topic }) : [];
   await backend.apply(plan);
-  // Gentle one-time ask, never at launch: only once a change has produced something worth reminding about.
-  if (reason === 'change' && plan.length && permission.status === 'undetermined' && Platform.OS !== 'web' && AppState.currentState === 'active') {
-    if (await getMeta(ASKED)) return;
-    await setMeta(ASKED, '1');
-    Alert.alert(t('reminders.prompt.title'), t('reminders.prompt.body'), [
-      { text: t('reminders.prompt.later'), style: 'cancel' },
-      { text: t('reminders.prompt.allow'), onPress: () => void askPermission() },
-    ]);
-  }
 }
 
-/** Show the OS permission prompt (user gesture), then reconcile. */
+/** Show the browser permission prompt (user gesture), then reconcile. */
 export async function askPermission() {
   await requestPermission();
   requestSync(0, 'start');
@@ -89,7 +77,8 @@ export function startReminders(onResponse: Parameters<typeof backend.listen>[0])
   let stopped = false;
   void loadPrefs().then(() => stopped || requestSync(0, 'start'));
   const offDb = subscribe(() => requestSync(1500, 'change'));
-  const app = AppState.addEventListener('change', (s) => s === 'active' && requestSync(0, 'foreground'));
+  const onVisible = () => document.visibilityState === 'visible' && requestSync(0, 'foreground');
+  document.addEventListener('visibilitychange', onVisible);
   const offResponses = backend.listen(onResponse);
   const interval = setInterval(() => requestSync(0, 'foreground'), REFRESH_MS);
   return () => {
@@ -97,7 +86,7 @@ export function startReminders(onResponse: Parameters<typeof backend.listen>[0])
     clearTimeout(timer);
     clearInterval(interval);
     offDb();
-    app.remove();
+    document.removeEventListener('visibilitychange', onVisible);
     offResponses();
   };
 }

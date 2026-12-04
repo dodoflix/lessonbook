@@ -24,5 +24,10 @@
   "update": {
     "title": "Update available",
     "reload": "Reload"
-  }
+  },
+  "otherTab": {
+    "title": "Lessonbook is open in another tab",
+    "action": "Use here"
+  },
+  "memory": "Not saved on this device: changes are lost when you close this tab"
 }

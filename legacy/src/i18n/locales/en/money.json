@@ -1,0 +1,134 @@
+{
+  "removed": "Removed",
+  "period": {
+    "week": "Week",
+    "month": "Month",
+    "year": "Year"
+  },
+  "nav": {
+    "prev": "Previous {{period}}",
+    "next": "Next {{period}}"
+  },
+  "empty": {
+    "title": "No earnings yet"
+  },
+  "summary": {
+    "earned": "Earned",
+    "received": "Received",
+    "outstanding": "Owed",
+    "hours": "Time",
+    "lessons_one": "{{count}} lesson",
+    "lessons_other": "{{count}} lessons"
+  },
+  "chart": {
+    "bar": "{{label}}: {{amount}}",
+    "empty": "No earnings"
+  },
+  "owes": {
+    "title": "Unpaid",
+    "none": "All settled",
+    "record": "Record payment"
+  },
+  "breakdown": {
+    "title": "Breakdown",
+    "received": "{{amount}} received"
+  },
+  "payments": {
+    "title": "Payments"
+  },
+  "export": {
+    "title": "Export",
+    "lessonsCsv": "Lessons (CSV)",
+    "paymentsCsv": "Payments (CSV)",
+    "lessonsFile": "lessons",
+    "paymentsFile": "payments"
+  },
+  "status": {
+    "done": "Done",
+    "cancelled": "Cancelled",
+    "no_show": "No-show"
+  },
+  "methods": {
+    "cash": "Cash",
+    "transfer": "Transfer",
+    "card": "Card",
+    "other": "Other"
+  },
+  "csv": {
+    "date": "Date",
+    "time": "Time",
+    "who": "Student/Group",
+    "topic": "Topic",
+    "duration": "Duration (min)",
+    "rate": "Rate (per hour or lesson)",
+    "amount": "Amount",
+    "status": "Status",
+    "notBilled": "{{status}}, not billed",
+    "from": "From",
+    "method": "Method",
+    "note": "Note",
+    "lessons": "Lessons"
+  },
+  "statement": {
+    "action": "Statement for {{name}}",
+    "title": "Statement for {{name}}",
+    "broughtForward": "Brought forward",
+    "balanceBefore": "Balance before this period",
+    "lessons": "Lessons",
+    "lesson": "Lesson",
+    "noLessons": "No lessons in this period.",
+    "payments": "Payments received",
+    "payment": "Payment",
+    "total": "Total",
+    "balance": "Balance",
+    "due": "Due at {{date}}",
+    "balanceAt": "Balance at {{date}}"
+  },
+  "payment": {
+    "newTitle": "Record payment",
+    "editTitle": "Edit payment",
+    "who": "Who paid?",
+    "amount": "Amount ({{currency}})",
+    "amountError": "Enter an amount.",
+    "date": "Date",
+    "note": "Note",
+    "delete": "Delete payment",
+    "deleteConfirm": "Tap again to delete",
+    "noAccounts": "Add a student first.",
+    "addNote": "Add note"
+  },
+  "lesson": {
+    "n_one": "{{count}} lesson",
+    "n_other": "{{count}} lessons",
+    "count": "Lessons",
+    "other": "Other"
+  },
+  "rate": {
+    "perLesson": "Rate per lesson",
+    "defaultLesson": "Default {{rate}}/lesson"
+  },
+  "billing": {
+    "unit": "Charge by",
+    "hour": "Hour",
+    "lesson": "Lesson",
+    "length": "Length (min)",
+    "pay": "Get paid",
+    "perAccount": "Per student",
+    "payday": "Monthly payday",
+    "day": "Payday",
+    "lastDay": "Last day"
+  },
+  "payday": {
+    "title": "Payday",
+    "next": "Next payday · {{date}}",
+    "soFar": "{{amount}} so far",
+    "list": "Paydays",
+    "received": "Received",
+    "none": "No paydays yet",
+    "editTitle": "Edit payday",
+    "undo": "Undo payday",
+    "undoConfirm": "Tap again to undo",
+    "notifyTitle": "Payday!",
+    "notifyBody": "{{amount}} expected"
+  }
+}

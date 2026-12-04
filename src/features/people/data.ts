@@ -1,5 +1,5 @@
 /** Queries and cascading writes for students, groups and their progress records. */
-import { getDb, remove, transaction, useFirst, useQuery } from '@/db/db';
+import { remove, run, transaction, useFirst, useQuery } from '@/db/db';
 import { now } from '@/db/hlc';
 import type { Assessment, AttendanceStatus, Group, Lesson, Student, SyllabusItem, TableName } from '@/db/schema';
 import { compareNames } from '@/i18n/search';
@@ -52,7 +52,7 @@ export const useAssessments = (studentId: string) =>
   useQuery<Assessment>('SELECT * FROM assessments WHERE deleted = 0 AND student_id = ? ORDER BY date DESC, updated_at DESC', [studentId]);
 
 async function tombstone(table: TableName, where: string, id: string) {
-  await getDb().runAsync(`UPDATE ${table} SET deleted = 1, updated_at = ? WHERE ${where} AND deleted = 0`, [now(), id]);
+  await run(`UPDATE ${table} SET deleted = 1, updated_at = ? WHERE ${where} AND deleted = 0`, [now(), id]);
 }
 
 /** Soft-delete a student with everything that belongs to them. */

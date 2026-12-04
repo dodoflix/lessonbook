@@ -2,7 +2,7 @@
 
 A free, open-source teaching companion for school teachers, tutoring-centre instructors and private tutors. Log a lesson in seconds after class, keep track of every student's progress, and know exactly who owes you what.
 
-**Offline-first, no account, no backend.** Your data lives in a local SQLite database on your device. Syncing between devices is optional: sign in with your own Google Account and your data goes to a private app folder in your own Google Drive. There is no Lessonbook server and no paid developer account involved.
+**Offline-first, no account, no backend.** Your data lives in a local SQLite database in your browser. Syncing between devices is optional: sign in with your own Google Account and your data goes to a private app folder in your own Google Drive. There is no Lessonbook server and no paid developer account involved.
 
 ## What you can do
 
@@ -11,7 +11,7 @@ A free, open-source teaching companion for school teachers, tutoring-centre inst
 - **Calendar** – agenda and week views. Schedule weekly sessions (several weekdays at once) or one-off ones; reschedule or cancel a single occurrence; end a series from a date on without touching history. Overlapping sessions are flagged, and the whole schedule exports to an `.ics` file for any calendar app.
 - **Today and Up next** – today's sessions and the next one at a glance. **One tap completes a session**: it becomes a logged lesson with its earnings, and the topic is pre-filled with the next item on the syllabus.
 - **Quick lesson logger** – who, duration chips, topic ("next up" suggestion), notes, homework, last-time context, homework check for the previous lesson, group attendance, rate and billable.
-- **Reminders** – a reminder before class and a check-in when it ends, with **Completed** and **Cancelled** actions. They are scheduled local notifications on iOS and Android (nothing leaves the device). On desktop web they work only while Lessonbook is open in a tab. Both can be changed or turned off in Settings.
+- **Reminders** – a reminder before class and a check-in when it ends, with **Completed** and **Cancelled** actions. They show as an in-app banner, or a system notification when the tab is in the background; they work only while Lessonbook is open in a tab (nothing leaves the device). Both can be changed or turned off in Settings.
 - **Celebrations** – a small celebration after each logged lesson, a bigger one for milestones (10, 50, 100, 250, 500, 1000 lessons) and when a syllabus is completed. Motion respects the system "reduce motion" setting.
 - **Students and groups** – syllabus tracking, lesson timeline, assessment scores.
 - **Rates** – a global rate, overridable per group or per student. Each lesson keeps a snapshot of the rate it was logged at, so changing a rate never rewrites history.
@@ -24,13 +24,11 @@ A free, open-source teaching companion for school teachers, tutoring-centre inst
 
 ## Platforms
 
-| Platform | How it runs | Notes |
-| --- | --- | --- |
-| iOS, iPadOS | Native app | Also runs on Apple Silicon Macs as the iPad app. Reminders are local notifications |
-| Android | Native app | Reminders are local notifications |
-| Web / PWA | Any modern browser on Windows, Linux, macOS, ChromeOS | Data is stored in the browser (OPFS); reminders only while a tab is open |
+Lessonbook is a web app (PWA): any modern browser on Windows, Linux, macOS, ChromeOS, Android, iOS and iPadOS, installable to the home screen or desktop, and fully usable offline. Data is stored in the browser's origin-private file system (OPFS) through SQLite compiled to WebAssembly (`@sqlite.org/sqlite-wasm`, `opfs-sahpool` VFS: no special response headers needed). Reminders work while a Lessonbook tab is open.
 
-The web app has been verified only in Chromium. Safari/WebKit needs OPFS support (Safari 17 or newer) and has not been tested.
+Persistence was verified in Chromium and in WebKit (the `opfs-sahpool` store survived reloads). Safari needs 16.4 or newer.
+
+One tab owns the database at a time (Web Locks): a second tab shows "Lessonbook is open in another tab" with a **Use here** button.
 
 ## Quick start
 
@@ -40,53 +38,38 @@ Requirements: [Node.js](https://nodejs.org) 22 or newer and Git. Same steps on W
 git clone https://github.com/dodoflix/lessonbook.git
 cd lessonbook
 npm install
-npm run web        # opens the app in your browser, works on any OS
+npm run dev        # http://localhost:5173
 ```
 
-Run on a phone or tablet (native builds; these use native modules, so Expo Go is not enough):
-
-| Target | Host OS | Command | Needs |
-| --- | --- | --- | --- |
-| Android | Windows, Linux, macOS | `npx expo run:android` | [Android Studio](https://developer.android.com/studio) SDK and an emulator or a USB device |
-| iOS / iPadOS | macOS only | `npx expo run:ios` | Xcode. A free Apple ID (personal team) is enough to run on your own device |
-
-Optional cloud builds with [EAS](https://docs.expo.dev/eas/): `npx eas-cli@latest build --profile preview --platform all`. Profiles `development`, `preview` and `production` are in [`eas.json`](eas.json).
-
-Other scripts: `npm run typecheck`, `npm test`.
+Other scripts: `npm run typecheck`, `npm test` (Vitest), `npm run build`, `npm run build:pages` (base path `/lessonbook/`), `npm run preview`. In development, `/__kit` shows every UI component in light and dark.
 
 ### Publish the web app
 
 ```bash
-npm run build:web   # static site in dist/
+npm run build   # static site in dist/ (base path from BASE_PATH, default /)
 ```
 
-`dist/` is a plain static site and works on any static host, including GitHub Pages. No special response headers are needed: the web database uses `expo-sqlite`'s asynchronous API, which does not require cross-origin isolation.
+`dist/` is a plain static site and works on any static host, including GitHub Pages. No special response headers are needed.
 
-The app is a single-page app (`web.output` is `single`), so unknown paths must serve `index.html` (deep links and the Google sign-in return page `/oauth` depend on it):
+The app is a single-page app, so unknown paths must serve `index.html` (deep links and the Google sign-in return page `/oauth` depend on it):
 
-- **Netlify**: [`public/_redirects`](public/_redirects) is copied into `dist/` and does it.
 - **Vercel**: [`vercel.json`](vercel.json) rewrites to `index.html`.
-- **Cloudflare Pages**: serves `index.html` for unknown paths when there is no `404.html`, so nothing to configure.
-- **GitHub Pages**: copy `dist/index.html` to `dist/404.html` after the build. A project site lives under `/<repo>/`, so build with `EXPO_BASE_URL=/<repo>` ([`app.config.js`](app.config.js) turns it into `experiments.baseUrl`); a user/organization site or a custom domain needs no base URL. [`pages.yml`](.github/workflows/pages.yml) does all of this on every push to `main`.
+- **Cloudflare Pages / Netlify**: add the usual SPA fallback (`/* /index.html 200`).
+- **GitHub Pages**: copy `dist/index.html` to `dist/404.html` after the build. A project site lives under `/<repo>/`, so build with `BASE_PATH=/<repo>/` (`npm run build:pages` does it for `/lessonbook/`); a user/organization site or a custom domain needs no base path. [`pages.yml`](.github/workflows/pages.yml) does all of this on every push to `main`.
 
-`npm run build:web` also runs [`scripts/pwa.mjs`](scripts/pwa.mjs), which makes the site an installable, offline-capable PWA (details below). The hosted app is at <https://dodoflix.github.io/lessonbook/>. For Google sign-in on that host, the OAuth Web client needs the authorized JavaScript origin `https://dodoflix.github.io` and the redirect URI `https://dodoflix.github.io/lessonbook/oauth` (the redirect is always `<origin><base path>/oauth`).
+The hosted app is at <https://dodoflix.github.io/lessonbook/>. For Google sign-in on that host, the OAuth Web client needs the authorized JavaScript origin `https://dodoflix.github.io` and the redirect URI `https://dodoflix.github.io/lessonbook/oauth` (the redirect is always `<origin><base path>oauth`).
 
 ### Install and offline (PWA)
 
-The production web build can be installed (Chrome/Edge/Android: install icon or menu; iOS/iPadOS Safari: Share → Add to Home Screen) and then runs from its own window, offline. `scripts/pwa.mjs` writes `manifest.webmanifest` (id, start URL and scope are the base path, e.g. `/lessonbook/`), adds the manifest, theme-color and iOS tags to `index.html`, and generates `sw.js` with a precache list of the export: app shell, hashed JS/CSS, fonts, the `expo-sqlite` WASM and the legal pages. Icons are in [`public/icons`](public/icons), rendered from [`assets/icon.svg`](assets/icon.svg).
+The production build can be installed (Chrome/Edge/Android: install icon or menu; iOS/iPadOS Safari: Share → Add to Home Screen) and then runs from its own window, offline. `vite-plugin-pwa` (Workbox `generateSW`) writes the manifest (id, start URL and scope are the base path) and a service worker that precaches the app shell, hashed JS/CSS, fonts, the SQLite WASM and the legal pages, with a SPA navigation fallback. Icons are in [`public/icons`](public/icons), rendered from [`assets/icon.svg`](assets/icon.svg).
 
-- Page loads try the network first (4 s), so a new deploy is picked up; offline they come from the cache, deep links included. Everything else comes from the precache. Google sign-in and Drive requests are cross-origin and never touched by the service worker.
 - When a new version is ready the app shows **Update available · Reload**; nothing reloads on its own, so no unsaved edit is lost.
-- The service worker is registered only in production builds, so `npm run web` is unaffected.
+- Google sign-in and Drive requests are cross-origin and never touched by the service worker.
 - Sign-in from an installed app: Chrome and Edge keep the Google redirect inside the app window and return to `/oauth`, which is inside the PWA scope. iOS standalone web apps may hand the Google page to Safari; the return to `/oauth` then lands in Safari, not in the home-screen app (its storage is separate), so on iOS connect Google in Safari.
 
-## Try it / Testing
+## Try it
 
-| Where | How |
-| --- | --- |
-| Web | <https://dodoflix.github.io/lessonbook/> |
-| Android | Download `lessonbook-vX.Y.Z.apk` from the [latest release](https://github.com/dodoflix/lessonbook/releases/latest), open it and allow installs from unknown sources |
-| iPhone / iPad, or any phone with Expo Go | Open the Expo Go link in the release notes (see [docs/releasing.md](docs/releasing.md)). Native Google sign-in does not work in Expo Go; offline use does |
+<https://dodoflix.github.io/lessonbook/>
 
 Versions follow [SemVer](https://semver.org/) from [Conventional Commits](https://www.conventionalcommits.org/) (`feat:` bumps the minor version, `fix:` the patch) and are cut by merging the release PR. Details: [docs/releasing.md](docs/releasing.md).
 
@@ -94,7 +77,7 @@ Versions follow [SemVer](https://semver.org/) from [Conventional Commits](https:
 
 Without sync, everything stays on the device. To use several devices, open Settings → Sync → **Connect Google Account** (or do it during the first-launch welcome). Your data is stored in your own Google Drive's hidden `appDataFolder`, which only Lessonbook can read. Each device writes its own snapshot `lessonbook-<deviceId>.json` and merges the others, record by record, with a hybrid-logical-clock last-writer-wins rule. Backup files (Settings → Backup) work without any account.
 
-If you build the app yourself you bring your own free Google OAuth client ID: paste it in Settings → Sync → Advanced, or build with `EXPO_PUBLIC_GOOGLE_CLIENT_ID_WEB`, `EXPO_PUBLIC_GOOGLE_CLIENT_ID_IOS` and `EXPO_PUBLIC_GOOGLE_CLIENT_ID_ANDROID` (see [`.env.example`](.env.example)).
+If you build the app yourself you bring your own free Google OAuth client ID: paste it in Settings → Sync → Advanced, or build with `VITE_GOOGLE_CLIENT_ID` (see [`.env.example`](.env.example)).
 
 How it works and the step-by-step Google setup: [docs/sync.md](docs/sync.md).
 
@@ -114,16 +97,18 @@ No analytics, no telemetry, no Lessonbook accounts and no Lessonbook server. Rea
 
 ## Architecture
 
-Expo SDK 58, React Native 0.88, expo-router, TypeScript, `expo-sqlite`.
+Vite 8, React 19 (React Compiler), TypeScript, react-router 8, plain CSS with design tokens and CSS Modules, `@sqlite.org/sqlite-wasm` in a Web Worker.
 
 ```
-src/app                  routes (expo-router)
-src/db                   schema and migrations, db client, hybrid logical clock, settings, sample data
+src/main.tsx, App.tsx    entry, gates (database, onboarding), routes
+src/routes               one file per route (README.md lists owners)
+src/shell                responsive shell: sidebar / bottom tabs, database gate screens
+src/db                   schema and migrations, worker + db client, hybrid logical clock, settings, sample data
 src/domain               money, dates, charges, locale-aware formatting (pure logic)
-src/features/<slice>     screens and logic per feature: calendar, reminders, avatar, onboarding, capture, people, money
+src/features/<slice>     logic and UI per feature: calendar, reminders, avatar, onboarding, capture, people, money
 src/i18n                 translations (English, Turkish), t() / useT()
 src/sync                 Google Drive sync: engine, merge, snapshot, backup files
-src/ui                   theme, component kit, motion, celebrations
+src/ui                   tokens.css, global.css, component kit (`@/ui/kit`)
 ```
 
 Details, data model and sync design: [docs/architecture.md](docs/architecture.md).

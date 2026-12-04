@@ -1,0 +1,40 @@
+import { type ChangeEvent, type InputHTMLAttributes, type ReactNode, type TextareaHTMLAttributes, useId } from 'react';
+
+import styles from './Field.module.css';
+
+type Common = { label?: string; hint?: string; error?: string; onChangeText?: (text: string) => void };
+type InputProps = Common & { multiline?: false } & Omit<InputHTMLAttributes<HTMLInputElement>, 'children'>;
+type AreaProps = Common & { multiline: true } & Omit<TextareaHTMLAttributes<HTMLTextAreaElement>, 'children'>;
+
+/** Labeled text input (`multiline` → textarea). `onChangeText` is a shortcut for `onChange={(e) => fn(e.target.value)}`. */
+export function Field(props: InputProps | AreaProps): ReactNode {
+  const id = useId();
+  const { label, hint, error, onChangeText, multiline, className, onChange, ...rest } = props;
+  const note = error ?? hint;
+  const common = {
+    id,
+    className: [styles.input, className].filter(Boolean).join(' '),
+    'data-autofocus': rest.autoFocus || undefined,
+    'aria-invalid': error ? true : undefined,
+    'aria-describedby': note ? `${id}-note` : undefined,
+    onChange: (e: ChangeEvent<HTMLInputElement & HTMLTextAreaElement>) => {
+      (onChange as ((e: ChangeEvent<HTMLInputElement & HTMLTextAreaElement>) => void) | undefined)?.(e);
+      onChangeText?.(e.target.value);
+    },
+  };
+  return (
+    <div className={styles.field}>
+      {label ? (
+        <label htmlFor={id} className={styles.label}>
+          {label}
+        </label>
+      ) : null}
+      {multiline ? <textarea {...common} {...(rest as TextareaHTMLAttributes<HTMLTextAreaElement>)} /> : <input {...common} {...(rest as InputHTMLAttributes<HTMLInputElement>)} />}
+      {note ? (
+        <span id={`${id}-note`} className={error ? styles.error : styles.hint}>
+          {note}
+        </span>
+      ) : null}
+    </div>
+  );
+}

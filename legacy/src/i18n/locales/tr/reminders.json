@@ -1,0 +1,42 @@
+{
+  "channel": "Ders hatırlatıcıları",
+  "before": {
+    "title": "{{name}} · {{minutes}} dk sonra",
+    "body": "Ders saati {{time}}",
+    "bodyTopic": "Ders saati {{time}}. Geçen ders: {{topic}}"
+  },
+  "checkin": {
+    "title": "{{name}} dersi nasıl geçti?",
+    "body": "Tek dokunuşla kaydedin."
+  },
+  "test": {
+    "title": "Deneme hatırlatıcısı",
+    "body": "Hatırlatıcılarınız böyle görünecek."
+  },
+  "actions": {
+    "completed": "Yapıldı",
+    "cancelled": "İptal edildi"
+  },
+  "prompt": {
+    "title": "Ders hatırlatıcıları?",
+    "body": "Dersten önce hatırlatma, sonra kayıt sorusu.",
+    "later": "Şimdi değil",
+    "allow": "Bildirimlere izin ver"
+  },
+  "banner": {
+    "view": "Takvimi aç"
+  },
+  "settings": {
+    "title": "Hatırlatıcılar",
+    "before": "Dersten önce",
+    "off": "Kapalı",
+    "checkIn": "Dersten sonra",
+    "denied": "Bildirimler kapalı. Cihaz ayarlarından açın.",
+    "deniedWeb": "Tarayıcı ayarlarından engellenmiş.",
+    "unsupported": "Bu tarayıcıda desteklenmiyor.",
+    "allow": "Bildirimlere izin ver",
+    "openSettings": "Ayarları aç",
+    "test": "Deneme gönder",
+    "testSent": "Deneme gönderildi"
+  }
+}
