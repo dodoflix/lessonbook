@@ -1,6 +1,9 @@
 # Welcome → "This device only" → skip the rest → sample data. Ends on Today.
 appId: host.exp.Exponent
 ---
+- tapOn:
+    text: 'Open'
+    optional: true
 - runFlow:
     when:
       visible: 'Try again'

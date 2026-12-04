@@ -90,7 +90,7 @@ jobs:
             (xcrun simctl openurl "$UDID" "$URL" || true) &
             sleep 3
             maestro --device "$UDID" test .maestro/confirm-open.yaml > "$ART/confirm-open-$attempt.log" 2>&1 || true
-            for i in $(seq 1 16); do
+            for i in $(seq 1 24); do
               xcrun simctl io "$UDID" screenshot "$ART/wait/$attempt-$(printf %02d $i).png" || true
               grep -q "iOS Bundled" "$ART/metro.log" && break 2
               sleep 15

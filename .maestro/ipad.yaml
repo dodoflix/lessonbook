@@ -14,12 +14,22 @@ appId: host.exp.Exponent
 - tapOn:
     text: 'Close'
     optional: true
+- waitForAnimationToEnd
+- tapOn: 'Calendar'
+- waitForAnimationToEnd
+- takeScreenshot: 40-calendar
 - tapOn: 'Students'
 - waitForAnimationToEnd
 - takeScreenshot: 50-students
+- tapOn: '.*Mia Chen.*'
+- waitForAnimationToEnd
+- takeScreenshot: 51-student-detail
+- tapOn: 'Earnings'
+- waitForAnimationToEnd
+- takeScreenshot: 60-earnings
 - tapOn: 'Settings'
 - waitForAnimationToEnd
 - takeScreenshot: 70-settings
-- tapOn: '.*Currency.*'
+- tapOn: '.*USD.*'
 - waitForAnimationToEnd
 - takeScreenshot: 71-currency-select
