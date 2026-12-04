@@ -1,7 +1,11 @@
 name: iOS smoke
 
 # Manual: runs the app in Expo Go on iPhone and iPad simulators, drives it with Maestro, uploads screenshots + logs.
-on: workflow_dispatch
+on:
+  workflow_dispatch:
+  # Temporary: workflow_dispatch only works for workflows on the default branch; remove once merged.
+  push:
+    branches: [ios-smoke]
 
 jobs:
   smoke:
