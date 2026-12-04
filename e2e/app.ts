@@ -39,8 +39,13 @@ export class App {
     await this.tab(name).click();
   }
 
-  /** Dialog (sheet) currently open. */
+  /** The open sheet (outermost dialog: a picker opened from a sheet is nested inside it). */
   get sheet() {
+    return this.page.locator('dialog[open]').first();
+  }
+
+  /** Every open dialog, sheets and pickers. */
+  get dialogs() {
     return this.page.locator('dialog[open]');
   }
 

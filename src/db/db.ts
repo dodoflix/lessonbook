@@ -203,7 +203,8 @@ export function useQuery<T>(sql: string, params: Param[] = []): T[] | undefined 
   const key = sql + '\u0000' + JSON.stringify(params);
   useEffect(() => {
     let alive = true;
-    const go = () => query<T>(sql, params).then((r) => alive && setRows(r), (e) => console.error('useQuery', sql, e));
+    // A closed database (page unloading, or another tab took over) is expected, not an error worth logging.
+    const go = () => query<T>(sql, params).then((r) => alive && setRows(r), (e) => e.message !== 'Database closed' && console.error('useQuery', sql, e));
     go();
     const off = subscribe(go);
     return () => {

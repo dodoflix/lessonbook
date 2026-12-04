@@ -12,7 +12,7 @@ export const NOW = '2026-12-04T10:00:00+03:00';
 export const TODAY = '2026-12-04';
 
 interface Options {
-  /** Instant the page clock starts at (time still flows from there). */
+  /** The frozen instant: `Date` reports it all test long. Timers stay real (a faked requestAnimationFrame makes actionability checks flaky). */
   now: string;
   /** Console errors matching these are expected in this test (e.g. a mocked 403). */
   allowedErrors: RegExp[];
@@ -41,7 +41,7 @@ export const test = base.extend<Options & Fixtures>({
   context: async ({ context, now, allowedErrors }, use) => {
     const problems: string[] = [];
     watch(context, problems);
-    await context.clock.install({ time: new Date(now) });
+    await context.clock.setFixedTime(new Date(now));
     await use(context);
     const unexpected = problems.filter((p) => !allowedErrors.some((re) => re.test(p)));
     expect(unexpected, 'console errors / unhandled rejections').toEqual([]);
@@ -66,7 +66,7 @@ export const test = base.extend<Options & Fixtures>({
       const context = await browser.newContext({ viewport, locale, timezoneId, colorScheme, hasTouch, isMobile, deviceScaleFactor, serviceWorkers, reducedMotion, userAgent, baseURL });
       opened.push(context);
       watch(context, problems);
-      await context.clock.install({ time: new Date(now) });
+      await context.clock.setFixedTime(new Date(now));
       await (opts.google ?? google).install(context);
       const page = await context.newPage();
       page.on('console', (m) => /opfs-sahpool unavailable 7/.test(m.text()) && inMemory.add(page));
