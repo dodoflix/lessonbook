@@ -123,6 +123,8 @@ for (const c of COMBOS) {
         await openLog(app);
         await gates(page, 'log sheet (choose who)', 'dialog[open]');
         await pickOwner(app, t('settings.sample.groups.maths'));
+        // Save enables once the group's default length loads; its fade from disabled would otherwise race axe.
+        await expect(app.sheet.getByRole('button', { name: exact(t('common.actions.save')) })).toBeEnabled();
         await gates(page, 'log sheet (group)', 'dialog[open]');
         await expectStable(page, () => app.sheet.getByRole('button', { name: exact(t('capture.log.notes')) }).click(), 'log: add notes');
         await expectStable(page, () => app.sheet.getByRole('radio', { name: exact(t('capture.status.no_show')) }).click({ force: true }), 'log: status');
