@@ -9,19 +9,6 @@ dist-e2e/
 playwright-report/
 test-results/
 dev-dist/
-.expo/
-
-# Native
-.kotlin/
-*.orig.*
-*.jks
-*.p8
-*.p12
-*.key
-*.mobileprovision
-
-# Metro
-.metro-health-check*
 
 # debug
 npm-debug.*
@@ -39,10 +26,6 @@ yarn-error.*
 *.tsbuildinfo
 
 example
-
-# generated native folders
-/ios
-/android
 
 # local env (keep .env.example tracked)
 .env

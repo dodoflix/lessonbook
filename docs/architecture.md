@@ -60,7 +60,7 @@ Entities with an owner (`lessons`, `slots`, `events`, `syllabus_items`, `payment
 
 ## Reminders
 
-`src/features/reminders/plan.ts` is a pure planner: from the next 7 days of occurrences and the preferences it produces the notifications to hold: a reminder `before` minutes ahead (0 = off; default 10) and, if enabled, a check-in when the session ends. Cancelled and already-logged sessions get none; past fire times are dropped; at most 60 are kept (iOS allows 64 pending). Ids are deterministic (`<kind>:<occurrence key>`) and each carries a `sig`, so the scheduler only touches what changed.
+`src/features/reminders/plan.ts` is a pure planner: from the next 7 days of occurrences and the preferences it produces the notifications to hold: a reminder `before` minutes ahead (0 = off; default 10) and, if enabled, a check-in when the session ends. Cancelled and already-logged sessions get none; past fire times are dropped; at most 60 are kept. Ids are deterministic (`<kind>:<occurrence key>`) and each carries a `sig`, so the scheduler only touches what changed.
 
 `scheduler.ts` reconciles the plan with the platform backend (debounced; on start, foreground, data change, and every 6 hours since the window is short). Browsers cannot schedule notifications without a server, so the backend (`platform.ts`) keeps timers that live as long as the tab and shows an in-app banner when focused or a system notification otherwise. Every notification carries the data needed to act on it (`respond.ts`: open the logger for that occurrence, or cancel it). Preferences are device-local (`meta`).
 
@@ -106,7 +106,7 @@ flowchart LR
   EB <-->|"lessonbook-B.json"| T
 ```
 
-Every device writes only its own `lessonbook-<deviceId>.json` and reads the others', so there are no write conflicts at the file level. Sign-in is OAuth with a built-in client ID (`EXPO_PUBLIC_GOOGLE_CLIENT_ID_WEB`, `_IOS`, `_ANDROID`) or one the user pastes in Settings. Details, setup and limitations: [sync.md](sync.md). Backup files (`src/sync/backup.ts`) reuse the snapshot format and merge on restore.
+Every device writes only its own `lessonbook-<deviceId>.json` and reads the others', so there are no write conflicts at the file level. Sign-in is OAuth with a built-in client ID (`VITE_GOOGLE_CLIENT_ID`) or one the user pastes in Settings. Details, setup and limitations: [sync.md](sync.md). Backup files (`src/sync/backup.ts`) reuse the snapshot format and merge on restore.
 
 ## Internationalization
 

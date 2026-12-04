@@ -1,4 +1,4 @@
-Lessonbook is an offline-first PWA: Vite + React 19 (React Compiler) + TypeScript, deployed to GitHub Pages under `/lessonbook/`. The earlier Expo app is kept under `legacy/` for reference only (it no longer builds).
+Lessonbook is an offline-first PWA: Vite + React 19 (React Compiler) + TypeScript, deployed to GitHub Pages under `/lessonbook/`.
 
 ## Commands
 

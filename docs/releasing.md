@@ -11,5 +11,3 @@ Lessonbook is a web app: every push to `main` deploys to GitHub Pages ([`pages.y
 ## How testers get updates
 
 Open <https://dodoflix.github.io/lessonbook/> (or the installed PWA). A new deploy shows **Update available · Reload**; nothing reloads on its own, so no unsaved edit is lost. Installed apps look for a new version whenever they become visible again.
-
-The previous native release process (APK, EAS Update, signing key) is kept for reference in [`legacy/releasing-native.md`](../legacy/releasing-native.md).

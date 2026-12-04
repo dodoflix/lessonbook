@@ -27,7 +27,7 @@ Each device writes **only its own file**, `lessonbook-<deviceId>.json`, so two d
 ```json
 {
   "format": "lessonbook-sync", "version": 1, "schema": 1,
-  "deviceId": "a6eff532", "deviceName": "Pixel 9", "exportedAt": "2026-12-04T10:00:00.000Z",
+  "deviceId": "a6eff532", "deviceName": "Win32", "exportedAt": "2026-12-04T10:00:00.000Z",
   "tables": { "students": [ { "id": "…", "updated_at": "1796333325727.0000.a6eff532", "deleted": 0, "name": "…" } ], "...": [] }
 }
 ```
@@ -73,7 +73,7 @@ Release builds can ship with a built-in Google client ID so users only tap **Con
    Google accepts plain-HTTP redirects only for `http://localhost`, not for other hostnames such as `sync.localhost`, so sign in from `http://localhost:5173` when developing.
 6. Give the client ID to the app, either way:
    - **In the app (per device):** Settings → Sync → **Advanced** → paste the client ID. It overrides a built-in one.
-   - **At build time:** copy `.env.example` to `.env.local` and set `VITE_GOOGLE_CLIENT_ID`, then restart the dev server (Vite inlines it at build time). For GitHub Pages set the repository variable `VITE_GOOGLE_CLIENT_ID` (renamed from `EXPO_PUBLIC_GOOGLE_CLIENT_ID_WEB`). Client IDs are public identifiers, not secrets.
+   - **At build time:** copy `.env.example` to `.env.local` and set `VITE_GOOGLE_CLIENT_ID`, then restart the dev server (Vite inlines it at build time). For GitHub Pages set the repository variable `VITE_GOOGLE_CLIENT_ID`. Client IDs are public identifiers, not secrets.
 
 Without any client ID Settings shows the **Advanced** field expanded and the connect button disabled until you paste one.
 
@@ -95,4 +95,4 @@ Avoid `Cross-Origin-Opener-Policy: same-origin` on your host: it is unnecessary 
 - **Free-tier Google quotas** are far above what this app uses (a handful of small requests per sync).
 - **Web access tokens last about an hour** (no refresh token), so a tab left open overnight needs one tap to continue.
 - **Testing-mode Google projects** expire refresh tokens after 7 days (see setup, step 4).
-- Native sign-in and secure token storage were not run on a device or simulator in this environment; the web flow, the merge engine and the Drive client (against a fake) are covered by tests and browser checks.
+- Sign-in is the web flow only; it, the merge engine and the Drive client (against a fake) are covered by tests and browser checks.

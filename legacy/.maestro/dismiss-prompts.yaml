@@ -1,6 +1,0 @@
-# Sample data schedules reminders, which makes the app offer notifications once; decline it.
-appId: host.exp.Exponent
----
-- tapOn:
-    text: 'Not now'
-    optional: true
