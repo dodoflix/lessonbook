@@ -4,6 +4,7 @@ import { useSearchParams } from 'react-router';
 import { save, useFirst, useQuery } from '@/db/db';
 import type { Student } from '@/db/schema';
 import { parseMoney } from '@/domain/money';
+import { typedAmount } from '@/features/money/amount';
 import { AvatarCreator } from '@/features/avatar';
 import { avatarFromSeed, parseAvatar, randomAvatar, serializeAvatar } from '@/features/avatar/spec';
 import { deleteStudent } from '@/features/people/data';
@@ -28,7 +29,7 @@ function Body({ initial, nextColor }: { initial: Student | null; nextColor: numb
   const [name, setName] = useState(initial?.name ?? '');
   const [subject, setSubject] = useState(initial?.subject ?? '');
   const [color, setColor] = useState(initial?.color ?? nextColor % 8);
-  const [rate, setRate] = useState(initial?.rate_cents != null ? String(initial.rate_cents / 100) : '');
+  const [rate, setRate] = useState(initial?.rate_cents != null ? typedAmount(initial.rate_cents) : '');
   const [guardianName, setGuardianName] = useState(initial?.guardian_name ?? '');
   const [guardianContact, setGuardianContact] = useState(initial?.guardian_contact ?? '');
   const [contact, setContact] = useState(initial?.contact ?? '');

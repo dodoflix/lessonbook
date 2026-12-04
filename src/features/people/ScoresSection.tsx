@@ -4,7 +4,7 @@ import { remove, save } from '@/db/db';
 import type { Assessment } from '@/db/schema';
 import { today } from '@/domain/dates';
 import { useFormat } from '@/domain/format';
-import { useT } from '@/i18n';
+import { localeTag, useT } from '@/i18n';
 import { Button, Capped, Card, DateField, Field, ListRow, Section, Text } from '@/ui/kit';
 
 import { num, scorePct, scoreTrend } from './logic';
@@ -12,6 +12,8 @@ import styles from './sections.module.css';
 
 const parse = (s: string) => Number(s.trim().replace(',', '.'));
 const BAR = 40;
+/** A score as typed in the active language ("7,5" tr), no grouping; `parse` reads it back. */
+const typed = (n: number) => n.toLocaleString(localeTag(), { useGrouping: false, maximumFractionDigits: 4 });
 
 /** Assessments (loaded by the screen) with inline add/edit, a percentage per score and a minimal bar trend. */
 export function ScoresSection({ studentId, rows }: { studentId: string; rows: Assessment[] }) {
@@ -72,8 +74,8 @@ function ScoreForm({ studentId, initial, defaultMax, onDone }: { studentId: stri
   const t = useT();
   const [title, setTitle] = useState(initial?.title ?? '');
   const [date, setDate] = useState(initial?.date ?? today());
-  const [score, setScore] = useState(initial ? String(initial.score) : '');
-  const [max, setMax] = useState(String(initial?.max_score ?? defaultMax ?? 100));
+  const [score, setScore] = useState(initial ? typed(initial.score) : '');
+  const [max, setMax] = useState(typed(initial?.max_score ?? defaultMax ?? 100));
   const valid = score.trim() !== '' && Number.isFinite(parse(score)) && parse(max) > 0;
 
   const submit = async () => {

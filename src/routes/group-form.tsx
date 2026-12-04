@@ -4,6 +4,7 @@ import { useSearchParams } from 'react-router';
 import { remove, save, transaction, useFirst, useQuery } from '@/db/db';
 import type { Group, GroupBilling, Student } from '@/db/schema';
 import { parseMoney } from '@/domain/money';
+import { typedAmount } from '@/features/money/amount';
 import { deleteGroup } from '@/features/people/data';
 import { ColorField, ConfirmDelete, FormBody, RateField, SubjectField } from '@/features/people/ui';
 import styles from '@/features/people/ui.module.css';
@@ -30,7 +31,7 @@ function Body({ initial, nextColor, students, memberIds }: { initial: Group | nu
   const [name, setName] = useState(initial?.name ?? '');
   const [subject, setSubject] = useState(initial?.subject ?? '');
   const [color, setColor] = useState(initial?.color ?? nextColor % 8);
-  const [rate, setRate] = useState(initial?.rate_cents != null ? String(initial.rate_cents / 100) : '');
+  const [rate, setRate] = useState(initial?.rate_cents != null ? typedAmount(initial.rate_cents) : '');
   const [billing, setBilling] = useState<GroupBilling>(initial?.billing ?? 'group');
   const [picked, setPicked] = useState(new Set(memberIds));
   const [busy, setBusy] = useState(false);
