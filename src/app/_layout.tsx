@@ -12,6 +12,7 @@ import { openDb } from '@/db/db';
 import { restoreOnboarded, useOnboarded } from '@/features/onboarding/state';
 import { ReminderHost } from '@/features/reminders';
 import { restoreLanguage, t } from '@/i18n';
+import { UpdateToast } from '@/pwa/UpdateToast';
 import { startSync } from '@/sync/manager';
 import { CelebrationHost } from '@/ui/celebrate';
 import { Button, EmptyState, Loading, Text } from '@/ui/kit';
@@ -95,6 +96,7 @@ export default function RootLayout() {
       </Stack>
       <ReminderHost />
       <CelebrationHost />
+      <UpdateToast />
     </ThemeProvider>
   );
 }

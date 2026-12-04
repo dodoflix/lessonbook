@@ -20,5 +20,9 @@
     "empty": "No match"
   },
   "more": "Show all {{count}}",
-  "less": "Show less"
+  "less": "Show less",
+  "update": {
+    "title": "Update available",
+    "reload": "Reload"
+  }
 }

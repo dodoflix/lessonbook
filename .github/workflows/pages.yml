@@ -27,7 +27,8 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
-      - run: npx expo export --platform web
+      # Exports the site, then scripts/pwa.mjs adds the manifest, install tags and the service worker (offline precache).
+      - run: npm run build:web
         env:
           EXPO_BASE_URL: /lessonbook
           EXPO_PUBLIC_GOOGLE_CLIENT_ID_WEB: ${{ vars.EXPO_PUBLIC_GOOGLE_CLIENT_ID_WEB }}

@@ -69,7 +69,16 @@ The app is a single-page app (`web.output` is `single`), so unknown paths must s
 - **Cloudflare Pages**: serves `index.html` for unknown paths when there is no `404.html`, so nothing to configure.
 - **GitHub Pages**: copy `dist/index.html` to `dist/404.html` after the build. A project site lives under `/<repo>/`, so build with `EXPO_BASE_URL=/<repo>` ([`app.config.js`](app.config.js) turns it into `experiments.baseUrl`); a user/organization site or a custom domain needs no base URL. [`pages.yml`](.github/workflows/pages.yml) does all of this on every push to `main`.
 
-The hosted app is at <https://dodoflix.github.io/lessonbook/>. For Google sign-in on that host, the OAuth Web client needs the authorized JavaScript origin `https://dodoflix.github.io` and the redirect URI `https://dodoflix.github.io/lessonbook/oauth` (the redirect is always `<origin><base path>/oauth`).
+`npm run build:web` also runs [`scripts/pwa.mjs`](scripts/pwa.mjs), which makes the site an installable, offline-capable PWA (details below). The hosted app is at <https://dodoflix.github.io/lessonbook/>. For Google sign-in on that host, the OAuth Web client needs the authorized JavaScript origin `https://dodoflix.github.io` and the redirect URI `https://dodoflix.github.io/lessonbook/oauth` (the redirect is always `<origin><base path>/oauth`).
+
+### Install and offline (PWA)
+
+The production web build can be installed (Chrome/Edge/Android: install icon or menu; iOS/iPadOS Safari: Share → Add to Home Screen) and then runs from its own window, offline. `scripts/pwa.mjs` writes `manifest.webmanifest` (id, start URL and scope are the base path, e.g. `/lessonbook/`), adds the manifest, theme-color and iOS tags to `index.html`, and generates `sw.js` with a precache list of the export: app shell, hashed JS/CSS, fonts, the `expo-sqlite` WASM and the legal pages. Icons are in [`public/icons`](public/icons), rendered from [`assets/icon.svg`](assets/icon.svg).
+
+- Page loads try the network first (4 s), so a new deploy is picked up; offline they come from the cache, deep links included. Everything else comes from the precache. Google sign-in and Drive requests are cross-origin and never touched by the service worker.
+- When a new version is ready the app shows **Update available · Reload**; nothing reloads on its own, so no unsaved edit is lost.
+- The service worker is registered only in production builds, so `npm run web` is unaffected.
+- Sign-in from an installed app: Chrome and Edge keep the Google redirect inside the app window and return to `/oauth`, which is inside the PWA scope. iOS standalone web apps may hand the Google page to Safari; the return to `/oauth` then lands in Safari, not in the home-screen app (its storage is separate), so on iOS connect Google in Safari.
 
 ## Try it / Testing
 

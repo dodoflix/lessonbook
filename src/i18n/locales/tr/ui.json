@@ -20,5 +20,9 @@
     "empty": "Sonuç yok"
   },
   "more": "Tümünü göster ({{count}})",
-  "less": "Daha az göster"
+  "less": "Daha az göster",
+  "update": {
+    "title": "Güncelleme var",
+    "reload": "Yenile"
+  }
 }
