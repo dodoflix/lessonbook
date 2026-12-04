@@ -155,17 +155,27 @@ export async function remove(table: TableName, id: string): Promise<void> {
   notify();
 }
 
-/** Run several writes atomically; listeners are notified once at the end. */
-export async function transaction(fn: () => Promise<void>): Promise<void> {
-  batching++;
-  try {
-    await getDb().withTransactionAsync(fn);
-  } finally {
-    if (--batching === 0 && pending) {
-      pending = false;
-      notify();
+let txQueue: Promise<unknown> = Promise.resolve();
+
+/**
+ * Run fn atomically, one transaction at a time: SQLite has one transaction per connection, so two
+ * overlapping withTransactionAsync calls would BEGIN/COMMIT over each other ("no transaction is active").
+ * Listeners are notified once at the end. Do not call transaction() from inside fn (it would wait on itself).
+ */
+export function transaction(fn: () => Promise<void>): Promise<void> {
+  const run = txQueue.then(async () => {
+    batching++;
+    try {
+      await getDb().withTransactionAsync(fn);
+    } finally {
+      if (--batching === 0 && pending) {
+        pending = false;
+        notify();
+      }
     }
-  }
+  });
+  txQueue = run.catch(() => undefined);
+  return run;
 }
 
 // ---- local-only metadata (never synced) -----------------------------------

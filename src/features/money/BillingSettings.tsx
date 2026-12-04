@@ -1,9 +1,11 @@
 import { useState } from 'react';
 import { View } from 'react-native';
 
+import { useFirst } from '@/db/db';
 import { setSetting, useSettings } from '@/db/settings';
 import { parseMoney } from '@/domain/money';
 import { useT } from '@/i18n';
+import { setPayday } from './payday';
 import { PaydayField } from './PaydayField';
 import { Field, Segmented, Text } from '@/ui/kit';
 import { space, useTheme } from '@/ui/theme';
@@ -13,6 +15,8 @@ export function BillingSettings() {
   const t = useT();
   const { c } = useTheme();
   const s = useSettings();
+  // Until a payday day is saved nothing is selected and nothing auto-settles.
+  const daySaved = !!useFirst<{ id: string }>("SELECT id FROM settings WHERE id = 'paydayDay' AND deleted = 0");
   const [rate, setRate] = useState<string | null>(null);
   const [minutes, setMinutes] = useState<string | null>(null);
   const lesson = s.billingUnit === 'lesson';
@@ -72,10 +76,10 @@ export function BillingSettings() {
             { value: 'per_account', label: t('money.billing.perAccount') },
             { value: 'payday', label: t('money.billing.payday') },
           ]}
-          onChange={(v) => setSetting('payMode', v)}
+          onChange={(v) => void setPayday({ payMode: v })}
         />
         {s.payMode === 'payday' ? (
-          <PaydayField label={t('money.billing.day')} lastLabel={t('money.billing.lastDay')} value={s.paydayDay} onChange={(day) => setSetting('paydayDay', day)} />
+          <PaydayField label={t('money.billing.day')} lastLabel={t('money.billing.lastDay')} value={daySaved ? s.paydayDay : null} onChange={(day) => void setPayday({ paydayDay: day })} />
         ) : null}
       </View>
     </>

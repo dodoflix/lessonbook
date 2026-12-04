@@ -85,6 +85,9 @@ export function openPeriod(paydayDay: number, today: string, done: string[]): Ra
  */
 export const PAYDAY_AUTO = 'payday_auto';
 
+/** Method of an auto payday dropped because the payday schedule changed (tombstoned; not an undo). */
+export const PAYDAY_RESET = 'payday_reset';
+
 /** `payments` with every auto payday's amount replaced by what its period earned (`earned` sums charges in a date range). */
 export function resolvePaydays<P extends { id: string; date: string; method: string; amount_cents: number }>(payments: P[], paydayDay: number, earned: (period: Range) => number): P[] {
   const dates = payments.filter((p) => isPaydayId(p.id)).map((p) => p.date).sort();

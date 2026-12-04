@@ -128,3 +128,18 @@ describe("resolvePaydays", () => {
     expect(out[1].amount_cents).toBe(2000 + 400); // Feb 16 .. Mar 10
   });
 });
+
+describe("changing the payday day", () => {
+  const earned = () => 1000;
+  it("drops the old schedule's auto payday: switching 1 → 15 records no payday on the 1st and the open period is Nov 16 – Dec 15", () => {
+    const now = "2026-12-04";
+    const onFirst = duePaydays(1, startingSince(1, now), now, [], [], earned);
+    expect(onFirst.map((p) => p.date)).toEqual(["2026-12-01"]);
+
+    // setPayday tombstones the unconfirmed Dec 1 row as a reset (not an undo) and recomputes `since`,
+    // so the new schedule settles as if the 1st never existed.
+    const on15th = duePaydays(15, startingSince(15, now), now, [], [], earned);
+    expect(on15th.map((p) => p.date)).toEqual(["2026-11-15"]);
+    expect(openPeriod(15, now, on15th.map((p) => p.date))).toEqual({ from: "2026-11-16", to: "2026-12-15" });
+  });
+});
