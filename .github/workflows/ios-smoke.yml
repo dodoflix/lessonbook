@@ -65,7 +65,9 @@ jobs:
           done
           xcrun simctl get_app_container "$UDID" host.exp.Exponent
           for _ in $(seq 1 150); do curl -fs localhost:8081/status | grep -q running && break; sleep 2; done
-          # expo's own `simctl openurl` can time out while the fresh install settles; open the project again, with retries.
+          # expo's own `simctl openurl` can fire before Metro listens (Expo Go then sits on "Could not connect") or time out
+          # while the fresh install settles: restart Expo Go and open the project again, with retries.
+          xcrun simctl terminate "$UDID" host.exp.Exponent || true
           for i in 1 2 3 4 5; do
             xcrun simctl openurl "$UDID" "exp://127.0.0.1:8081?__expo_disable_fab=1&__expo_disable_onboarding=1" & OPEN=$!
             for _ in $(seq 1 30); do kill -0 $OPEN 2>/dev/null || break; sleep 2; done

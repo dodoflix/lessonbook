@@ -1,6 +1,11 @@
 # Welcome → "This device only" → skip the rest → sample data. Ends on Today.
 appId: host.exp.Exponent
 ---
+- runFlow:
+    when:
+      visible: 'Try again'
+    commands:
+      - tapOn: 'Try again'
 - extendedWaitUntil:
     visible: 'Continue'
     timeout: 120000

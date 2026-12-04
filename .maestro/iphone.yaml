@@ -27,27 +27,24 @@ appId: host.exp.Exponent
 - tapOn: 'Students'
 - waitForAnimationToEnd
 - takeScreenshot: 50-students
-- tapOn: 'Mia Chen'
+- tapOn: '.*Mia Chen.*'
 - waitForAnimationToEnd
 - takeScreenshot: 51-student-detail
-- tapOn:
-    text: 'Back'
-    optional: true
 - tapOn: 'Earnings'
 - waitForAnimationToEnd
 - takeScreenshot: 60-earnings
 - tapOn: 'Settings'
 - waitForAnimationToEnd
 - takeScreenshot: 70-settings
-- tapOn: 'Currency'
+- tapOn: '.*Currency.*'
 - waitForAnimationToEnd
 - takeScreenshot: 71-currency-select
 - tapOn:
     text: 'Close'
     optional: true
 - scrollUntilVisible:
-    element: 'After class'
+    element: '.*After class.*'
 - takeScreenshot: 72-settings-reminders
-- tapOn: 'After class'
+- tapOn: '.*After class.*'
 - waitForAnimationToEnd
 - takeScreenshot: 73-settings-switch-toggled

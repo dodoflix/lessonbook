@@ -19,6 +19,6 @@ appId: host.exp.Exponent
 - tapOn: 'Settings'
 - waitForAnimationToEnd
 - takeScreenshot: 70-settings
-- tapOn: 'Currency'
+- tapOn: '.*Currency.*'
 - waitForAnimationToEnd
 - takeScreenshot: 71-currency-select
