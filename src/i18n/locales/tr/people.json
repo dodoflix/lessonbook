@@ -104,6 +104,8 @@
     "rate": "Saatlik ücret",
     "rateDefault": "Varsayılan {{rate}}/saat",
     "rateNone": "Ücret yok",
+    "unitHour": "/saat",
+    "unitLesson": "/ders",
     "rateInvalid": "Geçersiz tutar",
     "more": "Ayrıntı ekle",
     "guardianName": "Veli",

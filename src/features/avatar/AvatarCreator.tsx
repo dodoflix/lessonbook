@@ -108,7 +108,7 @@ export function AvatarCreator({ value, onChange }: { value: AvatarSpec; onChange
       </div>
       <div className={styles.panels}>
         {TABS.map((id) => (
-          <div key={id} className={styles.panel} hidden={tab !== id}>
+          <div key={id} className={[styles.panel, tab !== id && styles.off].filter(Boolean).join(' ')} inert={tab !== id}>
             {panels[id]}
           </div>
         ))}

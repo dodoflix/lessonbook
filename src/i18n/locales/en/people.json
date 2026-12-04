@@ -104,6 +104,8 @@
     "rate": "Hourly rate",
     "rateDefault": "Default {{rate}}/h",
     "rateNone": "No rate",
+    "unitHour": "/h",
+    "unitLesson": "/lesson",
     "rateInvalid": "Invalid amount",
     "more": "Add details",
     "guardianName": "Parent",

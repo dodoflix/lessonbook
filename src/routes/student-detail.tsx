@@ -1,3 +1,8 @@
-import { PagePlaceholder } from './Placeholder';
+import { useParams } from 'react-router';
 
-export const StudentDetail = () => <PagePlaceholder name="Student" section="students" />;
+import { StudentDetail as Body } from '@/features/people/StudentDetail';
+
+export function StudentDetail() {
+  const { id = '' } = useParams();
+  return <Body key={id} id={id} />;
+}

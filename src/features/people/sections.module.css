@@ -1,0 +1,30 @@
+.badges { display: flex; flex-wrap: wrap; gap: var(--space-xs); justify-content: flex-end; max-width: 160px; }
+
+.trend { display: flex; align-items: flex-end; gap: 6px; height: 40px; margin-bottom: var(--space-xs); }
+.bar { flex: 1; max-width: 28px; border-radius: 6px; background: var(--border); }
+.bar.last { background: var(--accent-solid); }
+.trendNote { margin-left: var(--space-sm); }
+
+.form { display: flex; flex-direction: column; gap: var(--space-md); }
+.formCard { margin-bottom: var(--space-sm); }
+.pair { display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-md); }
+.buttons { display: flex; gap: var(--space-sm); }
+.buttons > :first-child { flex: 1; }
+
+.syllabusHead { display: flex; flex-direction: column; gap: var(--space-sm); margin-bottom: var(--space-sm); }
+.item { display: flex; align-items: center; gap: var(--space-xs); min-height: 48px; }
+.tick { flex: 1; min-width: 0; display: flex; align-items: center; gap: var(--space-md); min-height: 48px; text-align: left; color: var(--text); }
+.tick .box { color: var(--faint); flex: none; display: inline-flex; }
+.tick[aria-pressed='true'] .box { color: var(--accent); }
+.tick[aria-pressed='true'] .title { color: var(--muted); }
+.itemText { display: flex; flex-direction: column; min-width: 0; overflow-wrap: anywhere; }
+.add { display: flex; gap: var(--space-sm); align-items: center; margin-top: var(--space-sm); }
+.add > :first-child { flex: 1; min-width: 0; }
+
+.last { display: flex; flex-direction: column; gap: var(--space-xs); }
+.hw { display: flex; flex-direction: column; gap: var(--space-sm); margin-top: var(--space-sm); }
+.chips { display: flex; flex-wrap: wrap; gap: var(--space-sm); }
+.lines { overflow-wrap: anywhere; }
+
+.member { display: flex; align-items: center; }
+.member > :first-child { flex: 1; min-width: 0; }

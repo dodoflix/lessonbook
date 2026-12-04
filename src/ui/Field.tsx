@@ -2,18 +2,18 @@ import { type ChangeEvent, type InputHTMLAttributes, type ReactNode, type Textar
 
 import styles from './Field.module.css';
 
-type Common = { label?: string; hint?: string; error?: string; onChangeText?: (text: string) => void };
+type Common = { label?: string; hint?: string; error?: string; /** Unit shown inside the input's end (e.g. "$/h"). */ suffix?: string; onChangeText?: (text: string) => void };
 type InputProps = Common & { multiline?: false } & Omit<InputHTMLAttributes<HTMLInputElement>, 'children'>;
 type AreaProps = Common & { multiline: true } & Omit<TextareaHTMLAttributes<HTMLTextAreaElement>, 'children'>;
 
 /** Labeled text input (`multiline` → textarea). `onChangeText` is a shortcut for `onChange={(e) => fn(e.target.value)}`. */
 export function Field(props: InputProps | AreaProps): ReactNode {
   const id = useId();
-  const { label, hint, error, onChangeText, multiline, className, onChange, ...rest } = props;
+  const { label, hint, error, suffix, onChangeText, multiline, className, onChange, ...rest } = props;
   const note = error ?? hint;
   const common = {
     id,
-    className: [styles.input, className].filter(Boolean).join(' '),
+    className: [styles.input, suffix && styles.withSuffix, className].filter(Boolean).join(' '),
     'data-autofocus': rest.autoFocus || undefined,
     'aria-invalid': error ? true : undefined,
     'aria-describedby': note ? `${id}-note` : undefined,
@@ -29,7 +29,18 @@ export function Field(props: InputProps | AreaProps): ReactNode {
           {label}
         </label>
       ) : null}
-      {multiline ? <textarea {...common} {...(rest as TextareaHTMLAttributes<HTMLTextAreaElement>)} /> : <input {...common} {...(rest as InputHTMLAttributes<HTMLInputElement>)} />}
+      {multiline ? (
+        <textarea {...common} {...(rest as TextareaHTMLAttributes<HTMLTextAreaElement>)} />
+      ) : suffix ? (
+        <div className={styles.suffixWrap}>
+          <input {...common} {...(rest as InputHTMLAttributes<HTMLInputElement>)} />
+          <span className={styles.suffix} aria-hidden>
+            {suffix}
+          </span>
+        </div>
+      ) : (
+        <input {...common} {...(rest as InputHTMLAttributes<HTMLInputElement>)} />
+      )}
       {note ? (
         <span id={`${id}-note`} className={error ? styles.error : styles.hint}>
           {note}
