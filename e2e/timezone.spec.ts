@@ -35,7 +35,7 @@ test.describe('America/New_York across the November DST change', () => {
     await app.seedSample();
     await expect(page.getByText('Sunday, November 1, 2026')).toBeVisible();
     await app.go('calendar');
-    const noah = () => page.getByRole('main').getByRole('button', { name: /^Noah Johnson, 5:00 PM ?[–-] ?5:30 PM/ });
+    const noah = () => page.getByRole('main').getByRole('button', { name: /^Noah Johnson( |$)/, description: /^5:00 PM ?[–-] ?5:30 PM/ });
     await expect(noah()).toBeVisible(); // Fri Oct 30 (EDT)
     await page.getByRole('button', { name: t('calendar.nextWeek') }).click();
     await expect(noah()).toBeVisible(); // Fri Nov 6 (EST): still 5 PM
@@ -46,7 +46,7 @@ test.describe('America/New_York across the November DST change', () => {
     await choose(page, t('capture.owner.title'), 'Mia Chen', undefined, app.sheet);
     await app.sheet.getByLabel(t('calendar.form.startTime'), { exact: true }).fill('01:30');
     await saveSheet(app);
-    await expect(page.getByRole('main').getByRole('button', { name: /^Mia Chen, 1:30 AM ?[–-] ?2:30 AM/ })).toBeVisible();
+    await expect(page.getByRole('main').getByRole('button', { name: /^Mia Chen( |$)/, description: /^1:30 AM ?[–-] ?2:30 AM/ })).toBeVisible();
 
     const [download]: [Download, void] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: t('calendar.export') }).click()]);
     const chunks: Buffer[] = [];

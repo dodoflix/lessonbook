@@ -31,7 +31,8 @@ async function settlesWithoutShift(page: Page, load: () => Promise<unknown>, lab
 
 for (const c of COMBOS) {
   test.describe(`screens (${c.name})`, () => {
-    test.use({ locale: c.locale, colorScheme: c.colorScheme });
+    // Firefox cancels in-flight font downloads when a step switches language: not an app error.
+    test.use({ locale: c.locale, colorScheme: c.colorScheme, allowedErrors: [/downloadable font/] });
 
     test('onboarding steps', async ({ page, app, t }) => {
       await app.open();
@@ -132,7 +133,7 @@ for (const c of COMBOS) {
         await expectStable(page, () => pickRadio(app.sheet.getByRole('radio', { name: exact(t('calendar.form.weekly')) })), 'schedule: weekly');
         await gates(page, 'schedule sheet (weekly)', 'dialog[open]');
         await closeSheet(app);
-        await page.getByRole('main').getByRole('button', { name: has('Noah Johnson, ') }).first().click();
+        await page.getByRole('main').getByRole('button', { name: /^Noah Johnson( |$)/ }).first().click();
         await gates(page, 'session sheet', 'dialog[open]');
       });
     });
