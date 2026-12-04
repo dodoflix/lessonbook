@@ -1,6 +1,7 @@
 import { useMemo } from 'react';
 import { View } from 'react-native';
 
+import { currencySymbol } from '@/domain/money';
 import { LANGUAGES, localeTag, useLanguage, useT } from '@/i18n';
 
 import { Select, type SelectSection } from './Select';
@@ -61,24 +62,18 @@ export function useCurrencySections(current: string): SelectSection[] {
   const lang = useLanguage();
   return useMemo(() => {
     const tag = localeTag();
-    const names = new Intl.DisplayNames(tag, { type: 'currency' });
-    const everyName = LANGUAGES.map((l) => new Intl.DisplayNames(l.defaultTag, { type: 'currency' }));
+    // Intl.DisplayNames is missing on Hermes: then rows show the code only.
+    const named = typeof Intl.DisplayNames === 'function';
+    const names = named ? new Intl.DisplayNames(tag, { type: 'currency' }) : null;
+    const everyName = named ? LANGUAGES.map((l) => new Intl.DisplayNames(l.defaultTag, { type: 'currency' })) : [];
     const option = (code: string) => ({
       value: code,
       label: code,
-      subtitle: names.of(code) ?? code,
+      subtitle: names?.of(code),
       keywords: everyName.map((n) => n.of(code)).join(' '),
       leading: (
         <Mark
-          symbol={
-            new Intl.NumberFormat(tag, {
-              style: 'currency',
-              currency: code,
-              currencyDisplay: 'narrowSymbol',
-            })
-              .formatToParts(0)
-              .find((p) => p.type === 'currency')?.value ?? code
-          }
+          symbol={currencySymbol(code)}
         />
       ),
     });

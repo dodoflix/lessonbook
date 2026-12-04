@@ -1,7 +1,8 @@
 import { localeTag } from './index';
 
 /** Case/diacritic-insensitive key: "irmak" finds "Irmak", "ırmak" and "İrmak"; "sule" finds "Şule". */
-export const fold = (s: string) => s.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase().replace(/ı/g, 'i');
+// Combining-mark range instead of \p{M}, and normalize guarded: both are shaky on Hermes.
+export const fold = (s: string) => (s.normalize?.('NFD') ?? s).replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/ı/g, 'i');
 
 /** True when `text` contains `query` ignoring case and diacritics; an empty query matches everything. */
 export function matchesSearch(text: string, query: string): boolean {

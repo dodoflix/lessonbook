@@ -32,7 +32,6 @@ export const getLanguage = () => lang;
 export function setLanguage(next: Language) {
   if (next === lang) return;
   lang = next;
-  plurals = new Intl.PluralRules(localeTag());
   listeners.forEach((fn) => fn());
 }
 
@@ -48,7 +47,15 @@ export function localeTag(): string {
   return LANGUAGES.find((l) => l.code === lang)!.defaultTag;
 }
 
-let plurals = new Intl.PluralRules(localeTag());
+// Hermes (React Native's engine) has no Intl.PluralRules; en and tr only use one/other, so fall back to that.
+const pluralRules = new Map<string, Intl.PluralRules>();
+function pluralCategory(n: number): string {
+  if (typeof Intl.PluralRules !== 'function') return n === 1 ? 'one' : 'other';
+  const tag = localeTag();
+  let r = pluralRules.get(tag);
+  if (!r) pluralRules.set(tag, (r = new Intl.PluralRules(tag)));
+  return r.select(n);
+}
 
 function lookup(tree: Tree | undefined, key: string): string | undefined {
   let node: string | Tree | undefined = tree;
@@ -62,7 +69,7 @@ function lookup(tree: Tree | undefined, key: string): string | undefined {
 function resolve(language: Language, key: string, vars?: Vars): string | undefined {
   const tree = RESOURCES[language] as Tree;
   if (vars && typeof vars.count === 'number') {
-    const plural = lookup(tree, `${key}_${plurals.select(vars.count)}`) ?? lookup(tree, `${key}_other`);
+    const plural = lookup(tree, `${key}_${pluralCategory(vars.count)}`) ?? lookup(tree, `${key}_other`);
     if (plural) return plural;
   }
   return lookup(tree, key);

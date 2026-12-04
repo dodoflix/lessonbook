@@ -56,7 +56,7 @@ export function formatMoney(cents: number, currency: string): string {
 export function parseMoney(input: string): number | null {
   let s = input.replace(/[^\d.,-]/g, '');
   if (!/\d/.test(s)) return null;
-  const dec = new Intl.NumberFormat(localeTag()).formatToParts(1.1).find((p) => p.type === 'decimal')?.value ?? '.';
+  const dec = (1.1).toLocaleString(localeTag()).replace(/\d/g, '')[0] ?? '.'; // not formatToParts: missing on Hermes
   const other = dec === ',' ? '.' : ',';
   if (s.includes(dec)) {
     s = s.split(other).join('');
@@ -75,4 +75,9 @@ export function formatDuration(min: number): string {
   const m = min % 60;
   if (!h) return t('common.duration.m', { m });
   return m ? t('common.duration.hm', { h, m }) : t('common.duration.h', { h });
+}
+
+/** Currency symbol in the active locale, e.g. "₺", "$", "€" (falls back to the code). */
+export function currencySymbol(currency: string): string {
+  return formatMoney(0, currency).replace(/[\d.,\s\u00a0\u202f-]/g, '') || currency;
 }

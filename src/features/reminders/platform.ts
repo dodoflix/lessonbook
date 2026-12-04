@@ -22,7 +22,12 @@ const toPermission = (p: Notifications.NotificationPermissionsStatus): Permissio
 // Channel and category carry translated text, so they are (re)declared on every apply to follow the language.
 async function declare() {
   if (Platform.OS === 'android') {
-    await Notifications.setNotificationChannelAsync(CHANNEL, { name: t('reminders.channel'), importance: Notifications.AndroidImportance.HIGH });
+    try {
+      await Notifications.setNotificationChannelAsync(CHANNEL, { name: t('reminders.channel'), importance: Notifications.AndroidImportance.HIGH });
+    } catch (e) {
+      // Expo Go 58.0.x throws a NullPointerException here for any input (expo/expo#53907); keep scheduling.
+      console.warn('reminders: notification channel not created', e);
+    }
   }
   await Notifications.setNotificationCategoryAsync(CHECKIN, [
     // Completed opens the app on the prefilled log sheet: the topic is worth the extra tap.
