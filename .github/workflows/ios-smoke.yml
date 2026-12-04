@@ -17,6 +17,8 @@ jobs:
       matrix:
         kind: [iphone, ipad, iphone-menu]
     env:
+      MAESTRO_DRIVER_STARTUP_TIMEOUT: 240000
+      MAESTRO_CLI_NO_ANALYTICS: 1
       ART: ${{ github.workspace }}/artifacts/${{ matrix.kind }}
     steps:
       - uses: actions/checkout@v7
@@ -100,9 +102,6 @@ jobs:
           xcrun simctl io "$UDID" screenshot "$ART/02-bundled.png"
 
       - name: Run Maestro flow
-        env:
-          MAESTRO_DRIVER_STARTUP_TIMEOUT: 180000
-          MAESTRO_CLI_NO_ANALYTICS: 1
         run: |
           maestro --device "$UDID" test \
             --test-output-dir "$ART/maestro" \
