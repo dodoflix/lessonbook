@@ -24,7 +24,7 @@
 <p>Lessonbook is an offline-first teaching companion for teachers and tutors. It has no server and no Lessonbook accounts. This page explains exactly what happens to your data.</p>
 
 <h2>Where your data lives</h2>
-<p>Everything you enter (students, groups, lessons, payments, notes, settings) is stored only on your own device: in a local SQLite database on iOS and Android, and in your browser's own storage on the web. We run no backend and cannot see, read or recover your data.</p>
+<p>Everything you enter (students, groups, lessons, payments, notes, settings) is stored only on your own device, in your browser's own storage (a SQLite database in the browser's origin-private storage). We run no backend and cannot see, read or recover your data.</p>
 
 <h2>What we do not do</h2>
 <ul>
@@ -34,7 +34,7 @@
 </ul>
 
 <h2>App updates</h2>
-<p>The Android and iOS apps check Expo's update service (<code>u.expo.dev</code>) for new versions when they start, the way app stores deliver updates. That request contains only technical details needed to pick the right update (app version, platform, update channel) and never your lessons, students or account. The web version is updated by GitHub Pages and makes no such request.</p>
+<p>Lessonbook is updated by GitHub Pages; checking for a new version makes no request to anyone else and sends no data about you.</p>
 
 <h2>Optional Google sign-in and sync</h2>
 <p>Signing in with Google is optional and off by default. If you turn it on, Lessonbook asks for only these permissions:</p>
@@ -42,7 +42,7 @@
   <li><code>drive.appdata</code> — access to Lessonbook's own hidden app-data folder in your Google Drive. Lessonbook cannot see any of your other Drive files, and no other app can see this folder.</li>
   <li><code>openid</code> and <code>email</code> — only to show the email address of the connected account in Settings, so you know which account is in use.</li>
 </ul>
-<p>Synced data goes only to that folder in your own Google Drive, nowhere else. Sign-in tokens are stored on your device (Keychain on iOS, Keystore on Android, the browser's local storage on the web) and are sent only to Google to sync or sign out. Signing out revokes them.</p>
+<p>Synced data goes only to that folder in your own Google Drive, nowhere else. Sign-in tokens are stored in your browser's local storage and are sent only to Google to sync or sign out. Signing out revokes them.</p>
 <p>Lessonbook's use and transfer of information received from Google APIs adheres to the <a href="https://developers.google.com/terms/api-services-user-data-policy#limited-use" rel="noopener">Google API Services User Data Policy</a>, including the Limited Use requirements. Data from Google is used only to provide the sync feature you asked for, is not used for advertising, is not transferred to others, and is not read by humans.</p>
 
 <h2>Notifications, backups and exports</h2>
@@ -68,7 +68,7 @@
 <p>Lessonbook, öğretmenler ve özel ders verenler için çevrimdışı çalışan bir ders asistanıdır. Sunucusu ve Lessonbook hesabı yoktur. Bu sayfa, verilerinize tam olarak ne olduğunu açıklar.</p>
 
 <h2>Verileriniz nerede tutulur</h2>
-<p>Girdiğiniz her şey (öğrenciler, gruplar, dersler, ödemeler, notlar, ayarlar) yalnızca kendi cihazınızda saklanır: iOS ve Android'de yerel bir SQLite veritabanında, web'de ise tarayıcınızın kendi depolama alanında. Bir sunucumuz yoktur; verilerinizi göremeyiz, okuyamayız ve geri getiremeyiz.</p>
+<p>Girdiğiniz her şey (öğrenciler, gruplar, dersler, ödemeler, notlar, ayarlar) yalnızca kendi cihazınızda, tarayıcınızın kendi depolama alanında (tarayıcının kaynağa özel depolamasındaki bir SQLite veritabanı) saklanır. Bir sunucumuz yoktur; verilerinizi göremeyiz, okuyamayız ve geri getiremeyiz.</p>
 
 <h2>Yapmadıklarımız</h2>
 <ul>
@@ -78,7 +78,7 @@
 </ul>
 
 <h2>Uygulama güncellemeleri</h2>
-<p>Android ve iOS uygulamaları açılırken yeni sürüm olup olmadığını Expo'nun güncelleme hizmetinden (<code>u.expo.dev</code>) kontrol eder; uygulama mağazalarının güncelleme dağıtmasına benzer. Bu istek yalnızca doğru güncellemeyi seçmek için gereken teknik bilgileri (uygulama sürümü, platform, güncelleme kanalı) içerir; dersleriniz, öğrencileriniz veya hesabınız asla gönderilmez. Web sürümü GitHub Pages üzerinden güncellenir ve böyle bir istek yapmaz.</p>
+<p>Lessonbook GitHub Pages üzerinden güncellenir; yeni sürüm denetimi başka hiç kimseye istek göndermez ve sizinle ilgili hiçbir veri iletmez.</p>
 
 <h2>İsteğe bağlı Google girişi ve eşitleme</h2>
 <p>Google ile giriş isteğe bağlıdır ve varsayılan olarak kapalıdır. Açarsanız Lessonbook yalnızca şu izinleri ister:</p>
@@ -86,7 +86,7 @@
   <li><code>drive.appdata</code> — Google Drive'ınızdaki Lessonbook'a ait gizli uygulama verisi klasörüne erişim. Lessonbook Drive'daki diğer dosyalarınızı göremez, bu klasörü de başka hiçbir uygulama göremez.</li>
   <li><code>openid</code> ve <code>email</code> — yalnızca bağlı hesabın e-posta adresini Ayarlar'da göstermek için, böylece hangi hesabın kullanıldığını bilirsiniz.</li>
 </ul>
-<p>Eşitlenen veriler yalnızca kendi Google Drive'ınızdaki bu klasöre gider, başka hiçbir yere gitmez. Oturum anahtarları cihazınızda saklanır (iOS'ta Keychain, Android'de Keystore, web'de tarayıcının yerel depolaması) ve yalnızca eşitleme veya çıkış için Google'a gönderilir. Çıkış yapmak bu anahtarları iptal eder.</p>
+<p>Eşitlenen veriler yalnızca kendi Google Drive'ınızdaki bu klasöre gider, başka hiçbir yere gitmez. Oturum anahtarları tarayıcınızın yerel depolamasında saklanır ve yalnızca eşitleme veya çıkış için Google'a gönderilir. Çıkış yapmak bu anahtarları iptal eder.</p>
 <p>Lessonbook'un Google API'lerinden alınan bilgileri kullanımı ve aktarımı, Sınırlı Kullanım şartları dahil <a href="https://developers.google.com/terms/api-services-user-data-policy#limited-use" rel="noopener">Google API Hizmetleri Kullanıcı Verileri Politikası</a>'na uygundur. Google'dan alınan veriler yalnızca istediğiniz eşitleme özelliğini sağlamak için kullanılır; reklam için kullanılmaz, başkalarına aktarılmaz ve insanlar tarafından okunmaz.</p>
 
 <h2>Bildirimler, yedekler ve dışa aktarımlar</h2>
