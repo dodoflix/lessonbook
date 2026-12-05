@@ -1,5 +1,21 @@
 # Changelog
 
+## [2.3.0](https://github.com/dodoflix/lessonbook/compare/v2.2.0...v2.3.0) (2026-12-05)
+
+
+### Features
+
+* **money:** export to Excel, CSV, PDF and JSON ([5a03f2c](https://github.com/dodoflix/lessonbook/commit/5a03f2c5e8d9cf45db0a84b4da9da752244c71a6))
+
+
+### Bug Fixes
+
+* **calendar:** 44px event targets on touch screens ([4d4d814](https://github.com/dodoflix/lessonbook/commit/4d4d81471b9c7c09ef4d1c14a56c62d85f41e6f7))
+* lesson counts and other figures match the data ([c740609](https://github.com/dodoflix/lessonbook/commit/c74060978d2bf1cdd1f28a2802d0d735caed56bd))
+* **money:** past lessons keep the billing mode they were logged with ([5a03f2c](https://github.com/dodoflix/lessonbook/commit/5a03f2c5e8d9cf45db0a84b4da9da752244c71a6))
+* **money:** warn before changing how lessons are charged or paid ([5a03f2c](https://github.com/dodoflix/lessonbook/commit/5a03f2c5e8d9cf45db0a84b4da9da752244c71a6))
+* **ui:** sheets on iPad are full height and stay above the keyboard ([5a03f2c](https://github.com/dodoflix/lessonbook/commit/5a03f2c5e8d9cf45db0a84b4da9da752244c71a6))
+
 ## [2.2.0](https://github.com/dodoflix/lessonbook/compare/v2.1.0...v2.2.0) (2026-12-05)
 
 
