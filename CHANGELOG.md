@@ -1,5 +1,17 @@
 # Changelog
 
+## [2.1.0](https://github.com/dodoflix/lessonbook/compare/v2.0.0...v2.1.0) (2026-12-05)
+
+
+### Features
+
+* calm colourful redesign, earnings PIN, plan from +, group avatars ([13803cb](https://github.com/dodoflix/lessonbook/commit/13803cb19023b467841b0932aad64cca3229ec25))
+
+
+### Bug Fixes
+
+* **db:** never wipe the OPFS pool on a contended open ([11afaea](https://github.com/dodoflix/lessonbook/commit/11afaead0c55b8f45add3d539d1ab48544ba5c10))
+
 ## [2.0.0](https://github.com/dodoflix/lessonbook/compare/v1.1.1...v2.0.0) (2026-12-04)
 
 
