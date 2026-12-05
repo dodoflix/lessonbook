@@ -1,5 +1,19 @@
 # Changelog
 
+## [2.2.0](https://github.com/dodoflix/lessonbook/compare/v2.1.0...v2.2.0) (2026-12-05)
+
+
+### Features
+
+* delete all data, archive-first lifecycle, kit-only styling ([340aa69](https://github.com/dodoflix/lessonbook/commit/340aa699ffb9d62e3412a2e166eeb9be6b80a29b))
+
+
+### Bug Fixes
+
+* **deps:** override workbox-build glob to patched 14.x ([fb4a807](https://github.com/dodoflix/lessonbook/commit/fb4a80722bf959ea71d897ee0f6b33fb8a4d5a28))
+* **ui:** hidden onboarding Skip leaves the a11y tree; sweep waits for sheets ([fbdce71](https://github.com/dodoflix/lessonbook/commit/fbdce715dfde47fd8159fe0f89146116bf9f1f2a))
+* **ui:** one sheet save at a time; install hint close stays put ([97a4645](https://github.com/dodoflix/lessonbook/commit/97a4645b1afa0f56f4319253da86b67bd250dea2))
+
 ## [2.1.0](https://github.com/dodoflix/lessonbook/compare/v2.0.0...v2.1.0) (2026-12-05)
 
 
