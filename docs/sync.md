@@ -79,11 +79,22 @@ Without any client ID Settings shows the **Advanced** field expanded and the con
 
 ### How sign-in works
 
-- a full-page redirect to Google and back to `/oauth`, then back to the page where you started (Settings or onboarding). Popups are avoided on purpose: they lose their opener under `Cross-Origin-Opener-Policy`. Web has no refresh token (browser clients cannot keep one safely), so the access token lasts about an hour; after that the next sync shows **Sign in to Google again**, one tap. The token is kept in this browser's local database only.
+- a full-page redirect to Google and back to `/oauth`, then back to the page where you started (Settings or onboarding). Popups are avoided on purpose: they lose their opener under `Cross-Origin-Opener-Policy`. The token and its expiry are kept in this browser's local database only.
+- **Why the token can't simply be refreshed.** A backend-free web app cannot get a refresh token from Google (the code flow for web clients needs a client secret; Google's token client needs a popup and a tap; Google's sign-in page cannot be loaded in a hidden frame). So the access token lasts about an hour, and renewing it means one quick full-page round trip with `prompt=none` and the remembered account (`login_hint`): no UI, it succeeds while your Google session lives.
+- **When the app renews, so you don't notice** (`src/sync/auth.ts`):
+  - **At launch:** if Drive is connected and the token is missing, expired or has under 10 minutes left, the renewal happens before the app appears, behind the loading screen, and returns to the exact URL you opened (path, query, and the page behind an open sheet).
+  - **On coming back:** after the app was in the background for 5 minutes or more, with under 15 minutes of token left, and only when no sheet is open and no field is focused. It reads as the app relaunching.
+  - **Sync now:** a tap on the button renews on the spot if the token is gone.
+  - **Never mid-use.** If the token runs out or Drive answers 401 while you work, nothing is interrupted: the data stays on the device (it is the source of truth), the sync badge says **Will sync soon** (no warning colour), and the renewal happens at the next launch or return.
+  - It never loops: at most one attempt per 10 minutes, and none while offline.
+- **Sign in again** appears only when Google answers the silent attempt with `login_required`, `interaction_required` or `consent_required` (your Google session truly ended, or access was revoked). It is calm (a quiet "Reconnect Google" in the sync badge and Settings, no alert), and the silent attempt is not repeated for a day unless you act.
+- **iOS home-screen app:** a top-level redirect from an installed iOS web app can bounce out to Safari, so there the app never redirects by itself. Changes stay on the device, the badge offers **Reconnect Google**, and one tap in Settings signs in again (about once an hour of use). Safari tabs and Android/desktop installs renew automatically.
 
 ## Web storage persistence
 
 On the web the database lives in the browser's origin-private file system (OPFS) through `@sqlite.org/sqlite-wasm` in a Web Worker (`opfs-sahpool` VFS), and it persists across reloads and restarts. It does **not** need cross-origin isolation (no COOP/COEP headers). Checked in Chromium and WebKit: a value written, reloaded, read back. Clearing site data erases the database, so connect Google or export a backup before doing that. The browser may also evict storage of sites you rarely open unless persistent storage is granted (installing the PWA helps).
+
+If two windows of the app are open (or the page before a reload is still shutting down), the one that does not own the files waits ("Lessonbook is open in another tab") and takes over when the other closes; it never falls back to an empty in-memory database next to the real one. The "Not saved on this device" line appears only when the browser offers no persistent storage at all (for example private browsing).
 
 Avoid `Cross-Origin-Opener-Policy: same-origin` on your host: it is unnecessary here and breaks popup-based sign-in flows.
 
@@ -93,6 +104,6 @@ Avoid `Cross-Origin-Opener-Policy: same-origin` on your host: it is unnecessary 
 - **Snapshot per device.** A device that is retired leaves its `lessonbook-<id>.json` behind; it is cheap and harmless, and still merged (idempotently). Restoring a whole device from an OS-level backup can resurrect an **old device id**: two live devices with the same id would overwrite each other's file, and the older state could be re-uploaded (rows still merge by timestamp, so the newer edits survive in the other device's own file).
 - **Row-level last-writer-wins**, no field-level merge (see above).
 - **Free-tier Google quotas** are far above what this app uses (a handful of small requests per sync).
-- **Web access tokens last about an hour** (no refresh token), so a tab left open overnight needs one tap to continue.
+- **Web access tokens last about an hour** (no refresh token). They are renewed at launch and on return (see above); in an installed iOS app, or when the Google session has ended, one tap on **Sign in again** is needed.
 - **Testing-mode Google projects** expire refresh tokens after 7 days (see setup, step 4).
 - Sign-in is the web flow only; it, the merge engine and the Drive client (against a fake) are covered by tests and browser checks.

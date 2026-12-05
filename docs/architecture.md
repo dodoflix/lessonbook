@@ -7,7 +7,8 @@ Stack: Vite 8, React 19 with React Compiler, TypeScript (strict), react-router 8
 ## Layers
 
 ```
-src/routes     one component per route (thin: compose features); src/shell = responsive shell and database gates
+src/main.tsx, App.tsx  entry, gates (database, onboarding), routes
+src/routes     one component per route (thin: compose features; src/routes/README.md is the route table); src/shell = responsive shell and database gates
 src/features   one folder per feature: calendar, reminders, avatar, onboarding, capture, people, money
 src/ui         tokens.css, global.css, kit (Text, Button, Sheet, ...) with a CSS Module per component, motion, celebrations
 src/domain     pure logic, no I/O: money, dates, charges, locale-aware formatting hook
@@ -20,7 +21,7 @@ Dependencies point downwards: `app` → `features` → `ui`, `domain`, `db`; `sy
 
 - **Reads** use `useQuery` / `useFirst`, live queries that re-run on any data change (local write or sync merge). Every query filters `deleted = 0`.
 - **Writes** go through `save` (upsert of the given columns, stamps `updated_at`), `remove` (tombstone) and `transaction` (atomic, one notification).
-- **Storage**: SQLite (WASM) runs in a dedicated Web Worker (`src/db/db.worker.ts`) on the `opfs-sahpool` VFS, which needs no cross-origin isolation, so any static host works without special headers. `src/db/db.ts` is the main-thread API (typed request/response messages to the worker; `exec`, `run`, `all`, `first`, atomic `batch`). One tab owns the database through the Web Locks API; another tab shows an "open in another tab" screen with *Use here* (`useDbStatus()`, `claimDb()`). If OPFS is unavailable the worker falls back to an in-memory database and the shell shows a one-line warning. Verified in Chromium and WebKit; Safari needs 16.4+. Hosting notes: [README](../README.md#publish-the-web-app).
+- **Storage**: SQLite (WASM) runs in a dedicated Web Worker (`src/db/db.worker.ts`) on the `opfs-sahpool` VFS, which needs no cross-origin isolation, so any static host works without special headers. `src/db/db.ts` is the main-thread API (typed request/response messages to the worker; `exec`, `run`, `all`, `first`, atomic `batch`). One tab owns the database through the Web Locks API; another tab shows an "open in another tab" screen with *Use here* (`useDbStatus()`, `claimDb()`). If OPFS is unavailable the worker falls back to an in-memory database and the shell shows a one-line warning. Verified in Chromium and WebKit; Safari needs 16.4+. Hosting notes: [deploying.md](deploying.md).
 - **Device-local state** lives in the `meta` table (never synced): device id, language, `onboarded`, reminder preferences, sync bookkeeping and tokens.
 
 ## Data model
