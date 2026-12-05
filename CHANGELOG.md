@@ -1,5 +1,13 @@
 # Changelog
 
+## [2.1.1](https://github.com/dodoflix/lessonbook/compare/v2.1.0...v2.1.1) (2026-12-05)
+
+
+### Bug Fixes
+
+* **deps:** override workbox-build glob to patched 14.x ([fb4a807](https://github.com/dodoflix/lessonbook/commit/fb4a80722bf959ea71d897ee0f6b33fb8a4d5a28))
+* **ui:** one sheet save at a time; install hint close stays put ([97a4645](https://github.com/dodoflix/lessonbook/commit/97a4645b1afa0f56f4319253da86b67bd250dea2))
+
 ## [2.1.0](https://github.com/dodoflix/lessonbook/compare/v2.0.0...v2.1.0) (2026-12-05)
 
 
