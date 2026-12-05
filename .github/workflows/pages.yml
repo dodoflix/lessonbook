@@ -1,11 +1,14 @@
 name: Pages
 
-# Deploys only after CI (typecheck, unit tests, every e2e project) passed on the same commit.
+# Deploys only released versions: release.yml calls this after release-please tags vX.Y.Z (which itself runs
+# only after CI passed on that commit). A manual run deploys the ref it is started from (redeploy a tag).
 on:
-  workflow_run:
-    workflows: [CI]
-    types: [completed]
-    branches: [main]
+  workflow_call:
+    inputs:
+      ref:
+        description: Tag or commit to build
+        type: string
+        required: true
   workflow_dispatch:
 
 permissions:
@@ -19,7 +22,7 @@ concurrency:
 
 jobs:
   deploy:
-    if: ${{ github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success' }}
+    if: ${{ github.event_name == 'workflow_dispatch' || inputs.ref != '' }}
     runs-on: ubuntu-latest
     environment:
       name: github-pages
@@ -27,7 +30,7 @@ jobs:
     steps:
       - uses: actions/checkout@v7
         with:
-          ref: ${{ github.event.workflow_run.head_sha || github.sha }}
+          ref: ${{ inputs.ref || github.ref }}
       - uses: actions/setup-node@v7
         with:
           node-version: 26

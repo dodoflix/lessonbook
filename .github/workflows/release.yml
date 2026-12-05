@@ -2,7 +2,7 @@ name: Release
 
 # Runs only after CI (typecheck, unit tests, every e2e project) passed on a push to main: release-please
 # maintains the release PR, and merging it tags vX.Y.Z only once that merge commit is green.
-# The web app deploys from pages.yml under the same gate.
+# Pages deploys only from here, when a release was created (merging the release PR), never on ordinary pushes.
 on:
   workflow_run:
     workflows: [CI]
@@ -13,6 +13,8 @@ on:
 permissions:
   contents: write
   pull-requests: write
+  pages: write
+  id-token: write
 
 concurrency:
   group: release
@@ -22,9 +24,20 @@ jobs:
   release-please:
     if: ${{ github.event_name == 'workflow_dispatch' || (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push') }}
     runs-on: ubuntu-latest
+    outputs:
+      release_created: ${{ steps.release.outputs.release_created }}
+      tag_name: ${{ steps.release.outputs.tag_name }}
     steps:
-      - uses: googleapis/release-please-action@v5
+      - id: release
+        uses: googleapis/release-please-action@v5
         with:
           config-file: release-please-config.json
           manifest-file: .release-please-manifest.json
           target-branch: main
+
+  deploy:
+    needs: release-please
+    if: ${{ needs.release-please.outputs.release_created == 'true' }}
+    uses: ./.github/workflows/pages.yml
+    with:
+      ref: ${{ needs.release-please.outputs.tag_name }}

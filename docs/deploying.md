@@ -1,6 +1,6 @@
 # Deploying
 
-Lessonbook is a static web app: `npm run build` writes a plain static site to `dist/` that works on any static host. No special response headers are needed. The hosted copy is <https://dodoflix.github.io/lessonbook/>, deployed from `main` by [`pages.yml`](../.github/workflows/pages.yml); releases are described in [releasing.md](releasing.md).
+Lessonbook is a static web app: `npm run build` writes a plain static site to `dist/` that works on any static host. No special response headers are needed. The hosted copy is <https://dodoflix.github.io/lessonbook/>, deployed from each release by [`pages.yml`](../.github/workflows/pages.yml); releases are described in [releasing.md](releasing.md).
 
 ```bash
 npm run build         # base path from BASE_PATH, default /
@@ -14,7 +14,7 @@ Unknown paths must serve `index.html`: deep links and the Google sign-in return 
 
 - **Vercel**: [`vercel.json`](../vercel.json) rewrites to `index.html`.
 - **Cloudflare Pages / Netlify**: add the usual SPA fallback (`/* /index.html 200`).
-- **GitHub Pages**: copy `dist/index.html` to `dist/404.html` after the build. A project site lives under `/<repo>/`, so build with `BASE_PATH=/<repo>/` (`npm run build:pages` does it for `/lessonbook/`); a user or organization site, or a custom domain, needs no base path. `pages.yml` does all of this on every push to `main`.
+- **GitHub Pages**: copy `dist/index.html` to `dist/404.html` after the build. A project site lives under `/<repo>/`, so build with `BASE_PATH=/<repo>/` (`npm run build:pages` does it for `/lessonbook/`); a user or organization site, or a custom domain, needs no base path. `pages.yml` does all of this for every release.
 
 ## Install and offline (PWA)
 
