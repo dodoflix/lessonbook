@@ -1,0 +1,8 @@
+.progress { flex: 1; max-width: 320px; display: flex; align-items: center; gap: var(--space-md); }
+/* Reserves the width of "9/9" so the bar starts at the same x on every step. */
+.count { min-width: 3ch; font-size: 12px; line-height: 16px; }
+.segments { flex: 1; display: flex; gap: var(--space-2xs); }
+.segment { position: relative; flex: 1; height: 6px; border-radius: 3px; overflow: hidden; background: var(--border); }
+.segment::after { content: ''; position: absolute; inset: 0; background: var(--accent); transform: scaleX(0); transform-origin: left; transition: transform var(--dur-3) var(--ease-out); }
+.done::after { transform: none; opacity: 0.5; }
+.active::after { transform: none; }

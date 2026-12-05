@@ -3,6 +3,8 @@ export type Param = string | number | null;
 
 export type Request = { id: number } & (
   | { op: 'open' }
+  /** Close the database and delete its files (the OPFS pool). The worker is unusable afterwards. */
+  | { op: 'erase' }
   | { op: 'exec'; sql: string }
   | { op: 'run'; sql: string; params: Param[] }
   | { op: 'all'; sql: string; params: Param[] }

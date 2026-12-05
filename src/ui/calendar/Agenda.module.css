@@ -1,0 +1,9 @@
+/* Scrolls itself: publishes the sticky convention, keeps the last day clear of the phone tab bar. */
+.scroll {
+  --scroll-pt: 0px; --scroll-px: 0px; --scroll-bg: var(--bg);
+  flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain;
+  scroll-padding-bottom: calc(var(--tabbar-inset) + var(--safe-bottom) + 16px);
+  padding-bottom: calc(var(--space-xxxl) + var(--tabbar-inset) + var(--safe-bottom));
+}
+.column { max-width: var(--max-readable); }
+.day { display: flex; flex-direction: column; gap: var(--space-sm); margin-top: var(--space-lg); }

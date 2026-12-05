@@ -11,7 +11,7 @@ export function ScheduleSection({ owner, next }: { owner: { studentId: string } 
   const f = useFormat();
   const q = new URLSearchParams({ ...owner, date: addDays(today(), 1) }); // tomorrow: a future date plans instead of logging
   return (
-    <Section title={t('calendar.section.title')} icon="calendar" action={<Button kind="ghost" icon="plus" label={t('calendar.section.add')} onClick={() => openModal(`/log?${q}`)} />}>
+    <Section title={t('calendar.section.title')} icon="calendar" action={<Button kind="ghost" icon="plus" label={next.length ? t('calendar.section.add') : t('people.lifecycle.addSchedule')} onClick={() => openModal(`/log?${q}`)} />}>
       {next.map((o) => (
         <ListRow
           key={o.key}

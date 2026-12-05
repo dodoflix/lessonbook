@@ -2,10 +2,9 @@ import { useFormat } from '@/domain/format';
 import type { Owner } from '@/features/capture/data';
 import { type t as translate, useT } from '@/i18n';
 import { OwnerAvatar } from '@/features/people/OwnerAvatar';
-import { Button, Icon, Progress, Reveal, Text, identity } from '@/ui/kit';
+import { Badge, type BadgeTone, type IconName, SessionCard } from '@/ui/kit';
 
 import { endTimeOf, minutes, type Occurrence, type OccurrenceState, occurrenceState } from './occurrences';
-import styles from './ui.module.css';
 
 export interface Now {
   date: string;
@@ -25,30 +24,23 @@ export function countdown(o: Occurrence, state: OccurrenceState, now: Now, t: ty
   return null;
 }
 
-const STATE_ICON = { upcoming: 'clock', now: 'play-circle', checkin: 'help-circle', done: 'check-circle', no_show: 'user-x', cancelled: 'x-circle' } as const;
+const STATE: Record<OccurrenceState, { icon: IconName; tone: BadgeTone }> = {
+  upcoming: { icon: 'clock', tone: 'neutral' },
+  now: { icon: 'play-circle', tone: 'strong' },
+  checkin: { icon: 'help-circle', tone: 'warning' },
+  done: { icon: 'check-circle', tone: 'success' },
+  no_show: { icon: 'user-x', tone: 'warning' },
+  cancelled: { icon: 'x-circle', tone: 'danger' },
+};
 
 export function StateBadge({ state }: { state: OccurrenceState }) {
   const t = useT();
-  return (
-    <span className={`${styles.badge} ${styles[state]}`}>
-      <Icon name={STATE_ICON[state]} size={13} />
-      <Text variant="caption" color="inherit">
-        {t(`calendar.state.${state}`)}
-      </Text>
-    </span>
-  );
+  return <Badge label={t(`calendar.state.${state}`)} icon={STATE[state].icon} tone={STATE[state].tone} />;
 }
 
 export function ConflictBadge() {
   const t = useT();
-  return (
-    <span className={`${styles.badge} ${styles.conflict}`} title={t('calendar.conflict.badgeA11y')}>
-      <Icon name="alert-triangle" size={13} />
-      <Text variant="caption" color="inherit">
-        {t('calendar.conflict.badge')}
-      </Text>
-    </span>
-  );
+  return <Badge label={t('calendar.conflict.badge')} icon="alert-triangle" tone="warning" title={t('calendar.conflict.badgeA11y')} />;
 }
 
 /** One session as a card tinted with its owner's colour; Complete is one tap once it has started. */
@@ -79,48 +71,37 @@ export function OccurrenceCard({
   const detail = occ.lesson
     ? [occ.lesson.status === 'done' ? null : t(`capture.status.${occ.lesson.status}`), occ.lesson.topic].filter(Boolean).join(' · ') || t('capture.today.logged')
     : [owner.subject, f.duration(occ.durationMin)].filter(Boolean).join(' · ');
-  const note = countdown(occ, state, now, t, f);
   const pct = state === 'now' && occ.startTime ? Math.min(100, Math.max(0, ((minutes(now.time) - minutes(occ.startTime)) / occ.durationMin) * 100)) : 0;
 
   return (
-    <Reveal index={index}>
-      <article className={`${styles.card} ${cancelled ? styles.cancelledCard : ''}`} style={identity(owner.color)}>
-        {/* The visible text is the button's name; the state (not always shown) is its description. */}
-        <span id={`d-${occ.key}`} className="sr-only">
-          {[when, t(`calendar.state.${state}`), conflict && t('calendar.conflict.badge')].filter(Boolean).join(', ')}
-        </span>
-        <button type="button" className={styles.main} aria-describedby={`d-${occ.key}`} onClick={onOpen}>
-          <span aria-hidden>
-            <OwnerAvatar name={owner.name} avatar={owner.avatar} seed={owner.id} color={owner.color} size={48} group={owner.kind === 'group'} />
-          </span>
-          <span className={styles.info}>
-            <Text variant="bodyStrong" lines={1} className={cancelled ? styles.struck : undefined}>
-              {owner.name}
-            </Text>
-            <Text variant="label" tabular color="var(--id-fg)" lines={1}>
-              {when}
-            </Text>
-            <Text variant="small" tone={occ.lesson && state === 'done' ? undefined : 'muted'} className={occ.lesson && state === 'done' ? styles.logged : undefined} lines={1}>
-              {detail}
-            </Text>
-          </span>
-          <span className={styles.side}>
-            {state === 'upcoming' ? null : <StateBadge state={state} />}
-            {conflict ? <ConflictBadge /> : null}
-            {note ? (
-              <Text variant="caption" tone="muted" tabular>
-                {note}
-              </Text>
-            ) : null}
-          </span>
-        </button>
-        {state === 'now' ? <Progress ratio={pct / 100} label={t('calendar.state.now')} /> : null}
-        {state === 'now' || state === 'checkin' ? (
-          <Button kind="primary" icon="check" label={t('calendar.complete')} onClick={onComplete} className={styles.complete} />
-        ) : cancelled && !occ.lesson ? (
-          <Button kind="ghost" icon="rotate-ccw" label={t('calendar.restore')} onClick={onRestore} className={styles.restore} />
-        ) : null}
-      </article>
-    </Reveal>
+    <SessionCard
+      id={occ.key}
+      index={index}
+      color={owner.color}
+      avatar={<OwnerAvatar name={owner.name} avatar={owner.avatar} seed={owner.id} color={owner.color} size={48} group={owner.kind === 'group'} />}
+      title={owner.name}
+      when={when}
+      detail={detail}
+      logged={!!occ.lesson && state === 'done'}
+      dimmed={cancelled}
+      badges={
+        <>
+          {state === 'upcoming' ? null : <StateBadge state={state} />}
+          {conflict ? <ConflictBadge /> : null}
+          {owner.archived ? <Badge label={t('people.archived')} /> : null}
+        </>
+      }
+      note={countdown(occ, state, now, t, f)}
+      progress={state === 'now' ? { ratio: pct / 100, label: t('calendar.state.now') } : undefined}
+      action={
+        state === 'now' || state === 'checkin'
+          ? { kind: 'primary', icon: 'check', label: t('calendar.complete'), onPress: onComplete }
+          : cancelled && !occ.lesson
+            ? { kind: 'ghost', icon: 'rotate-ccw', label: t('calendar.restore'), onPress: onRestore }
+            : undefined
+      }
+      description={[when, t(`calendar.state.${state}`), conflict && t('calendar.conflict.badge')].filter(Boolean).join(', ')}
+      onOpen={onOpen}
+    />
   );
 }

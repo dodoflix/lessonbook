@@ -92,7 +92,7 @@ Tips: scope locators to `app.sheet` inside dialogs (the page behind is inert but
 
 ## Fake Google (`google.ts`)
 
-`google` fixture = `FakeGoogle`: `accounts.google.com` consent → instant redirect to `/lessonbook/oauth#access_token=…&state=<echo>`; userinfo (`google.email`), revoke; Drive `appDataFolder` (list/read/create/update) over `context.route` with CORS. State is in the Node object so two contexts share one Drive.
+`google` fixture = `FakeGoogle`: `accounts.google.com` consent → instant redirect to `/lessonbook/oauth#access_token=…&state=<echo>`; userinfo (`google.email`), revoke; Drive `appDataFolder` (list/read/create/update/delete) over `context.route` with CORS. State is in the Node object so two contexts share one Drive.
 
 ```ts
 google.put('lessonbook-other.json', snapshotJson(TEACHER));   // another device's file

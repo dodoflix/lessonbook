@@ -21,9 +21,11 @@ export function EmptyState({ icon, title, body, action, tint }: { icon: IconName
         {title}
       </Text>
       {body ? (
-        <Text tone="muted" center className={styles.body}>
-          {body}
-        </Text>
+        <div className={styles.body}>
+          <Text tone="muted" center>
+            {body}
+          </Text>
+        </div>
       ) : null}
       {action ? <div className={styles.action}>{action}</div> : null}
     </div>

@@ -1,0 +1,12 @@
+/* The character, hero of the first run. The badge says the portrait itself is a button. */
+.who { display: flex; flex-direction: column; align-items: center; gap: var(--space-lg); width: 100%; }
+.portrait { position: relative; display: flex; border-radius: 50%; transition: transform var(--dur-2) var(--ease-spring); }
+.portrait:active { transform: scale(var(--press-sm)); }
+.nudge { animation: nudge var(--dur-3) var(--ease-spring); }
+@keyframes nudge { from { transform: scale(0.94); } }
+.badge { position: absolute; right: 0; bottom: 4px; width: var(--control-h); height: var(--control-h); border-radius: 50%; display: flex; align-items: center; justify-content: center; background: var(--surface); color: var(--accent); box-shadow: var(--shadow-card); }
+.pair { display: flex; gap: var(--space-sm); width: 100%; max-width: 320px; }
+.pair > * { flex: 1; min-width: 0; }
+/* The first action (shuffle) is the main way to pick a look: tinted so it reads as the first thing to press. */
+.pair > button:first-child { --b: var(--accent-soft); color: var(--accent); }
+@media (prefers-reduced-motion: reduce) { .nudge { animation: none; } }

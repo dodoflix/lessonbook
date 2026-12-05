@@ -2,7 +2,7 @@
 import type { AttendanceStatus, HomeworkStatus, LessonStatus } from '@/db/schema';
 import type { t as translate } from '@/i18n';
 
-import { printDoc } from '@/features/print/doc';
+import { reportHtml, type ReportModel } from '@/ui/print/reportHtml';
 import { attendanceStats, effectiveAttendance, homeworkRate, inPeriod, num, type Period, scorePct, syllabusProgress } from './logic';
 
 /** Language-dependent pieces are passed in so callers (components) re-build the report on a language switch. */
@@ -23,12 +23,9 @@ export interface ReportInput {
   syllabus: { title: string; covered_on: string | null }[]; // in order
 }
 
-export interface Report {
-  title: string;
-  meta: string;
-  sections: { heading: string; lines: string[]; note?: boolean }[];
-  signoff: string;
-}
+export type Report = ReportModel;
+
+export { reportHtml };
 
 export function buildReport(r: ReportInput, { t, date, month }: ReportCtx): Report {
   const pct = (ratio: number) => t('people.percent', { value: Math.round(ratio * 100) });
@@ -81,28 +78,4 @@ export function buildReport(r: ReportInput, { t, date, month }: ReportCtx): Repo
 export function reportText(r: Report): string {
   const body = r.sections.map((s) => `${s.heading}\n${s.lines.map((l) => (s.note ? l : `- ${l}`)).join('\n')}`);
   return [r.title, r.meta, '', body.join('\n\n'), r.signoff ? `\n${r.signoff}` : ''].join('\n').trim();
-}
-
-const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
-
-export function reportHtml(r: Report, lang: string): string {
-  const body = r.sections
-    .map((s, i) => {
-      const lines = s.note ? `<p class="note">${esc(s.lines[0]).replace(/\n/g, '<br>')}</p>` : `<ul>${s.lines.map((l) => `<li>${esc(l)}</li>`).join('')}</ul>`;
-      return `<section${i === 0 ? ' class="lead"' : ''}><h2>${esc(s.heading)}</h2>${lines}</section>`;
-    })
-    .join('');
-  return printDoc({
-    lang: esc(lang),
-    title: r.meta ? `${r.title} – ${r.meta}` : r.title,
-    hue: 'students',
-    css: `.by{font-weight:700;font-size:10pt;color:var(--ink);text-align:right}
-section{margin-bottom:16pt}
-ul{margin:0;padding:0;list-style:none}li{position:relative;padding:4pt 0 4pt 14pt;border-bottom:.5pt solid var(--rule);break-inside:avoid}
-li::before{content:"";position:absolute;left:2pt;top:10.5pt;width:5pt;height:5pt;border-radius:50%;background:var(--ink)}
-.lead{break-inside:avoid;padding:12pt 16pt;border-radius:10pt;background:var(--wash)}.lead li{border-bottom:0;font-size:12pt;font-weight:600}
-.note{margin:0;padding:10pt 14pt;border-radius:8pt;background:var(--wash)}
-.sign{margin-top:34pt;width:55mm;padding-top:6pt;border-top:.75pt solid var(--text);font-weight:700;break-inside:avoid}`,
-    body: `<header class="head"><div><h1>${esc(r.title)}</h1>${r.meta ? `<p class="meta">${esc(r.meta)}</p>` : ''}</div>${r.signoff ? `<div class="by">${esc(r.signoff)}</div>` : ''}</header>${body}${r.signoff ? `<p class="sign">${esc(r.signoff)}</p>` : ''}`,
-  });
 }

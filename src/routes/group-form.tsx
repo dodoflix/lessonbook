@@ -5,13 +5,11 @@ import { remove, save, transaction, useFirst, useQuery } from '@/db/db';
 import type { Group, GroupBilling, Student } from '@/db/schema';
 import { parseMoney } from '@/domain/money';
 import { typedAmount } from '@/features/money/amount';
-import { deleteGroup } from '@/features/people/data';
-import { ColorField, ConfirmDelete, FormBody, RateField, SubjectField } from '@/features/people/ui';
-import styles from '@/features/people/ui.module.css';
+import { FormBody, LifecycleSection, RateField, SubjectField } from '@/features/people/ui';
 import { useT } from '@/i18n';
 import { compareNames } from '@/i18n/search';
 import { closeModal, navigate } from '@/nav';
-import { Avatar, Button, closeSheet, Field, MultiSelect, Segmented, Sheet, Text } from '@/ui/kit';
+import { Avatar, Button, closeSheet, confirm, Field, IdentityPicker, MultiSelect, Row, Segmented, Sheet, Stack, Text } from '@/ui/kit';
 
 export function GroupForm() {
   const t = useT();
@@ -21,12 +19,13 @@ export function GroupForm() {
   const studentRows = useQuery<Student>('SELECT * FROM students WHERE deleted = 0 AND archived = 0');
   const students = studentRows && [...studentRows].sort((a, b) => compareNames(a.name, b.name));
   const members = useQuery<{ student_id: string }>('SELECT student_id FROM group_members WHERE group_id = ? AND deleted = 0', [id ?? '']);
-  if (existing === undefined || !count || !students || !members) return null; // the sheet appears once, fully formed
+  const lessons = useQuery<{ n: number }>('SELECT COUNT(*) AS n FROM lessons WHERE deleted = 0 AND group_id = ?', [id ?? '']);
+  if (existing === undefined || !count || !students || !members || !lessons) return null; // the sheet appears once, fully formed
   if (id && !existing) return <Sheet title={t('people.notFound.title')} onClose={closeModal}>{null}</Sheet>;
-  return <Body initial={existing} nextColor={count[0].n} students={students} memberIds={members.map((m) => m.student_id)} />;
+  return <Body initial={existing} nextColor={count[0].n} students={students} memberIds={members.map((m) => m.student_id)} hasLessons={lessons[0].n > 0} />;
 }
 
-function Body({ initial, nextColor, students, memberIds }: { initial: Group | null; nextColor: number; students: Student[]; memberIds: string[] }) {
+function Body({ initial, nextColor, students, memberIds, hasLessons }: { initial: Group | null; nextColor: number; students: Student[]; memberIds: string[]; hasLessons: boolean }) {
   const t = useT();
   const [name, setName] = useState(initial?.name ?? '');
   const [subject, setSubject] = useState(initial?.subject ?? '');
@@ -42,6 +41,8 @@ function Body({ initial, nextColor, students, memberIds }: { initial: Group | nu
   const canSave = name.trim() !== '' && !rateBad;
   const submit = async () => {
     if (!canSave || busy) return;
+    // Same rule as removing a member on the detail page: with lessons on record, charges can change.
+    if (hasLessons && memberIds.some((sid) => !picked.has(sid)) && !(await confirm({ title: t('people.group.removeManyTitle'), body: t('people.group.removeBody'), confirmLabel: t('people.group.removeConfirm'), danger: true }))) return;
     setBusy(true);
     let id = initial?.id ?? '';
     await transaction(async () => {
@@ -89,31 +90,14 @@ function Body({ initial, nextColor, students, memberIds }: { initial: Group | nu
               ]}
             />
             <RateField value={rate} onChange={setRate} invalid={rateBad} />
-            <ColorField value={color} onChange={setColor} />
-            {initial ? (
-              <div className={styles.dangerZone}>
-                <Button
-                  icon={initial.archived ? 'rotate-ccw' : 'archive'}
-                  label={initial.archived ? t('people.form.restoreGroup') : t('people.form.archiveGroup')}
-                  onClick={async () => {
-                    await save('groups', { id: initial.id, archived: initial.archived ? 0 : 1 });
-                    closeSheet();
-                  }}
-                />
-                <ConfirmDelete
-                  label={t('people.form.deleteGroup')}
-                  warning={t('people.form.deleteGroupWarning', { name: initial.name })}
-                  onConfirm={async () => {
-                    await deleteGroup(initial.id);
-                    navigate('/students', { replace: true });
-                  }}
-                />
-              </div>
-            ) : null}
+            <IdentityPicker value={color} onChange={setColor} label={t('people.form.color')} />
           </>
         ) : (
-          <Button kind="ghost" icon="plus" label={t('people.form.more')} onClick={() => setMore(true)} className={styles.start} />
+          <Row>
+            <Button kind="ghost" icon="plus" label={t('people.form.more')} onClick={() => setMore(true)} />
+          </Row>
         )}
+        {initial ? <LifecycleSection kind="group" id={initial.id} row={initial} /> : null}
       </FormBody>
     </Sheet>
   );

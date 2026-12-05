@@ -2,6 +2,7 @@ import { lazy, Suspense } from 'react';
 import { Navigate, Route, Routes, useLocation } from 'react-router';
 
 import { useOnboarded } from '@/features/onboarding/state';
+import { WipedHost } from '@/features/erase/Wiped';
 import { PinHost } from '@/features/privacy/PinSheet';
 import { ReminderHost } from '@/features/reminders';
 import { Onboarding } from '@/routes/onboarding';
@@ -15,7 +16,7 @@ import { CelebrationHost, ConfirmHost } from '@/ui/kit';
 import { UpdateToast } from '@/pwa/UpdateToast';
 
 // Component showcase: development builds only.
-const Kit = import.meta.env.DEV ? lazy(() => import('@/routes/kit')) : null;
+const Kit = import.meta.env.DEV ? lazy(() => import('@/ui/showcase/Showcase')) : null;
 
 /**
  * Background-location pattern: a sheet route (`/log`, …) renders as a dialog over the page it was opened
@@ -57,6 +58,7 @@ export function App() {
       <CelebrationHost />
       <ConfirmHost />
       <PinHost />
+      {gate === 'ready' ? <WipedHost /> : null}
       <UpdateToast />
     </>
   );

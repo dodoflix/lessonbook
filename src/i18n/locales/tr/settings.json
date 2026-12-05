@@ -23,7 +23,8 @@
       "offline": "Çevrimdışı · sonra eşitlenecek",
       "attention": "Eşitlemede sorun var",
       "pending": "Yakında eşitlenecek",
-      "reconnect": "Google'ı yeniden bağla"
+      "reconnect": "Google'ı yeniden bağla",
+      "wiped": "Eşitleme durdu"
     },
     "ago": {
       "now": "az önce",
@@ -58,6 +59,10 @@
       "scope": {
         "message": "Drive erişimine izin verilmedi",
         "hint": "Tekrar giriş yapın ve Lessonbook kutusunu işaretleyin."
+      },
+      "wiped": {
+        "message": "Google Drive başka bir cihazdan silindi",
+        "hint": "Eşitleme durdu. Bu cihazdaki verilerle ne yapılacağını seçin."
       }
     },
     "connect": "Google ile bağlan",
@@ -128,5 +133,59 @@
     "version": "Lessonbook {{version}}"
   },
   "subtitle": "Lessonbook'u size göre ayarlayın",
-  "back": "Geri"
+  "back": "Geri",
+  "erase": {
+    "open": "Verileri sil",
+    "title": "Verileri sil",
+    "intro": "Neyin silineceğini seçin. İkisi de geri alınamaz.",
+    "back": "Geri",
+    "cannotUndo": "Bu işlem geri alınamaz.",
+    "backup": "Önce yedeği dışa aktar",
+    "backupDone": "Yedek indirildi",
+    "counts": {
+      "students_one": "{{count}} öğrenci",
+      "students_other": "{{count}} öğrenci",
+      "groups_one": "{{count}} grup",
+      "groups_other": "{{count}} grup",
+      "lessons_one": "{{count}} ders",
+      "lessons_other": "{{count}} ders"
+    },
+    "device": {
+      "choose": "Bu cihazı sil",
+      "help": "Lessonbook'un bu cihazda tuttuğu her şeyi kaldırır. Google Drive'daki kopyanız kalır; Google'ı yeniden bağlayarak geri getirebilirsiniz.",
+      "title": "Bu cihaz silinsin mi?",
+      "what": "Lessonbook'un bu cihazda sakladığı her şey kalıcı olarak silinir: {{list}}; ayrıca ödemeler, notlar, ayarlar ve kazanç PIN'i.",
+      "after": "Google Drive'daki kopyanıza dokunulmaz. Google'ı yeniden bağlayınca verileriniz geri gelir.",
+      "afterLocal": "Google Drive'da kopya yok. Bu verilere yeniden ihtiyacınız olabilirse önce yedeği dışa aktarın.",
+      "action": "Bu cihazı sil"
+    },
+    "all": {
+      "choose": "Her şeyi sil (bu cihaz ve Google Drive)",
+      "help": "Google Drive'daki tüm Lessonbook dosyalarını, bütün cihazlarınızdan gelenlerle birlikte siler. Diğer cihazlar kendi kopyalarıyla ne yapacaklarını size soracak.",
+      "title": "Her şey silinsin mi?",
+      "what": "Bu cihazdaki tüm Lessonbook verileri ({{list}}; ayrıca ödemeler, notlar, ayarlar ve kazanç PIN'i) ve Google Drive'daki tüm Lessonbook dosyaları, diğer cihazlarınızın kopyaları dahil, kalıcı olarak silinir.",
+      "after": "Diğer cihazlar verilerini korur ama eşitlemeyi durdurur ve size ne yapılacağını sorar. Bu cihazdaki Google oturumunuz kaldırılır.",
+      "action": "Her şeyi sil"
+    },
+    "word": {
+      "value": "SİL",
+      "label": "Onaylamak için {{word}} yazın",
+      "hint": "Büyük/küçük harf fark etmez."
+    },
+    "errors": {
+      "blocked": "Lessonbook başka bir pencerede veya sekmede açık. Onu kapatıp tekrar deneyin. {{done}}",
+      "drive": "Google Drive silinemedi ({{reason}}). Bu cihazdaki verilerinize dokunulmadı. Tekrar deneyin.",
+      "failed": "Bu cihaz silinemedi. {{done}} Tekrar deneyin veya uygulamayı yeniden yükleyin.",
+      "nothing": "Hiçbir şey silinmedi.",
+      "driveGone": "Google Drive zaten silindi."
+    },
+    "wiped": {
+      "title": "Başka bir cihazdan silindi",
+      "body": "Google Drive'daki Lessonbook verileriniz başka bir cihazdan silindi. Silinen veriler yanlışlıkla geri gelmesin diye eşitleme durdu. Bu cihazdaki verilerinize dokunulmadı.",
+      "erase": "Bu cihazı da sil",
+      "keep": "Bu cihazdaki verileri koru ve yeniden yükle",
+      "keepFailed": "Google Drive'a ulaşılamadı. Hiçbir şey değişmedi. Tekrar deneyin.",
+      "after": "Google Drive'daki veriler zaten silindi. Bu işlem yalnızca bu cihazdaki verileri siler."
+    }
+  }
 }

@@ -1,0 +1,2 @@
+.button { flex: none; border-radius: 50%; line-height: 0; transition: transform 160ms var(--ease); }
+.button:active { transform: scale(0.94); }

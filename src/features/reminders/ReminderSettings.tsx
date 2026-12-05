@@ -2,12 +2,11 @@ import { useState } from 'react';
 
 import { useFormat } from '@/domain/format';
 import { useT } from '@/i18n';
-import { Button, Card, Icon, Section, Segmented, Text, Toggle } from '@/ui/kit';
+import { Button, Card, Notice, Section, Segmented, Stack, Text, Toggle } from '@/ui/kit';
 
 import { usePermission } from './permission';
 import { usePrefs } from './prefs';
 import { askPermission, sendTest, updatePrefs } from './scheduler';
-import styles from './ReminderSettings.module.css';
 import { BEFORE_OPTIONS } from './types';
 
 /** Settings → Reminders: lead time and a check-in toggle; permission shows up only while it is missing. */
@@ -36,33 +35,32 @@ export function ReminderSettings() {
           }}
         />
       }>
-      <Card className={styles.stack}>
-        <div className={styles.group}>
-          <Text variant="label" tone="muted">
-            {t('reminders.settings.before')}
-          </Text>
-          <Segmented<string>
-            aria-label={t('reminders.settings.before')}
-            value={String(prefs.before)}
-            options={BEFORE_OPTIONS.map((m) => ({ value: String(m), label: m ? f.duration(m) : t('reminders.settings.off') }))}
-            onChange={(v) => void updatePrefs({ before: BEFORE_OPTIONS.find((m) => String(m) === v)! })}
-          />
-        </div>
-        <Toggle label={t('reminders.settings.checkIn')} value={prefs.checkIn} onChange={(checkIn) => void updatePrefs({ checkIn })} />
-        {canAsk ? <Button icon="bell" label={t('reminders.settings.allow')} onClick={() => void askPermission()} /> : null}
-        {note ? (
-          <div className={styles.note}>
-            <Icon name="bell-off" size={18} />
-            <Text variant="small" tone="muted">
-              {note}
+      <Card>
+        <Stack gap="lg">
+          <Stack gap="sm">
+            <Text variant="label" tone="muted">
+              {t('reminders.settings.before')}
             </Text>
-          </div>
-        ) : null}
-        {tested ? (
-          <Text variant="small" tone="success" role="status">
-            {t('reminders.settings.testSent')}
-          </Text>
-        ) : null}
+            <Segmented<string>
+              aria-label={t('reminders.settings.before')}
+              value={String(prefs.before)}
+              options={BEFORE_OPTIONS.map((m) => ({ value: String(m), label: m ? f.duration(m) : t('reminders.settings.off') }))}
+              onChange={(v) => void updatePrefs({ before: BEFORE_OPTIONS.find((m) => String(m) === v)! })}
+            />
+          </Stack>
+          <Toggle label={t('reminders.settings.checkIn')} value={prefs.checkIn} onChange={(checkIn) => void updatePrefs({ checkIn })} />
+          {canAsk ? <Button icon="bell" label={t('reminders.settings.allow')} onClick={() => void askPermission()} /> : null}
+          {note ? (
+            <Notice tone="muted" icon="bell-off" plain>
+              {note}
+            </Notice>
+          ) : null}
+          {tested ? (
+            <Text variant="small" tone="success" role="status">
+              {t('reminders.settings.testSent')}
+            </Text>
+          ) : null}
+        </Stack>
       </Card>
     </Section>
   );

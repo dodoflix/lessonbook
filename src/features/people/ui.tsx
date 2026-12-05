@@ -1,5 +1,5 @@
 /** Small presentational pieces shared by the people screens. */
-import { type ReactNode, useState } from 'react';
+import type { ReactNode } from 'react';
 
 import { useQuery } from '@/db/db';
 import { useSettings } from '@/db/settings';
@@ -9,31 +9,10 @@ import { LockedState } from '@/features/privacy/Lock';
 import { useEarningsLock } from '@/features/privacy/lock';
 import { useT } from '@/i18n';
 import { fold } from '@/i18n/search';
-import { Button, Chip, ChipRow, Field, Icon, identity, Text } from '@/ui/kit';
+import { navigate } from '@/nav';
+import { Button, Chip, closeSheet, Field, Notice, ScrollRow, Stack, Text } from '@/ui/kit';
 
-import styles from './ui.module.css';
-
-type Tone = 'success' | 'warning' | 'danger' | 'neutral';
-
-export const Badge = ({ label, tone = 'neutral' }: { label: string; tone?: Tone }) => <span className={[styles.badge, tone !== 'neutral' && styles[tone]].filter(Boolean).join(' ')}>{label}</span>;
-
-/** Identity colour picker (native radios). */
-export function Swatches({ value, onChange }: { value: number; onChange: (i: number) => void }) {
-  const t = useT();
-  return (
-    <div role="radiogroup" aria-label={t('people.form.color')} className={styles.swatches}>
-      {Array.from({ length: 8 }, (_, i) => (
-        <label key={i} className={styles.swatch} style={identity(i)}>
-          <input type="radio" name="color" checked={i === value} onChange={() => onChange(i)} aria-label={t('people.form.colorN', { n: i + 1 })} />
-          <span className={styles.pip} />
-          <span className={styles.tick}>
-            <Icon name="check" size={18} />
-          </span>
-        </label>
-      ))}
-    </div>
-  );
-}
+import { useLifecycle } from './lifecycle';
 
 /** Subject input with chips of subjects already in use. */
 export function SubjectField({ value, onChange }: { value: string; onChange: (v: string) => void }) {
@@ -43,42 +22,48 @@ export function SubjectField({ value, onChange }: { value: string; onChange: (v:
   );
   const subjects = (rows ?? []).map((r) => r.subject).slice(0, 6);
   return (
-    <div className={styles.subject}>
+    <Stack gap="sm">
       <Field value={value} onChangeText={onChange} placeholder={t('people.form.subject')} aria-label={t('people.form.subject')} autoCapitalize="words" />
-      {rows === undefined ? <div className={styles.chipsHold} /> : null /* holds the chips' place while they load */}
+      {rows === undefined ? <ScrollRow reserve /> : null /* holds the chips' place while they load */}
       {subjects.length ? (
         // Always the same chips (selected one highlighted): typing never shifts the form.
-        <ChipRow>
+        <ScrollRow>
           {subjects.map((s) => (
             <Chip key={s} label={s} selected={fold(s) === fold(value.trim())} onClick={() => onChange(s)} />
           ))}
-        </ChipRow>
+        </ScrollRow>
       ) : null}
-    </div>
+    </Stack>
   );
 }
 
-/** Danger button that asks once more inline. */
-export function ConfirmDelete({ label, warning, onConfirm }: { label: string; warning: string; onConfirm: () => void }) {
+/** Archive / restore and delete at the bottom of an edit sheet, always visible. Delete is disabled, with the reason, once there is history. */
+export function LifecycleSection({ kind, id, row }: { kind: 'student' | 'group'; id: string; row: { name: string; archived: 0 | 1 } }) {
   const t = useT();
-  const [asking, setAsking] = useState(false);
-  if (!asking) return <Button kind="danger" icon="trash-2" label={label} onClick={() => setAsking(true)} />;
+  const life = useLifecycle(kind, id, row);
+  const student = kind === 'student';
   return (
-    <div className={styles.confirm} role="alert">
-      <Text tone="danger">{warning}</Text>
-      <div className={styles.confirmRow}>
-        <Button label={t('common.actions.cancel')} onClick={() => setAsking(false)} />
-        <Button kind="danger" icon="trash-2" label={t('common.actions.delete')} onClick={onConfirm} />
-      </div>
-    </div>
+    <Stack padTop="md">
+      <Button
+        icon={life.archived ? 'rotate-ccw' : 'archive'}
+        label={t(life.archived ? (student ? 'people.form.restoreStudent' : 'people.form.restoreGroup') : student ? 'people.form.archiveStudent' : 'people.form.archiveGroup')}
+        onClick={async () => (await (life.archived ? life.restore() : life.archive())) && closeSheet()}
+      />
+      <Button kind="danger" icon="trash-2" label={t(student ? 'people.form.deleteStudent' : 'people.form.deleteGroup')} disabled={!life.canDelete} onClick={async () => (await life.remove()) && navigate('/students', { replace: true })} />
+      {life.blocked ? (
+        <Notice plain tone="muted">
+          {life.blockedReason}
+        </Notice>
+      ) : null}
+    </Stack>
   );
 }
 
 /** Form body: Enter in any field saves. */
 export const FormBody = ({ onSubmit, children }: { onSubmit: () => void; children: ReactNode }) => (
-  <form
-    className={styles.form}
-    noValidate
+  <Stack
+    as="form"
+    gap="lg"
     onSubmit={(e) => {
       e.preventDefault();
       onSubmit();
@@ -86,7 +71,7 @@ export const FormBody = ({ onSubmit, children }: { onSubmit: () => void; childre
     {children}
     {/* Enter submits only when the form has a submit button (several text fields otherwise block it). */}
     <button type="submit" hidden />
-  </form>
+  </Stack>
 );
 
 /** Rate input with its unit ("$/h" or "$/lesson") inside; the placeholder shows the default rate. */
@@ -119,15 +104,3 @@ export function RateField({ value, onChange, invalid }: { value: string; onChang
     />
   );
 }
-
-export const ColorField = ({ value, onChange }: { value: number; onChange: (i: number) => void }) => {
-  const t = useT();
-  return (
-    <div className={styles.colorGroup}>
-      <Text variant="label" tone="muted">
-        {t('people.form.color')}
-      </Text>
-      <Swatches value={value} onChange={onChange} />
-    </div>
-  );
-};

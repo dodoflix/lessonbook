@@ -70,6 +70,10 @@ Settings → Data exports everything to a file and restores it from one. Restori
 
 To use several devices, connect Google in Settings → Sync (or during the welcome). Your data goes to a hidden app folder in your own Google Drive, which only Lessonbook can read. Google sign-in lasts about an hour, so Lessonbook renews it quietly when you open the app or come back to it after a while, never while you are working; if Google needs you to sign in again, Settings shows **Reconnect Google**. On iPhone and iPad, connect Google in Safari, not in the home-screen app. See [sync.md](sync.md).
 
+### Delete your data
+
+Settings → Data → **Delete data** has two choices. **Erase this device** removes everything Lessonbook keeps on this device (students, lessons, payments, settings, the earnings PIN and the Google sign-in) and returns to the welcome; your Google Drive copy stays, and connecting Google again brings it back. **Erase everything** (only when Google is connected) also deletes every Lessonbook file in your Google Drive, from all your devices. Neither can be undone, so Lessonbook says exactly what goes, offers **Export a backup first**, asks you to type a confirmation word (DELETE; SİL in Turkish, capitals don't matter) and, if you use the earnings PIN, the PIN. If Google Drive can't be reached nothing is deleted, here or there. Other devices of yours keep their data: the next time they sync they stop and ask whether to erase themselves too or to keep their data and upload it again.
+
 ## Languages and look
 
 English and Turkish. The device language is picked on first launch (English if unsupported) and you can switch instantly in Settings. Dates, numbers and currencies follow it. The app has light and dark themes that follow your system. To add a language, see [translations.md](translations.md).

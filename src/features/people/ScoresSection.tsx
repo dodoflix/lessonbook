@@ -5,10 +5,9 @@ import type { Assessment } from '@/db/schema';
 import { today } from '@/domain/dates';
 import { useFormat } from '@/domain/format';
 import { localeTag, useT } from '@/i18n';
-import { Button, Capped, Card, DateField, Field, ListRow, Section, Text } from '@/ui/kit';
+import { Button, Capped, Card, confirm, DateField, Field, Fill, Grid, ListRow, Row, Section, Stack, Text } from '@/ui/kit';
 
 import { num, scorePct, scoreTrend } from './logic';
-import styles from './sections.module.css';
 
 const parse = (s: string) => Number(s.trim().replace(',', '.'));
 /** A score as typed in the active language ("7,5" tr), no grouping; `parse` reads it back. */
@@ -29,33 +28,39 @@ export function ScoresSection({ studentId, rows }: { studentId: string; rows: As
       icon="award"
       tint="students"
       action={editing === null ? <Button kind="ghost" icon="plus" label={t('people.scores.add')} onClick={() => setEditing('new')} /> : undefined}>
-      {editing === 'new' ? form() : null}
-      {trend ? (
-        <Text variant="small" tone={trend === 'up' ? 'success' : trend === 'down' ? 'warning' : 'muted'} className={styles.trend}>
-          {t(`people.scores.trend.${trend}`)}
-        </Text>
-      ) : null}
-      <Capped items={rows} limit={5}>
-        {(shown) =>
-          shown.map((a) =>
-            editing === a.id ? (
-              form(a)
-            ) : (
-              <ListRow
-                key={a.id}
-                title={a.title || t('people.scores.untitled')}
-                subtitle={f.date(a.date)}
-                onClick={() => setEditing(a.id)}
-                trailing={
-                  <Text tabular>
-                    {t('people.scores.of', { score: num(a.score), max: num(a.max_score) })} · {t('people.percent', { value: Math.round(scorePct(a)) })}
-                  </Text>
-                }
-              />
-            ),
-          )
-        }
-      </Capped>
+      <Stack gap="none">
+        {editing === 'new' ? form() : null}
+        <Stack gap="xs">
+          {trend ? (
+            <Text variant="small" tone={trend === 'up' ? 'success' : trend === 'down' ? 'warning' : 'muted'}>
+              {t(`people.scores.trend.${trend}`)}
+            </Text>
+          ) : null}
+          <Stack gap="none">
+            <Capped items={rows} limit={5}>
+              {(shown) =>
+                shown.map((a) =>
+                  editing === a.id ? (
+                    form(a)
+                  ) : (
+                    <ListRow
+                      key={a.id}
+                      title={a.title || t('people.scores.untitled')}
+                      subtitle={f.date(a.date)}
+                      onClick={() => setEditing(a.id)}
+                      trailing={
+                        <Text tabular>
+                          {t('people.scores.of', { score: num(a.score), max: num(a.max_score) })} · {t('people.percent', { value: Math.round(scorePct(a)) })}
+                        </Text>
+                      }
+                    />
+                  ),
+                )
+              }
+            </Capped>
+          </Stack>
+        </Stack>
+      </Stack>
     </Section>
   );
 }
@@ -75,35 +80,41 @@ function ScoreForm({ studentId, initial, defaultMax, onDone }: { studentId: stri
   };
 
   return (
-    <Card className={styles.formCard}>
-      <form
-        className={styles.form}
-        onSubmit={(e) => {
-          e.preventDefault();
-          void submit();
-        }}>
-        <Field value={title} onChangeText={setTitle} placeholder={t('people.scores.titlePlaceholder')} aria-label={t('people.scores.titlePlaceholder')} autoFocus />
-        <div className={styles.pair}>
-          <Field label={t('people.scores.score')} value={score} onChangeText={setScore} inputMode="decimal" />
-          <Field label={t('people.scores.max')} value={max} onChangeText={setMax} inputMode="decimal" />
-        </div>
-        <DateField aria-label={t('people.scores.date')} value={date} onChange={setDate} />
-        <div className={styles.buttons}>
-          <Button type="submit" kind="primary" label={t('common.actions.save')} disabled={!valid} />
-          <Button label={t('common.actions.cancel')} onClick={onDone} />
-          {initial ? (
-            <Button
-              kind="danger"
-              icon="trash-2"
-              label={t('common.actions.delete')}
-              onClick={async () => {
-                await remove('assessments', initial.id);
-                onDone();
-              }}
-            />
-          ) : null}
-        </div>
-      </form>
-    </Card>
+    <Stack padBottom="sm">
+      <Card>
+        <Stack
+          as="form"
+          gap="md"
+          onSubmit={(e) => {
+            e.preventDefault();
+            void submit();
+          }}>
+          <Field value={title} onChangeText={setTitle} placeholder={t('people.scores.titlePlaceholder')} aria-label={t('people.scores.titlePlaceholder')} autoFocus />
+          <Grid columns={2} gap="md">
+            <Field label={t('people.scores.score')} value={score} onChangeText={setScore} inputMode="decimal" />
+            <Field label={t('people.scores.max')} value={max} onChangeText={setMax} inputMode="decimal" />
+          </Grid>
+          <DateField aria-label={t('people.scores.date')} value={date} onChange={setDate} />
+          <Row>
+            <Fill>
+              <Button type="submit" kind="primary" label={t('common.actions.save')} disabled={!valid} block />
+            </Fill>
+            <Button label={t('common.actions.cancel')} onClick={onDone} />
+            {initial ? (
+              <Button
+                kind="danger"
+                icon="trash-2"
+                label={t('common.actions.delete')}
+                onClick={async () => {
+                  if (!(await confirm({ title: t('people.scores.deleteTitle'), confirmLabel: t('common.actions.delete'), danger: true }))) return;
+                  await remove('assessments', initial.id);
+                  onDone();
+                }}
+              />
+            ) : null}
+          </Row>
+        </Stack>
+      </Card>
+    </Stack>
   );
 }

@@ -1,0 +1,12 @@
+.bars { display: flex; align-items: flex-end; gap: var(--space-sm); }
+.bars[data-gap='md'] { gap: var(--space-md); }
+.bar { flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: center; gap: var(--space-xs); }
+.area { height: var(--height); width: 100%; display: flex; align-items: flex-end; }
+/* Wash at the top, solid at the base. Empty = dotted outline. */
+.fill { width: 100%; height: max(2px, calc(var(--bar) * 1%)); border-radius: var(--radius-md); background: linear-gradient(to top, var(--accent-solid), var(--accent-soft)); transform-origin: bottom; }
+.fill[data-grow] { animation: grow var(--dur-4) var(--ease-out) both; animation-delay: calc(var(--i, 0) * 40ms); }
+.fill[data-empty] { height: 8px; background: none; border: 1.5px dotted var(--border-strong); }
+@keyframes grow { from { transform: scaleY(0); } }
+@media (prefers-reduced-motion: reduce) { .fill { animation: none; } }
+.label { max-width: 100%; }
+.label > * { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

@@ -3,11 +3,10 @@ import { endTimeOf, type Occurrence, occurrenceState } from '@/features/calendar
 import { useT } from '@/i18n';
 import { openModal } from '@/nav';
 import { OwnerAvatar } from '@/features/people/OwnerAvatar';
-import { Button, Icon, Section, Text, identity } from '@/ui/kit';
+import { Button, Card, Fill, Icon, Row, Section, Stack, Text } from '@/ui/kit';
 
 import { countdown, type Now } from '@/features/calendar/ui';
 import type { Owner } from './data';
-import styles from './UpNext.module.css';
 import { openLog } from './util';
 
 /**
@@ -24,42 +23,44 @@ export function UpNext({ occ, owner, lastTopic, now }: { occ: Occurrence; owner:
 
   return (
     <Section title={t(state === 'upcoming' ? 'calendar.upNext.title' : `calendar.upNext.${state === 'checkin' ? 'checkin' : 'now'}`)} icon="clock" tint="today">
-      <div className={styles.card} style={identity(owner.color)}>
-        <button type="button" className={styles.who} onClick={() => openModal(`/session?${session}`)}>
-          <span className={styles.deco} aria-hidden>
-            <OwnerAvatar name={owner.name} avatar={owner.avatar} seed={owner.id} color={owner.color} size={64} group={owner.kind === 'group'} />
-          </span>
-          <span className={styles.text}>
-            <Text variant="heading" as="span" lines={1}>
-              {owner.name}
+      <Card color={owner.color}>
+        <Stack gap="md">
+          <Card as="button" color={owner.color} pad="none" radius="md" lift={false} onClick={() => openModal(`/session?${session}`)}>
+            <Row gap="md">
+              <OwnerAvatar name="" avatar={owner.avatar} seed={owner.id} color={owner.color} size={64} group={owner.kind === 'group'} />
+              <Fill gap="2xs">
+                <Text variant="heading" as="span" lines={1}>
+                  {owner.name}
+                </Text>
+                <Text variant="label" tabular tone="accent">
+                  {when}
+                </Text>
+                {note ? (
+                  <Text variant="bodyStrong" tabular tone="accent">
+                    {note}
+                  </Text>
+                ) : null}
+              </Fill>
+              {state === 'upcoming' ? (
+                <Text as="span" tone="accent">
+                  <Icon name="chevron-right" size={20} />
+                </Text>
+              ) : null}
+            </Row>
+          </Card>
+          {lastTopic ? (
+            <Text variant="small" tone="muted" lines={1}>
+              {t('capture.today.last', { topic: lastTopic })}
             </Text>
-            <Text variant="label" tabular className={styles.fg}>
-              {when}
-            </Text>
-            {note ? (
-              <Text variant="bodyStrong" tabular className={styles.fg}>
-                {note}
-              </Text>
-            ) : null}
-          </span>
-          {state === 'upcoming' ? (
-            <span className={styles.chev}>
-              <Icon name="chevron-right" size={20} />
-            </span>
           ) : null}
-        </button>
-        {lastTopic ? (
-          <Text variant="small" tone="muted" lines={1}>
-            {t('capture.today.last', { topic: lastTopic })}
-          </Text>
-        ) : null}
-        {state === 'upcoming' ? null : (
-          <div className={styles.actions}>
-            <Button kind="primary" size="lg" icon="check" label={t('calendar.complete')} onClick={() => openLog({ eventKey: occ.key, date: occ.date })} />
-            <Button size="lg" icon="x-circle" label={t('calendar.session.cancel')} onClick={() => openModal(`/session?${new URLSearchParams({ key: occ.key, date: occ.date, mode: 'cancel' })}`)} />
-          </div>
-        )}
-      </div>
+          {state === 'upcoming' ? null : (
+            <Row wrap>
+              <Button kind="primary" size="lg" icon="check" label={t('calendar.complete')} onClick={() => openLog({ eventKey: occ.key, date: occ.date })} />
+              <Button size="lg" icon="x-circle" label={t('calendar.session.cancel')} onClick={() => openModal(`/session?${new URLSearchParams({ key: occ.key, date: occ.date, mode: 'cancel' })}`)} />
+            </Row>
+          )}
+        </Stack>
+      </Card>
     </Section>
   );
 }

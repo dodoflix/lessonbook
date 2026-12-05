@@ -15,10 +15,9 @@ import { LockGate } from '@/features/privacy/Lock';
 import { useT } from '@/i18n';
 import { fold } from '@/i18n/search';
 import { closeModal, openModal } from '@/nav';
-import { Avatar, Button, celebrate, Chip, ChipRow, closeSheet, confirm, DateField, Field, Icon, type IconName, Segmented, Sheet, Text, TimeField, Toggle } from '@/ui/kit';
+import { Avatar, Button, Card, celebrate, Chip, closeSheet, confirm, DateField, Field, Fill, Icon, type IconName, Row, ScrollRow, Segmented, Sheet, Stack, Text, TimeField, Toggle } from '@/ui/kit';
 
 import { type Owner, ownerCols, useOwners } from './data';
-import styles from './LogForm.module.css';
 import { celebrationFor } from './milestones';
 import { OwnerPicker } from './OwnerPicker';
 import { clip, completionLessonId, nextAttendance, rateFromText, saveKind, seriesSessionKey } from './schedule';
@@ -234,74 +233,82 @@ export function LogForm({ init, lesson, eventKey }: { init: Draft; lesson?: Less
           />
 
           {owner && prev && !planning ? (
-            <div className={styles.prev}>
-              <div className={styles.line}>
-                <Icon name="clock" size={16} />
-                <Text variant="small" tone="muted">
-                  {f.relativeDay(prev.date)}
-                </Text>
-                {prev.topic ? (
-                  <Text variant="bodyStrong" lines={1} className={styles.fill}>
-                    {prev.topic}
+            <Card tone="page" pad="md" radius="md">
+              <Stack gap="sm">
+                <Row>
+                  <Icon name="clock" size={16} tone="muted" />
+                  <Text variant="small" tone="muted">
+                    {f.relativeDay(prev.date)}
                   </Text>
+                  {prev.topic ? (
+                    <Fill>
+                      <Text variant="bodyStrong" lines={1}>
+                        {prev.topic}
+                      </Text>
+                    </Fill>
+                  ) : null}
+                </Row>
+                {prev.homework ? (
+                  <>
+                    <Row>
+                      <Icon name="book-open" size={16} tone="muted" />
+                      <Fill>
+                        <Text variant="small" lines={2}>
+                          {prev.homework}
+                        </Text>
+                      </Fill>
+                    </Row>
+                    <Row wrap>
+                      {HW.map((s) => (
+                        <Chip key={s} label={t(`capture.hw.${s}`)} selected={hwShown === s} onClick={() => patch({ hw: hwShown === s ? null : s })} />
+                      ))}
+                    </Row>
+                  </>
                 ) : null}
-              </div>
-              {prev.homework ? (
-                <>
-                  <div className={styles.line}>
-                    <Icon name="book-open" size={16} />
-                    <Text variant="small" lines={2} className={styles.fill}>
-                      {prev.homework}
-                    </Text>
-                  </div>
-                  <div className={styles.chips}>
-                    {HW.map((s) => (
-                      <Chip key={s} label={t(`capture.hw.${s}`)} selected={hwShown === s} onClick={() => patch({ hw: hwShown === s ? null : s })} />
-                    ))}
-                  </div>
-                </>
-              ) : null}
-            </div>
+              </Stack>
+            </Card>
           ) : null}
 
           {owner && !planning ? (
-            <div className={styles.stack}>
+            <Stack gap="sm">
               <Field aria-label={t('capture.log.topic')} value={d.topic} onChangeText={(topic) => patch({ topic })} placeholder={t('capture.log.topic')} autoFocus={!lesson} />
-              <ChipRow>
+              <ScrollRow>
                 {!typed && nextUp ? <Chip icon="arrow-right" label={clip(nextUp.title)} onClick={() => patch({ topic: nextUp.title })} /> : null}
                 {suggestions.map((s) => (
                   <Chip key={s} label={clip(s)} onClick={() => patch({ topic: s })} />
                 ))}
-              </ChipRow>
-            </div>
+              </ScrollRow>
+            </Stack>
           ) : null}
 
-          <div className={styles.stack}>
-            <div className={styles.dates}>
+          <Stack gap="sm">
+            <Row minHeight="field">
               <Chip label={t('common.days.today')} selected={d.date === t0 && !showDate} onClick={() => { setDate(t0); setShowDate(false); setAskDate(false); }} />
               <Chip label={t('common.days.yesterday')} selected={d.date === y0 && !showDate} onClick={() => { setDate(y0); setShowDate(false); setAskDate(false); }} />
               {showDate ? (
-                <DateField aria-label={t('capture.log.date')} value={d.date} onChange={setDate} autoOpen={askDate} />
+                <Fill>
+                  <DateField aria-label={t('capture.log.date')} value={d.date} onChange={setDate} autoOpen={askDate} />
+                </Fill>
               ) : (
                 <Chip label={t('capture.log.date')} icon="calendar" onClick={() => { setShowDate(true); setAskDate(true); }} />
               )}
-            </div>
+            </Row>
             {byLesson ? (
               <LessonCountField value={count} onChange={(n) => patch({ count: n })} />
             ) : (
               <>
-                <div className={styles.dur}>
-                  <div className={styles.durChips}>
-                    <ChipRow>
+                <Row>
+                  <Stack>
+                    <ScrollRow>
                       {chips.map((m) => (
                         <Chip key={m} label={f.duration(m)} selected={dur === m && !customDur} onClick={() => { patch({ duration: m }); setCustomOpen(false); setMinText(String(m)); }} />
                       ))}
-                    </ChipRow>
-                  </div>
+                    </ScrollRow>
+                  </Stack>
                   <Chip icon="edit-2" label="" a11y={t('capture.log.durationOther')} selected={customDur} onClick={() => setCustomOpen(true)} />
-                </div>
+                </Row>
                 {customDur ? (
-                  <div className={styles.narrow}>
+                  <Stack maxWidth="field">
                     <Field
                       aria-label={t('capture.log.minutes')}
                       type="number"
@@ -314,14 +321,14 @@ export function LogForm({ init, lesson, eventKey }: { init: Draft; lesson?: Less
                       }}
                       placeholder={t('capture.log.minutes')}
                     />
-                  </div>
+                  </Stack>
                 ) : null}
               </>
             )}
-          </div>
+          </Stack>
 
           {group && !planning ? (
-            <div className={styles.att}>
+            <Stack gap="xs">
               <Text variant="label" tone="muted">
                 {t('capture.log.attendance')}
               </Text>
@@ -333,30 +340,28 @@ export function LogForm({ init, lesson, eventKey }: { init: Draft; lesson?: Less
               {(people ?? []).map((p) => {
                 const s = attStatus(p.id);
                 return (
-                  <div key={p.id} className={styles.member}>
-                    <span className={styles.deco} aria-hidden>
-                      <Avatar name={p.name} avatar={p.avatar} seed={p.id} color={p.color} size={32} />
-                    </span>
-                    <Text lines={1} className={styles.fill}>
-                      {p.name}
-                    </Text>
+                  <Row key={p.id} gap="md" minHeight="lg">
+                    <Avatar name="" avatar={p.avatar} seed={p.id} color={p.color} size={32} />
+                    <Fill>
+                      <Text lines={1}>{p.name}</Text>
+                    </Fill>
                     <Chip
-                      className={styles.pill}
+                      wide
                       icon={ATT_ICON[s]}
                       label={t(`capture.attendance.${s}`)}
                       a11y={`${p.name}: ${t(`capture.attendance.${s}`)}`}
                       selected={s === 'present'}
-                      color={s === 'absent' ? 'var(--danger)' : undefined}
+                      tone={s === 'absent' ? 'danger' : undefined}
                       onClick={() => patch({ att: { ...d.att, [p.id]: nextAttendance(s) } })}
                     />
-                  </div>
+                  </Row>
                 );
               })}
-            </div>
+            </Stack>
           ) : null}
 
           {owner && !planning ? (
-            <div className={styles.status}>
+            <Stack gap="md">
               <Segmented<LessonStatus>
                 value={status}
                 onChange={(s) => patch({ status: s })}
@@ -370,29 +375,35 @@ export function LogForm({ init, lesson, eventKey }: { init: Draft; lesson?: Less
                 <Text tone="muted">{t('capture.log.notCharged')}</Text>
               ) : (
                 <>
-                  <button type="button" className={styles.summary} aria-expanded={billOpen} aria-label={`${summary}, ${rateLabel}`} onClick={() => setBillOpen((v) => !v)}>
-                    <Text variant="bodyStrong" tabular className={[styles.fill, d.billable && rate === 0 ? styles.noRate : ''].join(' ')}>
-                      {summary}
-                    </Text>
-                    <Icon name={billOpen ? 'chevron-up' : 'edit-2'} size={18} />
-                  </button>
+                  <Card as="button" tone="alt" pad="md" radius="md" aria-expanded={billOpen} aria-label={`${summary}, ${rateLabel}`} onClick={() => setBillOpen((v) => !v)}>
+                    <Row gap="md">
+                      <Fill>
+                        <Text variant="bodyStrong" tabular tone={d.billable && rate === 0 ? 'warning' : undefined}>
+                          {summary}
+                        </Text>
+                      </Fill>
+                      <Icon name={billOpen ? 'chevron-up' : 'edit-2'} size={18} tone="muted" />
+                    </Row>
+                  </Card>
                   {billOpen ? (
-                    <div className={styles.bill}>
-                      <LockGate>
-                        <Field label={rateLabel} type="text" inputMode="decimal" value={d.rate ?? (rate ? typedAmount(rate) : '')} onChangeText={(r) => patch({ rate: r })} placeholder="0" />
-                      </LockGate>
+                    <Row align="end" gap="md">
+                      <Fill>
+                        <LockGate>
+                          <Field label={rateLabel} type="text" inputMode="decimal" value={d.rate ?? (rate ? typedAmount(rate) : '')} onChangeText={(r) => patch({ rate: r })} placeholder="0" />
+                        </LockGate>
+                      </Fill>
                       <Toggle label={t('capture.log.billable')} value={d.billable} onChange={(billable) => patch({ billable })} />
-                    </div>
+                    </Row>
                   ) : null}
                 </>
               )}
-            </div>
+            </Stack>
           ) : null}
 
           {owner ? (
-            <div className={styles.stack}>
+            <Stack gap="sm">
               {optional.length ? (
-                <div className={styles.chips}>
+                <Row wrap>
                   {optional.map((k) => (
                     <Chip
                       key={k}
@@ -406,7 +417,7 @@ export function LogForm({ init, lesson, eventKey }: { init: Draft; lesson?: Less
                       }}
                     />
                   ))}
-                </div>
+                </Row>
               ) : null}
               {open.time || needsTime ? (
                 <TimeField
@@ -421,7 +432,7 @@ export function LogForm({ init, lesson, eventKey }: { init: Draft; lesson?: Less
               ) : null}
               {open.notes && !planning ? <Field aria-label={t('capture.log.notes')} value={d.notes} onChangeText={(notes) => patch({ notes })} placeholder={t('capture.log.notes')} multiline rows={3} autoFocus={!d.notes} /> : null}
               {open.homework && !planning ? <Field aria-label={t('capture.log.homework')} value={d.homework} onChangeText={(homework) => patch({ homework })} placeholder={t('capture.log.homework')} multiline rows={3} autoFocus={!d.homework} /> : null}
-            </div>
+            </Stack>
           ) : null}
 
           {owner && !lesson && !eventKey ? (

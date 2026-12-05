@@ -5,7 +5,7 @@
 .d1 { top: 6px; right: 4px; width: 16px; height: 16px; }
 .d2 { bottom: 10px; left: 0; width: 10px; height: 10px; background: var(--sun); }
 .d3 { top: 24px; left: -6px; width: 7px; height: 7px; opacity: 0.6; }
-.body { max-width: 360px; }
+.body { max-width: 360px; text-align: center; }
 .action { margin-top: var(--space-sm); }
 @keyframes fade { from { opacity: 0; } }
 @keyframes pop { from { transform: scale(0.7); } }

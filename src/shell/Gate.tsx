@@ -1,17 +1,16 @@
 import { claimDb, openDb, useDbStatus } from '@/db/db';
 import { useT } from '@/i18n';
-import { Button, EmptyState, Loading, Text } from '@/ui/kit';
+import { Button, Center, EmptyState, Loading, Stack, Text } from '@/ui/kit';
 
 import { bootApp } from './boot';
-import styles from './Gate.module.css';
 
 /** Another tab owns the database (Web Locks): offer to take over. */
 export function OtherTabScreen() {
   const t = useT();
   return (
-    <div className={styles.gate}>
+    <Center fill>
       <EmptyState icon="lock" title={t('ui.otherTab.title')} action={<Button kind="primary" label={t('ui.otherTab.action')} onClick={claimDb} />} />
-    </div>
+    </Center>
   );
 }
 
@@ -20,7 +19,7 @@ export function DbErrorScreen() {
   const t = useT();
   const { error } = useDbStatus();
   return (
-    <div className={styles.gate}>
+    <Center fill gap="none">
       <EmptyState
         icon="alert-circle"
         title={t('common.errors.dbOpenTitle')}
@@ -28,17 +27,18 @@ export function DbErrorScreen() {
         action={<Button kind="primary" label={t('common.actions.retry')} onClick={() => void openDb().then(bootApp, () => {})} />}
       />
       {error ? (
-        <Text variant="small" tone="muted" center className={styles.detail}>
-          {error}
-        </Text>
+        <Stack padX="xl">
+          <Text variant="small" tone="muted" center breakAnywhere>
+            {error}
+          </Text>
+        </Stack>
       ) : null}
-    </div>
+    </Center>
   );
 }
 
 export const LoadingScreen = () => (
-  <div className={styles.gate}>
+  <Center fill>
     <Loading />
-  </div>
+  </Center>
 );
-

@@ -1,7 +1,7 @@
 import { useEffect, useState, useSyncExternalStore } from 'react';
 
 import * as clock from './hlc';
-import type { OpenInfo, Param, Request, Result } from './protocol';
+import { isContended, type OpenInfo, type Param, type Request, type Result } from './protocol';
 import { COLUMNS, MIGRATIONS, type Rows, type TableName, TABLES } from './schema';
 
 // ---- worker RPC -----------------------------------------------------------
@@ -202,6 +202,39 @@ async function start() {
   );
   clock.initClock(deviceId, highest?.s);
   setStatus({ state: 'ready', memory, error: null });
+}
+
+// ---- erase ------------------------------------------------------------------
+
+/** Erasing was refused or failed because another window of the app is open: nothing was deleted. */
+export class EraseBlockedError extends Error {
+  constructor() {
+    super('Another window holds the database');
+  }
+}
+
+/** Throws EraseBlockedError while another window of the app waits for this one's database (it would reopen an empty one). */
+export async function assertNoOtherWindow(): Promise<void> {
+  if (navigator.locks && (await navigator.locks.query()).pending?.some((l) => l.name === LOCK)) throw new EraseBlockedError();
+}
+
+/**
+ * Delete the local database files (every table, setting and sync token with them). The caller reloads the app afterwards:
+ * until then calls wait instead of failing. Another window (waiting for the lock, or still holding the files) blocks it
+ * with EraseBlockedError; any other failure leaves the app running on a reopened database.
+ */
+export async function eraseDatabase(): Promise<void> {
+  await assertNoOtherWindow();
+  try {
+    await call({ op: 'erase' });
+  } catch (e) {
+    releaseLock?.();
+    releaseLock = null;
+    restart(true); // the worker closed its database before failing
+    throw isContended(e) ? new EraseBlockedError() : e;
+  }
+  stopWorker(false); // the lock stays held until the page goes
+  opening = restarting = new Promise(() => {}); // background work waits for the reload instead of failing
 }
 
 // ---- change notification -------------------------------------------------

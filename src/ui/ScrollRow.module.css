@@ -1,0 +1,10 @@
+.row { position: relative; min-width: 0; max-width: 100%; }
+/* padding-block: room for the focus ring (overflow-x clips vertically too); the negative margin keeps the row's height. */
+.scroller { display: flex; gap: var(--space-sm); overflow-x: auto; scrollbar-width: none; padding-block: 4px; margin-block: -4px; --fade-l: 0px; --fade-r: 0px; }
+.scroller::-webkit-scrollbar { display: none; }
+.scroller > * { flex: none; }
+/* Fade the edge where more items hide (state set from the scroll position). */
+.scroller[data-fade] { mask-image: linear-gradient(to right, transparent 0, #000 var(--fade-l), #000 calc(100% - var(--fade-r)), transparent 100%); }
+.scroller[data-l='1'] { --fade-l: 28px; }
+.scroller[data-r='1'] { --fade-r: 28px; }
+.row[data-reserve] { height: var(--control-h); }

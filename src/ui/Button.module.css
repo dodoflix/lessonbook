@@ -10,6 +10,7 @@
   transition: transform var(--dur-2) var(--ease), background-color var(--dur-1), box-shadow var(--dur-1);
   user-select: none;
 }
+.block { display: flex; width: 100%; }
 .lg { min-height: var(--control-lg); padding: 0 var(--space-xl); font-size: 16px; line-height: 23px; }
 .primary { --b: var(--accent); color: var(--accent-text); }
 .secondary { --b: var(--surface-alt); color: var(--text); box-shadow: none; }
@@ -29,7 +30,7 @@
 .content { display: inline-flex; align-items: center; justify-content: center; gap: var(--space-sm); }
 /* Loading keeps the content's box and its accessible name (visibility:hidden would drop the label from the accessibility tree: a nameless button). */
 .loading .content { opacity: 0; }
-.spinner { position: absolute; inset: 0; margin: auto; }
+.spinner { position: absolute; inset: 0; display: grid; place-items: center; }
 
 .icon {
   width: var(--control-h); height: var(--control-h); padding: 0; border-radius: var(--radius-pill);
@@ -37,6 +38,10 @@
   color: var(--muted); transition: background-color var(--dur-1), transform var(--dur-2) var(--ease);
   flex: none;
 }
+.icon[data-tone='accent'] { color: var(--accent); }
+.icon[data-tone='danger'] { color: var(--danger); }
+.icon[data-tone='solid'] { background: var(--accent-solid); color: var(--accent-ink); }
 .icon:disabled { color: var(--disabled-fg); }
 @media (hover: hover) { :is(.icon:hover:not(:disabled), [data-force='hover'] .icon:not(:disabled)) { background: var(--surface-alt); } }
+@media (hover: hover) { .icon[data-tone='solid']:hover:not(:disabled) { background: var(--accent-solid); opacity: 0.9; } }
 :is(.icon:active:not(:disabled), [data-force='active'] .icon:not(:disabled)) { transform: scale(var(--press-lg)); }

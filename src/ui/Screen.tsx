@@ -52,11 +52,11 @@ export function Screen({
           <header className={styles.header}>
             {leading ? <div className={styles.leading}>{leading}</div> : null}
             <div className={styles.titles}>
-              <Text as="h1" variant="title" className={styles.title}>
+              <Text as="h1" variant="pageTitle">
                 {title}
               </Text>
               {subtitle ? (
-                <Text as="div" variant="small" className={styles.subtitle}>
+                <Text as="div" variant="small" tone="accent">
                   {subtitle}
                 </Text>
               ) : null}

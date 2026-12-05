@@ -25,10 +25,12 @@ export interface SyncTarget {
   list(): Promise<RemoteFile[]>;
   read(name: string): Promise<string>;
   write(name: string, text: string): Promise<void>;
+  /** Delete a file found by the last `list()`. */
+  remove(name: string): Promise<void>;
 }
 
 /** Failure the teacher can act on; `code` maps to a translated message and recovery hint. */
-export type SyncErrorCode = 'offline' | 'server' | 'auth' | 'scope' | 'unknown';
+export type SyncErrorCode = 'offline' | 'server' | 'auth' | 'scope' | 'wiped' | 'unknown';
 export class SyncError extends Error {
   constructor(
     public code: SyncErrorCode,
@@ -43,4 +45,6 @@ export class SyncError extends Error {
 }
 
 export const fileNameFor = (deviceId: string) => `lessonbook-${deviceId}.json`;
-export const isSyncFileName = (name: string) => /^lessonbook-.+\.json$/.test(name);
+/** Written by "Erase everything": tells the other devices that the Drive data was erased on purpose (see wipe.ts). */
+export const WIPE_MARKER = 'lessonbook-wiped.json';
+export const isSyncFileName = (name: string) => name !== WIPE_MARKER && /^lessonbook-.+\.json$/.test(name);

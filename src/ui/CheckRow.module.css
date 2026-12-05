@@ -1,0 +1,6 @@
+.row { display: flex; align-items: center; gap: var(--space-xs); min-height: 48px; }
+.tick { flex: 1; min-width: 0; display: flex; align-items: center; gap: var(--space-md); min-height: 48px; text-align: left; color: var(--text); }
+.box { color: var(--faint); flex: none; display: inline-flex; }
+.tick[aria-pressed='true'] .box { color: var(--accent); }
+.text { display: flex; flex-direction: column; min-width: 0; overflow-wrap: anywhere; }
+.tick[aria-pressed='true'] .title { color: var(--muted); }

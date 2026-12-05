@@ -1,4 +1,0 @@
-.badge { display: flex; align-items: center; gap: var(--space-sm); min-height: 44px; padding: 0 var(--space-md); border-radius: var(--radius-md); color: var(--muted); }
-.badge > span { flex: 1; min-width: 0; }
-.warn { color: var(--warning); }
-@media (hover: hover) { .badge:hover { background: var(--surface-alt); } }

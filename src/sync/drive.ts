@@ -71,5 +71,11 @@ export function driveTarget(getToken: (forceRefresh?: boolean) => Promise<string
       });
       ids.set(name, (await res.json()).id);
     },
+    async remove(name) {
+      const id = ids.get(name);
+      if (!id) return;
+      await call(`${API}/${id}`, { method: 'DELETE' });
+      ids.delete(name);
+    },
   };
 }

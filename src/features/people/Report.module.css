@@ -1,6 +1,0 @@
-.controls { display: flex; flex-direction: column; gap: var(--space-lg); }
-.buttons { display: flex; flex-wrap: wrap; gap: var(--space-sm); }
-.doc { display: flex; flex-direction: column; gap: var(--space-md); }
-.block { display: flex; flex-direction: column; gap: var(--space-xs); }
-.line { overflow-wrap: anywhere; }
-.note { font-style: italic; }

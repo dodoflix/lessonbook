@@ -1,6 +1,6 @@
 import type { CalendarEvent, Lesson, Slot } from '@/db/schema';
 
-import { adHocOccurrences, endTimeOf, expandOccurrences, findConflicts, occurrenceState, originalDate, pickUpNext } from '../occurrences';
+import { adHocOccurrences, endTimeOf, expandOccurrences, findConflicts, occurrenceState, originalDate, pickUpNext, withoutFutureOfArchived } from '../occurrences';
 
 const base = { updated_at: '', deleted: 0 as const };
 // 2026-12-01 is a Tuesday.
@@ -215,5 +215,19 @@ describe('pickUpNext', () => {
     expect(pick('12:00', [lesson({ event_key: 'b' })])).toBe('a');
     expect(pickUpNext(expandOccurrences([], [event({ status: 'cancelled' })], [], '2026-12-01', '2026-12-01'), '2026-12-01', '08:00')).toBeNull();
     expect(pickUpNext([], '2026-12-01', '08:00')).toBeNull();
+  });
+});
+
+describe('archived owners', () => {
+  const occs = expandOccurrences([slot({ id: 'old', student_id: 'a' }), slot({ id: 'live', student_id: 'b' })], [], [], '2026-12-01', '2026-12-22');
+
+  it('keep the sessions behind today (history) and lose the ones from today on', () => {
+    const shown = withoutFutureOfArchived(occs, new Set(['a']), '2026-12-15');
+    expect(shown.filter((o) => o.studentId === 'a').map((o) => o.date)).toEqual(['2026-12-01', '2026-12-08']);
+  });
+
+  it('never touch other owners', () => {
+    expect(withoutFutureOfArchived(occs, new Set(['a']), '2026-12-15').filter((o) => o.studentId === 'b')).toHaveLength(4);
+    expect(withoutFutureOfArchived(occs, new Set(), '2026-12-15')).toHaveLength(occs.length);
   });
 });

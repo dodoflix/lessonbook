@@ -22,7 +22,7 @@ Branch `vite`. Every route is a file in this folder exporting one named componen
 | `/group-form` | `group-form.tsx` `GroupForm` | sheet | People | `?id=` |
 | `/avatar` | `avatar.tsx` `Avatar` | sheet | Avatar | `?studentId=` \| `?teacher=1` |
 | `/report/:id` | `report.tsx` `Report` | sheet | People | |
-| `/__kit` | `kit.tsx` | dev only (not in production builds) | foundation | Every kit component, light/dark |
+| `/__kit` | `src/ui/showcase/Showcase.tsx` | dev only (not in production builds) | foundation | Every kit component, light/dark |
 
 Unknown URLs redirect to `/`. Before onboarding every URL except `/oauth` redirects to `/onboarding`.
 

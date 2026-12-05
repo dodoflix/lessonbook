@@ -23,7 +23,8 @@
       "offline": "Offline · will sync later",
       "attention": "Sync needs attention",
       "pending": "Will sync soon",
-      "reconnect": "Reconnect Google"
+      "reconnect": "Reconnect Google",
+      "wiped": "Sync paused"
     },
     "ago": {
       "now": "just now",
@@ -58,6 +59,10 @@
       "scope": {
         "message": "Drive access not allowed",
         "hint": "Sign in again and tick the Lessonbook box."
+      },
+      "wiped": {
+        "message": "Google Drive was erased from another device",
+        "hint": "Syncing is paused. Choose what to do with this device's data."
       }
     },
     "connect": "Connect Google",
@@ -128,5 +133,59 @@
     "version": "Lessonbook {{version}}"
   },
   "subtitle": "Make Lessonbook yours",
-  "back": "Back"
+  "back": "Back",
+  "erase": {
+    "open": "Delete data",
+    "title": "Delete data",
+    "intro": "Choose what to delete. Neither choice can be undone.",
+    "back": "Back",
+    "cannotUndo": "This cannot be undone.",
+    "backup": "Export a backup first",
+    "backupDone": "Backup downloaded",
+    "counts": {
+      "students_one": "{{count}} student",
+      "students_other": "{{count}} students",
+      "groups_one": "{{count}} group",
+      "groups_other": "{{count}} groups",
+      "lessons_one": "{{count}} lesson",
+      "lessons_other": "{{count}} lessons"
+    },
+    "device": {
+      "choose": "Erase this device",
+      "help": "Removes everything Lessonbook keeps on this device. Your Google Drive copy stays, so you can bring it back by connecting Google again.",
+      "title": "Erase this device?",
+      "what": "This permanently deletes everything Lessonbook has stored on this device: {{list}}, plus payments, notes, settings and your earnings PIN.",
+      "after": "Your Google Drive copy is not touched. Connect Google again to get your data back.",
+      "afterLocal": "There is no copy in Google Drive. If you may want this data again, export a backup first.",
+      "action": "Erase this device"
+    },
+    "all": {
+      "choose": "Erase everything (this device and Google Drive)",
+      "help": "Also deletes every Lessonbook file in your Google Drive, from all your devices. Other devices will ask what to do with their copy.",
+      "title": "Erase everything?",
+      "what": "This permanently deletes everything Lessonbook has stored on this device ({{list}}, plus payments, notes, settings and your earnings PIN) and every Lessonbook file in your Google Drive, including the copies from your other devices.",
+      "after": "Other devices keep their data but stop syncing and ask what to do. Your Google sign-in is removed from this device.",
+      "action": "Erase everything"
+    },
+    "word": {
+      "value": "DELETE",
+      "label": "Type {{word}} to confirm",
+      "hint": "Capital letters don't matter."
+    },
+    "errors": {
+      "blocked": "Lessonbook is open in another window or tab. Close it, then try again. {{done}}",
+      "drive": "Couldn't erase Google Drive ({{reason}}). Your data on this device was not touched. Try again.",
+      "failed": "Couldn't erase this device. {{done}} Try again, or reload the app.",
+      "nothing": "Nothing was deleted.",
+      "driveGone": "Google Drive was already erased."
+    },
+    "wiped": {
+      "title": "Erased from another device",
+      "body": "Your Lessonbook data in Google Drive was erased from another device. Syncing is paused so the erased data doesn't come back by accident. Your data on this device is untouched.",
+      "erase": "Erase this device too",
+      "keep": "Keep this device's data and upload it again",
+      "keepFailed": "Couldn't reach Google Drive. Nothing changed. Try again.",
+      "after": "The data in Google Drive is already gone. This only erases the data on this device."
+    }
+  }
 }

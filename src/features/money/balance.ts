@@ -122,6 +122,7 @@ export function accountInfo(
     avatar: (a.studentId && (row as Student | undefined)?.avatar) || null,
     color: row?.color ?? 0,
     isGroup: !a.studentId,
+    archived: !!row?.archived,
   };
 }
 
@@ -166,3 +167,6 @@ export function useBalances(): Balance[] | undefined {
     [ledger],
   );
 }
+
+/** Offered in the payment picker: every active account, and an archived one only while it still has a balance to settle (owed or in credit). */
+export const isPayable = (row: { archived: 0 | 1 }, balanceCents: number) => !row.archived || balanceCents !== 0;

@@ -7,36 +7,12 @@ import { randomAvatarJson } from '@/features/avatar';
 import { useT } from '@/i18n';
 import { navigate } from '@/nav';
 import { useSyncStatus } from '@/sync';
-import { Button, SlideIn, Text, useLayout } from '@/ui/kit';
-import { keyboardInset } from '@/ui/logic';
+import { Button, StepFrame, StepHeading, StepProgress, useLayout } from '@/ui/kit';
 
 import { addStudent, type Draft, saveBilling, savePay, saveYou } from './data';
 import { BILLING, chrome, FINISH, PAY, PRIVACY, REMINDERS, STEPS, STUDENTS, SYNC, WELCOME, YOU } from './decide';
-import styles from './Onboarding.module.css';
-import { ArtHost, Heading } from './parts';
-import { AvatarEditor, BillingStep, FinishStep, PayStep, PrivacyStep, RemindersStep, StudentsStep, SyncStep, WelcomeStep, YouStep } from './Steps';
+import { BillingStep, CustomizeStep, FinishStep, PayStep, PrivacyStep, RemindersStep, StudentsStep, SyncStep, WelcomeStep, YouStep } from './Steps';
 import { finishOnboarding } from './state';
-
-const BLOBS = [
-  { size: 320, top: -100, left: -90 },
-  { size: 260, bottom: -70, right: -80 },
-  { size: 140, top: '38%', right: -40 },
-] as const;
-
-/** One bar segment per step (filled up to the current one), with a count for people and a progressbar for screen readers. */
-function Progress({ step }: { step: number }) {
-  const t = useT();
-  return (
-    <div className={styles.progress} role="progressbar" aria-valuemin={1} aria-valuemax={STEPS} aria-valuenow={step + 1} aria-label={t('onboarding.progress', { step: step + 1, total: STEPS })}>
-      <Text variant="caption" tabular tone="muted" className={styles.count}>{`${step + 1}/${STEPS}`}</Text>
-      <span className={styles.segments}>
-        {Array.from({ length: STEPS }, (_, i) => (
-          <span key={i} className={[styles.segment, i < step && styles.done, i === step && styles.active].filter(Boolean).join(' ')} />
-        ))}
-      </span>
-    </div>
-  );
-}
 
 export function OnboardingFlow() {
   const t = useT();
@@ -47,13 +23,11 @@ export function OnboardingFlow() {
   const [restored, setRestored] = useState(false);
   const [customizing, setCustomizing] = useState(false);
   const [fresh, setFresh] = useState(false);
-  const [aside, setAside] = useState<HTMLElement | null>(null);
   const { wide, split } = useLayout();
   const pane = wide && split; // two panes only where the form still gets a comfortable column
   const { connected } = useSyncStatus();
   const saved = useSettings();
   const hasSample = useHasSampleData();
-  const root = useRef<HTMLDivElement>(null);
   const scroll = useRef<HTMLDivElement>(null);
   const editor = useRef<HTMLDivElement>(null);
   /** The step the queued moves lead to, ahead of `step` while a save is in flight. */
@@ -77,21 +51,6 @@ export function OnboardingFlow() {
     area.scrollTo(0, 0);
     if (!area.querySelector('input[data-autofocus]')) area.querySelector('h1')?.focus({ preventScroll: true });
   }, [step, customizing]);
-
-  // iOS ignores interactive-widget: lift the frame by what the keyboard covers (--kb) so the footer's primary action stays on screen.
-  useEffect(() => {
-    const vv = window.visualViewport;
-    const el = root.current;
-    if (!vv || !el) return;
-    const lift = () => el.style.setProperty('--kb', `${vv.scale > 1.01 ? 0 : keyboardInset(window.innerHeight, vv)}px`);
-    lift();
-    vv.addEventListener('resize', lift);
-    vv.addEventListener('scroll', lift);
-    return () => {
-      vv.removeEventListener('resize', lift);
-      vv.removeEventListener('scroll', lift);
-    };
-  }, []);
 
   // A teacher with no saved character starts from a random one (not the seed fallback). It lives in the draft, so it stays the same on re-renders and Back, and Continue saves it.
   useEffect(() => {
@@ -155,72 +114,48 @@ export function OnboardingFlow() {
     return () => document.removeEventListener('keydown', onKey, true);
   });
 
-    const ui = step === null ? null : chrome(step, { connected });
+  const ui = step === null ? null : chrome(step, { connected });
+  if (step === null || !ui) return <StepFrame data-section="today" loading progress={null} stepKey={0} />;
   const center = step === WELCOME || step === SYNC || step === FINISH;
   const goBack = () => void go(target.current - 1);
   return (
-    <div ref={root} className={styles.root} data-section="today">
-      <div className={styles.blobs} aria-hidden>
-        {BLOBS.map((b) => (
-          <span key={b.size} className={styles.blob} style={{ width: b.size, height: b.size, ...('top' in b ? { top: b.top } : { bottom: b.bottom }), ...('left' in b ? { left: b.left } : { right: b.right }) }} />
-        ))}
-      </div>
-      {step === null || !ui ? null : (
-        <div className={styles.card}>
-          {pane ? <div ref={setAside} className={styles.aside} inert={customizing || undefined} /> : null}
-          <div className={styles.main} inert={customizing || undefined}>
-            <header className={styles.header}>
-              <Progress step={step} />
-              {/* Always laid out (just invisible when not offered): the progress bar keeps its width from step to step. */}
-              <Button kind="ghost" label={t('onboarding.skip')} className={ui.skip ? undefined : styles.vacant} tabIndex={ui.skip ? undefined : -1} onClick={() => void go(FINISH)} />
-            </header>
-            <div ref={scroll} className={styles.scroll}>
-              <SlideIn key={`${step}${customizing}`} from={back ? -40 : 40} className={[styles.step, center && styles.center].filter(Boolean).join(' ')}>
-                <ArtHost.Provider value={pane ? aside : false}>
-                  {step === WELCOME ? <WelcomeStep /> : null}
-                  {step === SYNC ? <SyncStep next={next} onRestored={onRestored} onFresh={setFresh} /> : null}
-                  {step === YOU ? <YouStep draft={draft} set={setPart} next={next} setCustomizing={setCustomizing} /> : null}
-                  {step === BILLING ? <BillingStep draft={draft} set={setPart} next={next} /> : null}
-                  {step === PAY ? <PayStep draft={draft} set={setPart} /> : null}
-                  {step === PRIVACY ? <PrivacyStep /> : null}
-                  {step === REMINDERS ? <RemindersStep /> : null}
-                  {step === STUDENTS ? <StudentsStep draft={draft} set={setPart} /> : null}
-                  {step === FINISH ? <FinishStep restored={restored} busy={busy} onSample={restored || hasSample !== false ? undefined : () => void finish(true)} /> : null}
-                </ArtHost.Provider>
-              </SlideIn>
-            </div>
-            <footer className={styles.footer}>
-              <div className={styles.actions}>
-                {step === FINISH ? (
-                  <Button kind="primary" size="lg" className={styles.grow} label={t('onboarding.finish.start')} onClick={() => void finish(false)} disabled={busy} />
-                ) : (
-                  <>
-                    {ui.back ? <Button size="lg" icon="arrow-left" label={t('onboarding.back')} onClick={goBack} /> : null}
-                    {step !== SYNC || (connected && fresh) ? <Button kind="primary" size="lg" className={styles.grow} label={t('onboarding.next')} onClick={() => void next()} /> : null}
-                  </>
-                )}
-              </div>
-            </footer>
-          </div>
-          {customizing ? (
-            <div className={styles.editor}>
-              <header className={styles.editorHeader}>
-                <Heading title={t('onboarding.profile.customizeTitle')} />
-              </header>
-              <div ref={editor} className={styles.scroll}>
-                <div className={styles.step}>
-                  <AvatarEditor draft={draft} set={setPart} />
-                </div>
-              </div>
-              <footer className={styles.footer}>
-                <div className={styles.actions}>
-                  <Button kind="primary" size="lg" icon="check" className={styles.grow} label={t('onboarding.profile.done')} onClick={() => setCustomizing(false)} />
-                </div>
-              </footer>
-            </div>
-          ) : null}
-        </div>
-      )}
-    </div>
+    <StepFrame
+      data-section="today"
+      stepKey={`${step}${customizing}`}
+      fromEnd={back}
+      center={center}
+      pane={pane}
+      scrollRef={scroll}
+      progress={<StepProgress step={step} total={STEPS} label={t('onboarding.progress', { step: step + 1, total: STEPS })} />}
+      action={<Button kind="ghost" label={t('onboarding.skip')} onClick={() => void go(FINISH)} />}
+      actionHidden={!ui.skip}
+      back={step !== FINISH && ui.back ? <Button size="lg" icon="arrow-left" label={t('onboarding.back')} onClick={goBack} /> : null}
+      primary={
+        step === FINISH ? (
+          <Button kind="primary" size="lg" block label={t('onboarding.finish.start')} onClick={() => void finish(false)} disabled={busy} />
+        ) : step !== SYNC || (connected && fresh) ? (
+          <Button kind="primary" size="lg" block label={t('onboarding.next')} onClick={() => void next()} />
+        ) : null
+      }
+      overlay={
+        customizing
+          ? {
+              title: <StepHeading title={t('onboarding.profile.customizeTitle')} />,
+              scrollRef: editor,
+              primary: <Button kind="primary" size="lg" block icon="check" label={t('onboarding.profile.done')} onClick={() => setCustomizing(false)} />,
+              children: <CustomizeStep draft={draft} set={setPart} />,
+            }
+          : undefined
+      }>
+      {step === WELCOME ? <WelcomeStep /> : null}
+      {step === SYNC ? <SyncStep next={next} onRestored={onRestored} onFresh={setFresh} /> : null}
+      {step === YOU ? <YouStep draft={draft} set={setPart} next={next} setCustomizing={setCustomizing} /> : null}
+      {step === BILLING ? <BillingStep draft={draft} set={setPart} next={next} /> : null}
+      {step === PAY ? <PayStep draft={draft} set={setPart} /> : null}
+      {step === PRIVACY ? <PrivacyStep /> : null}
+      {step === REMINDERS ? <RemindersStep /> : null}
+      {step === STUDENTS ? <StudentsStep draft={draft} set={setPart} /> : null}
+      {step === FINISH ? <FinishStep restored={restored} busy={busy} onSample={restored || hasSample !== false ? undefined : () => void finish(true)} /> : null}
+    </StepFrame>
   );
 }

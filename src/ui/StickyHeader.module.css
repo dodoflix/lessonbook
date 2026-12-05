@@ -1,0 +1,9 @@
+/* Sticky offsets are measured from the scroller's content edge, so `top` cancels the scroller's top padding (--scroll-pt, 0 when unset). */
+.sticky { position: sticky; top: calc(var(--scroll-pt, 0px) * -1); z-index: var(--z-sticky); background: var(--scroll-bg, var(--bg)); }
+.sticky[data-bleed] { margin-inline: calc(var(--scroll-px, 0px) * -1); padding-inline: var(--scroll-px, 0px); }
+.sticky[data-divider]::after {
+  content: ''; position: absolute; inset: auto 0 0 0; height: 1px; background: var(--border); pointer-events: none; opacity: 0;
+  box-shadow: 0 6px 12px -3px light-dark(rgb(0 0 0 / 0.1), rgb(0 0 0 / 0.4)); clip-path: inset(0 0 -16px 0); transition: opacity var(--dur-2);
+}
+.sticky[data-stuck='true']::after { opacity: 1; }
+@media (prefers-reduced-motion: reduce) { .sticky::after { transition: none; } }

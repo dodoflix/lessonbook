@@ -1,29 +1,21 @@
-import { useId } from 'react';
-
 import type { Lesson } from '@/db/schema';
 import { useFormat } from '@/domain/format';
-import { useT } from '@/i18n';
 import { type OccurrenceState, occurrenceState } from '@/features/calendar/occurrences';
 import { OwnerAvatar } from '@/features/people/OwnerAvatar';
-import { Button, Icon, ListRow, Text, type Tone } from '@/ui/kit';
+import { useT } from '@/i18n';
+import { AgendaRow, ListRow, Text, type Tone } from '@/ui/kit';
 
 import { countdown, type Now } from '@/features/calendar/ui';
 import type { Owner } from './data';
-import styles from './rows.module.css';
 import type { AgendaItem } from './schedule';
 
-// Decorative: the name is right next to it.
-const avatarOf = (o: Owner, size?: number) => (
-  <span className={styles.deco} aria-hidden>
-    <OwnerAvatar name={o.name} avatar={o.avatar} seed={o.id} color={o.color} size={size} group={o.kind === 'group'} />
-  </span>
-);
+// Decorative: the name is right next to it (an empty name makes the avatar aria-hidden).
+const avatarOf = (o: Owner, size?: number) => <OwnerAvatar name="" avatar={o.avatar} seed={o.id} color={o.color} size={size} group={o.kind === 'group'} />;
 
 /** Session (or unscheduled lesson) on Today: one-tap Complete once it started, ✓ with the topic once logged. */
-export function AgendaRow({ item, owner, now, onOpen, onComplete }: { item: AgendaItem; owner: Owner; now: Now; onOpen: () => void; onComplete: () => void }) {
+export function AgendaItemRow({ item, owner, now, onOpen, onComplete }: { item: AgendaItem; owner: Owner; now: Now; onOpen: () => void; onComplete: () => void }) {
   const t = useT();
   const f = useFormat();
-  const hint = useId();
   const { lesson, occurrence } = item;
   const state: OccurrenceState = occurrence ? occurrenceState(occurrence, now.date, now.time) : lesson!.status;
   const cancelled = state === 'cancelled';
@@ -38,42 +30,18 @@ export function AgendaRow({ item, owner, now, onOpen, onComplete }: { item: Agen
         : note;
   const tone: Tone = state === 'done' ? 'success' : state === 'checkin' || state === 'no_show' ? 'warning' : 'muted';
   return (
-    <div className={styles.agenda}>
-      <button type="button" className={[styles.main, cancelled && styles.cancelled].filter(Boolean).join(' ')} aria-describedby={hint} onClick={onOpen}>
-        {avatarOf(owner, 40)}
-        <span className={styles.text}>
-          <Text variant="bodyStrong" lines={1} className={cancelled ? styles.struck : undefined}>
-            {owner.name}
-          </Text>
-          <Text variant="small" tone="muted" tabular lines={1}>
-            {when}
-          </Text>
-          {detail ? (
-            <Text variant="small" tone={tone} lines={1}>
-              {detail}
-            </Text>
-          ) : null}
-        </span>
-      </button>
-      <span id={hint} className="sr-only">
-        {t(lesson ? 'capture.today.editA11y' : 'capture.today.logA11y', { name: owner.name })}
-      </span>
-      {state === 'now' || state === 'checkin' ? (
-        <Button kind="primary" label={t('calendar.complete')} onClick={onComplete} />
-      ) : state === 'done' ? (
-        <span className={`${styles.state} ${styles.done}`}>
-          <Icon name="check-circle" size={24} />
-        </span>
-      ) : state === 'no_show' ? (
-        <span className={`${styles.state} ${styles.warn}`}>
-          <Icon name="user-x" size={22} />
-        </span>
-      ) : cancelled ? (
-        <span className={`${styles.state} ${styles.bad}`}>
-          <Icon name="x-circle" size={22} />
-        </span>
-      ) : null}
-    </div>
+    <AgendaRow
+      title={owner.name}
+      meta={when}
+      detail={detail ?? undefined}
+      detailTone={tone}
+      leading={avatarOf(owner, 40)}
+      hint={t(lesson ? 'capture.today.editA11y' : 'capture.today.logA11y', { name: owner.name })}
+      onOpen={onOpen}
+      cancelled={cancelled}
+      glyph={state === 'done' ? 'done' : state === 'no_show' ? 'warning' : cancelled ? 'cancelled' : undefined}
+      action={state === 'now' || state === 'checkin' ? { label: t('calendar.complete'), onClick: onComplete } : undefined}
+    />
   );
 }
 

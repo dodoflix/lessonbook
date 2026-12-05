@@ -1,0 +1,1 @@
+.tile { width: 56px; height: 56px; flex: none; border-radius: var(--radius-tile); display: flex; align-items: center; justify-content: center; background: var(--id-bg); color: var(--id-fg); }

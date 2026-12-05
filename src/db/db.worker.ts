@@ -4,7 +4,10 @@ import sqlite3InitModule, { type Database } from '@sqlite.org/sqlite-wasm';
 import { isContended, type OpenInfo, type Param, type Request, type Result } from './protocol';
 
 const FILE = '/lessonbook.db';
+/** The pool's default directory in OPFS. */
+const POOL_DIR = '.opfs-sahpool';
 let db: Database | null = null;
+let pool: { removeVfs(): Promise<unknown> } | null = null;
 
 const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
@@ -20,7 +23,7 @@ async function open(): Promise<OpenInfo> {
   let last: unknown;
   for (let attempt = 0; canOpfs && attempt < 8; attempt++) {
     try {
-      const pool = await sqlite3.installOpfsSAHPoolVfs({
+      const sqlitePool = await sqlite3.installOpfsSAHPoolVfs({
         forceReinitIfPreviouslyFailed: true,
         // A failed init (handles still held by the previous page's worker) must never delete the pool: by default the library
         // falls back to removeVfs(), which wipes the OPFS directory and the saved database with it if the old handles went away
@@ -28,7 +31,8 @@ async function open(): Promise<OpenInfo> {
         preserveOnInitFailure: true,
         verbosity: 0,
       } as Parameters<typeof sqlite3.installOpfsSAHPoolVfs>[0]);
-      db = new pool.OpfsSAHPoolDb(FILE);
+      db = new sqlitePool.OpfsSAHPoolDb(FILE);
+      pool = sqlitePool;
       return { memory: false };
     } catch (e) {
       last = e;
@@ -39,6 +43,19 @@ async function open(): Promise<OpenInfo> {
   if (isContended(last)) return { memory: false, busy: true };
   db = new sqlite3.oo1.DB(':memory:');
   return { memory: true };
+}
+
+/** Close the database and remove the OPFS pool directory (the saved file with it). Throws, with the files still there, when another page holds them. */
+async function erase() {
+  db?.close();
+  db = null;
+  await pool?.removeVfs();
+  pool = null;
+  // removeVfs only logs a failed removal: check that the directory is really gone.
+  if (typeof navigator.storage?.getDirectory === 'function') {
+    const gone = await (await navigator.storage.getDirectory()).getDirectoryHandle(POOL_DIR).then(() => false, () => true);
+    if (!gone) throw new Error('The database files could not be removed');
+  }
 }
 
 /** sqlite-wasm rejects an empty bind array for a statement without parameters. */
@@ -79,7 +96,7 @@ self.onmessage = async (ev: MessageEvent<Request>) => {
   const r = ev.data;
   let res: Result;
   try {
-    res = { id: r.id, ok: true, value: r.op === 'open' ? await open() : handle(r) };
+    res = { id: r.id, ok: true, value: r.op === 'open' ? await open() : r.op === 'erase' ? await erase() : handle(r) };
   } catch (e) {
     res = { id: r.id, ok: false, error: e instanceof Error ? e.message : String(e) };
   }

@@ -3,10 +3,9 @@ import { useEffect } from 'react';
 import { usePaydays } from '@/features/money/payday';
 import { useOnboarded } from '@/features/onboarding/state';
 import { useLanguage, useT } from '@/i18n';
-import { Button, Icon, IconButton, Text, Toast } from '@/ui/kit';
+import { Button, Toast, ToastCard } from '@/ui/kit';
 
 import { type Banner, dismissBanner, useBanners } from './banner';
-import styles from './ReminderHost.module.css';
 import { cancelOccurrence, respond } from './respond';
 import { requestSync, startReminders } from './scheduler';
 
@@ -29,34 +28,30 @@ function BannerCard({ b }: { b: Banner }) {
     respond({ action: 'open', data: b.data });
   };
   return (
-    <div className={styles.card} role="alert">
-      <div className={styles.head}>
-        <Icon name="bell" size={20} />
-        <div className={styles.text}>
-          <Text variant="bodyStrong">{b.title}</Text>
-          <Text variant="small" tone="muted">
-            {b.body}
-          </Text>
-        </div>
-        <IconButton icon="x" label={t('common.actions.close')} onClick={() => dismissBanner(b.id)} />
-      </div>
-      {checkin ? (
-        <div className={styles.actions}>
-          <Button kind="primary" icon="check" label={t('reminders.actions.completed')} onClick={go} />
-          <Button
-            label={t('reminders.actions.cancelled')}
-            onClick={() => {
-              dismissBanner(b.id);
-              void cancelOccurrence(b.data);
-            }}
-          />
-        </div>
-      ) : b.data.kind === 'before' ? (
-        <div className={styles.actions}>
+    <ToastCard
+      icon="bell"
+      tone="accent"
+      section="today"
+      title={b.title}
+      body={b.body}
+      close={{ label: t('common.actions.close'), onClick: () => dismissBanner(b.id) }}
+      actions={
+        checkin ? (
+          <>
+            <Button kind="primary" icon="check" label={t('reminders.actions.completed')} onClick={go} />
+            <Button
+              label={t('reminders.actions.cancelled')}
+              onClick={() => {
+                dismissBanner(b.id);
+                void cancelOccurrence(b.data);
+              }}
+            />
+          </>
+        ) : b.data.kind === 'before' ? (
           <Button icon="calendar" label={t('reminders.banner.view')} onClick={go} />
-        </div>
-      ) : null}
-    </div>
+        ) : undefined
+      }
+    />
   );
 }
 
@@ -67,11 +62,9 @@ export function ReminderHost() {
   if (!banners.length) return null;
   return (
     <Toast>
-      <div className={styles.stack} data-section="today">
-        {banners.map((b) => (
-          <BannerCard key={b.id} b={b} />
-        ))}
-      </div>
+      {banners.map((b) => (
+        <BannerCard key={b.id} b={b} />
+      ))}
     </Toast>
   );
 }

@@ -1,4 +1,0 @@
-.stack { display: flex; flex-direction: column; gap: var(--space-lg); }
-.group { display: flex; flex-direction: column; gap: var(--space-sm); }
-.note { display: flex; align-items: center; gap: var(--space-sm); color: var(--muted); }
-.note > svg { flex: none; }

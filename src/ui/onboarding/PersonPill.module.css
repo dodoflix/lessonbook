@@ -1,0 +1,3 @@
+.pill { display: inline-flex; align-items: center; gap: var(--space-sm); height: var(--control-h); padding: 0 var(--space-xs) 0 var(--space-sm); border-radius: var(--radius-pill); background: var(--surface-alt); animation: pill-in var(--dur-3) var(--ease-spring) backwards; }
+.name { display: flex; max-width: 140px; min-width: 0; }
+@keyframes pill-in { from { opacity: 0; transform: scale(0.6); } }

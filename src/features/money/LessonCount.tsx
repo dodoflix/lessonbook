@@ -1,9 +1,7 @@
 import { useState } from 'react';
 
 import { useT } from '@/i18n';
-import { Chip, Field } from '@/ui/kit';
-
-import styles from './money.module.css';
+import { Chip, Field, Row, Stack } from '@/ui/kit';
 
 const QUICK = [1, 2, 3];
 
@@ -15,8 +13,8 @@ export function LessonCountField({ value, onChange }: { value: number; onChange:
   const [text, setText] = useState(String(value));
   const typing = open || custom;
   return (
-    <div className={styles.stack}>
-      <div className={styles.chips}>
+    <Stack gap="sm">
+      <Row wrap>
         {QUICK.map((n) => (
           <Chip
             key={n}
@@ -30,20 +28,21 @@ export function LessonCountField({ value, onChange }: { value: number; onChange:
           />
         ))}
         <Chip label={t('money.lesson.other')} selected={typing} onClick={() => setOpen(true)} />
-      </div>
+      </Row>
       {typing ? (
-        <Field
-          label={t('money.lesson.count')}
-          value={text}
-          inputMode="numeric"
-          autoFocus={open && !custom}
-          className={styles.narrow}
-          onChangeText={(v) => {
-            setText(v);
-            onChange(Math.min(99, Math.max(0, parseInt(v, 10) || 0)));
-          }}
-        />
+        <Stack maxWidth="field">
+          <Field
+            label={t('money.lesson.count')}
+            value={text}
+            inputMode="numeric"
+            autoFocus={open && !custom}
+            onChangeText={(v) => {
+              setText(v);
+              onChange(Math.min(99, Math.max(0, parseInt(v, 10) || 0)));
+            }}
+          />
+        </Stack>
       ) : null}
-    </div>
+    </Stack>
   );
 }

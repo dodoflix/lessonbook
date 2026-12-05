@@ -1,0 +1,61 @@
+/* Phone: the frame is the screen (header, one scroll region, footer pinned above the safe area and keyboard).
+   Wide (same query as the shell's sidebar): a fixed-size card with an art pane beside the form, so nothing moves between steps.
+   The frame publishes what its art sits on (--art-bg) and how much room it has (--art-scale, --hero-size) so Crew and the hero tile need no queries of their own. */
+.root { --art-bg: var(--bg); --art-scale: 1; position: fixed; inset: 0; display: flex; justify-content: center; overflow: hidden; background: var(--bg); padding: var(--safe-top) 0 calc(var(--safe-bottom) + var(--kb, 0px)); }
+.blobs { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
+.blob { position: absolute; border-radius: 50%; background: light-dark(var(--accent-soft), color-mix(in oklch, var(--accent-solid) 10%, transparent)); opacity: 0.8; }
+.card { position: relative; display: flex; width: 100%; min-height: 0; }
+.main { flex: 1; min-width: 0; min-height: 0; display: flex; flex-direction: column; }
+.aside { display: none; }
+
+.header { display: flex; align-items: center; justify-content: space-between; gap: var(--space-md); min-height: 64px; padding: var(--space-sm) var(--space-lg); }
+/* Always laid out (just invisible when not offered): the progress bar keeps its width from step to step. */
+.action { display: flex; }
+.action[data-hidden] { visibility: hidden; }
+
+.scroll { --scroll-bg: var(--bg); flex: 1; min-height: 0; overflow-x: hidden; overflow-y: auto; overscroll-behavior: contain; display: flex; flex-direction: column; --scroll-pt: var(--space-md); --scroll-px: var(--space-lg); padding: var(--scroll-pt) var(--scroll-px) var(--space-xl); }
+.step { flex: none; width: 100%; max-width: 480px; margin-inline: auto; }
+/* Static steps sit in the middle; the ones that grow as choices are made start at the top (centred, they would re-centre on every addition). */
+.center { margin-block: auto; }
+
+/* An overlay screen (the character editor) is laid over the whole frame: opening it moves nothing underneath (no layout shift),
+   and it has one scroller (.scroll) whose top edge is where a pinned header sticks. Flat colour, so the blobs do not show around the pinned part. */
+.overlay { position: absolute; inset: 0; z-index: 3; display: flex; flex-direction: column; background: var(--bg); animation: overlay-in var(--dur-3) var(--ease-out); }
+.overlay .step { max-width: none; }
+.overlayHeader { padding: var(--space-md) var(--space-lg) var(--space-xs); }
+@keyframes overlay-in { from { opacity: 0; transform: translateY(16px); } }
+
+.footer { border-top: 1px solid var(--border); background: var(--bg); }
+.actions { display: flex; flex-wrap: wrap; gap: var(--space-sm); align-items: center; width: 100%; max-width: 560px; min-height: calc(var(--control-lg) + 2 * var(--space-md)); margin-inline: auto; padding: var(--space-md) var(--space-lg); }
+.primary { flex: 1 1 180px; display: flex; }
+
+.art { display: flex; align-items: center; justify-content: center; min-height: 112px; }
+/* Decorative art makes room on short screens (landscape phones, an open keyboard). */
+@media (max-height: 560px) { .art:not(.keep) { display: none; } }
+
+.heading { display: flex; flex-direction: column; gap: var(--space-xs); text-align: center; text-wrap: balance; }
+.heading :focus-visible { outline: none; }
+
+.hero { width: 84px; height: 84px; border-radius: var(--radius-tile); display: flex; align-items: center; justify-content: center; background: var(--id-bg); color: var(--id-fg); }
+
+@media (min-width: 768px) and (min-height: 480px) {
+  .root { --art-bg: var(--surface); align-items: center; padding: var(--space-xl); }
+  .card { width: min(600px, 100%); height: min(680px, 100%); margin-inline: auto; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-xl); box-shadow: var(--shadow-float); overflow: hidden; }
+  .overlay, .overlay .scroll { --scroll-bg: var(--surface); }
+  .overlay { background: var(--surface); }
+  .overlayHeader { padding-inline: var(--space-xxl); padding-top: var(--space-xl); }
+  .scroll { --scroll-bg: var(--surface); --scroll-pt: var(--space-lg); --scroll-px: var(--space-xxl); padding: var(--scroll-pt) var(--scroll-px) var(--space-xl); }
+  .footer { background: none; }
+  .step:not(.center) { margin-top: clamp(0px, 5dvh, 48px); }
+  .actions { max-width: none; padding-inline: var(--space-xxl); }
+  .header { padding-inline: var(--space-xxl); min-height: 72px; }
+}
+/* Room for two panes: the art (or the character) on one side, the form on the other. */
+@media (min-width: 1000px) and (min-height: 480px) {
+  .root { --art-bg: var(--accent-soft); --art-scale: 0.85; }
+  .card { width: min(960px, 100%); }
+  .aside { position: relative; z-index: 1; flex: none; width: clamp(280px, 38%, 360px); min-width: 0; display: flex; align-items: center; justify-content: center; padding: var(--space-xl); background: linear-gradient(165deg, var(--accent-soft), color-mix(in oklch, var(--accent-soft) 35%, var(--surface))); border-right: 1px solid var(--border); }
+  .heading { text-align: start; }
+  .hero { width: 128px; height: 128px; border-radius: var(--radius-lg); }
+  .hero svg { width: 48%; height: 48%; }
+}

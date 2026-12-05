@@ -30,6 +30,12 @@ export const readSnooze = () => Number(localStorage.getItem(SNOOZED)) || 0;
 export const writeSnooze = (until: number) => localStorage.setItem(SNOOZED, String(until));
 /** Visits = browser sessions that opened the app, counted once per tab session. */
 export const readVisits = () => Number(localStorage.getItem(VISITS)) || 0;
+/** Forget the install-hint counters (part of "Erase this device"; localStorage is shared with other apps on the same origin, so only these keys go). */
+export function clearInstallPrefs() {
+  localStorage.removeItem(SNOOZED);
+  localStorage.removeItem(VISITS);
+  sessionStorage.removeItem(VISITS);
+}
 if (!sessionStorage.getItem(VISITS)) {
   sessionStorage.setItem(VISITS, '1');
   localStorage.setItem(VISITS, String(readVisits() + 1));

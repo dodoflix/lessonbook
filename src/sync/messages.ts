@@ -11,6 +11,8 @@ export function syncErrorText(t: typeof Translate, code: SyncErrorCode): { messa
       return { message: t('settings.sync.errors.auth.message'), hint: t('settings.sync.errors.auth.hint') };
     case 'scope':
       return { message: t('settings.sync.errors.scope.message'), hint: t('settings.sync.errors.scope.hint') };
+    case 'wiped':
+      return { message: t('settings.sync.errors.wiped.message'), hint: t('settings.sync.errors.wiped.hint') };
     case 'server':
       return { message: t('settings.sync.errors.server.message'), hint: t('settings.sync.errors.server.hint') };
     default:

@@ -1,9 +1,7 @@
 import { useState } from 'react';
 
 import { useT } from '@/i18n';
-import { Chip, Field, Text } from '@/ui/kit';
-
-import styles from './money.module.css';
+import { Chip, Field, Row, Stack, Text } from '@/ui/kit';
 
 const QUICK = [1, 15, 31]; // 31 = last day of the month
 
@@ -15,11 +13,11 @@ export function PaydayField({ value, onChange, label, lastLabel }: { value: numb
   const [text, setText] = useState(value === null ? '' : String(value));
   const typing = open || custom;
   return (
-    <div className={styles.stack}>
+    <Stack gap="sm">
       <Text variant="label" tone="muted">
         {label}
       </Text>
-      <div className={styles.chips}>
+      <Row wrap>
         {QUICK.map((d) => (
           <Chip
             key={d}
@@ -33,23 +31,24 @@ export function PaydayField({ value, onChange, label, lastLabel }: { value: numb
           />
         ))}
         <Chip label={t('money.lesson.other')} selected={typing} onClick={() => setOpen(true)} />
-      </div>
+      </Row>
       {typing ? (
-        <Field
-          aria-label={label}
-          value={text}
-          inputMode="numeric"
-          maxLength={2}
-          autoFocus={open && !custom}
-          className={styles.narrow}
-          onChangeText={(v) => {
-            const digits = v.replace(/\D/g, '');
-            setText(digits);
-            const n = parseInt(digits, 10);
-            if (n >= 1) onChange(Math.min(30, n));
-          }}
-        />
+        <Stack maxWidth="field">
+          <Field
+            aria-label={label}
+            value={text}
+            inputMode="numeric"
+            maxLength={2}
+            autoFocus={open && !custom}
+            onChangeText={(v) => {
+              const digits = v.replace(/\D/g, '');
+              setText(digits);
+              const n = parseInt(digits, 10);
+              if (n >= 1) onChange(Math.min(30, n));
+            }}
+          />
+        </Stack>
       ) : null}
-    </div>
+    </Stack>
   );
 }

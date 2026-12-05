@@ -39,6 +39,19 @@ test('lists appDataFolder files, creates then updates own file, refreshes an exp
   ]);
 });
 
+test('removes a listed file by id, and forgets it', async () => {
+  const calls: { url: string; method: string }[] = [];
+  vi.spyOn(globalThis, 'fetch').mockImplementation(async (url, init) => {
+    calls.push({ url: String(url), method: init?.method ?? 'GET' });
+    return init?.method === 'DELETE' ? new Response(null, { status: 204 }) : json({ files: [{ id: 'p1', name: 'lessonbook-peer.json', md5Checksum: 'abc' }] });
+  });
+  const target = driveTarget(async () => 't');
+  await target.list();
+  await target.remove('lessonbook-peer.json');
+  await target.remove('lessonbook-peer.json'); // already gone: no second request
+  expect(calls.filter((c) => c.method === 'DELETE').map((c) => c.url)).toEqual(['https://www.googleapis.com/drive/v3/files/p1']);
+});
+
 test('a refused token asks the teacher to sign in again; no network means offline', async () => {
   vi.spyOn(globalThis, 'fetch').mockResolvedValue(json({}, 401));
   await expect(driveTarget(async () => 't').list()).rejects.toMatchObject({ code: 'auth' });

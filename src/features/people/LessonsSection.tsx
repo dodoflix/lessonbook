@@ -2,11 +2,9 @@ import type { AttendanceStatus, HomeworkStatus, Lesson } from '@/db/schema';
 import { useFormat } from '@/domain/format';
 import { useT } from '@/i18n';
 import { openModal } from '@/nav';
-import { Capped, ListRow, Section } from '@/ui/kit';
+import { Badge, Capped, ListRow, Row, Section } from '@/ui/kit';
 
 import { effectiveAttendance } from './logic';
-import styles from './sections.module.css';
-import { Badge } from './ui';
 
 const HW_TONE = { done: 'success', partial: 'warning', missed: 'danger' } as const;
 
@@ -39,7 +37,7 @@ export function LessonsSection({ lessons }: { lessons: (Lesson & { att?: Attenda
                 title={l.topic || t('people.lessons.noTopic')}
                 subtitle={`${f.relativeDay(l.date)} · ${f.duration(l.duration_min)}`}
                 onClick={() => openModal(`/log?lessonId=${l.id}`)}
-                trailing={badges.length ? <span className={styles.badges}>{badges}</span> : undefined}
+                trailing={badges.length ? <Row wrap gap="xs" justify="end" maxWidth="field">{badges}</Row> : undefined}
               />
             );
           })

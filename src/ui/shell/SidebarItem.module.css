@@ -1,0 +1,20 @@
+.item {
+  position: relative; display: flex; align-items: center; gap: var(--space-md); width: 100%; min-height: 46px; padding: 0 var(--space-lg);
+  border-radius: var(--radius-pill); background: transparent; color: var(--text); text-align: start;
+  transition: transform var(--dur-2) var(--ease-out), background-color var(--dur-1), color var(--dur-1);
+}
+.item[data-quiet] { color: var(--muted); }
+.item[data-profile] { min-height: 52px; padding: 0 var(--space-md); }
+.item[data-profile] > :last-child { min-width: 0; }
+.label { flex: 1; min-width: 0; font-weight: 700; font-size: 14px; line-height: 20px; overflow-wrap: anywhere; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
+.item:active { transform: scale(var(--press-sm)); }
+@media (hover: hover) {
+  .item:hover { background: var(--surface-alt); }
+  .item[data-quiet]:hover { color: var(--text); }
+}
+.item[data-tone='warning'], .item[data-tone='warning']:hover { color: var(--warning); }
+.item[aria-current='page'] { background: var(--accent-soft); color: var(--accent); }
+/* The profile entry marks the current page with a ring round its avatar instead of a wash. */
+.item[data-profile][aria-current='page'] { background: transparent; }
+.item[data-profile][aria-current='page'] > :first-child { box-shadow: 0 0 0 2px var(--surface), 0 0 0 4px var(--accent); }
+@media (hover: hover) { .item[data-profile][aria-current='page']:hover { background: var(--surface-alt); } }

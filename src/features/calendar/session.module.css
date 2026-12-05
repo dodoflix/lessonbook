@@ -1,9 +1,0 @@
-.who { display: flex; align-items: center; gap: var(--space-md); }
-.whoText { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
-.when { display: flex; flex-direction: column; gap: var(--space-xs); }
-.lesson { display: flex; flex-direction: column; gap: var(--space-xs); padding: var(--space-md); border-radius: var(--radius-md); background: var(--surface-alt); }
-.actions { display: flex; flex-direction: column; gap: var(--space-sm); }
-.actions + .actions { margin-top: var(--space-md); }
-.pair { display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-sm); }
-.choice { display: flex; flex-direction: column; gap: var(--space-xs); }
-.choice > button { width: 100%; }

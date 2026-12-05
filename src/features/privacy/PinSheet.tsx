@@ -5,13 +5,13 @@
 import { useEffect, useRef, useState } from 'react';
 
 import { useT } from '@/i18n';
-import { Button, closeSheet, confirm, Field, Sheet, Text } from '@/ui/kit';
+import { Button, closeSheet, confirm, Fill, PinField, Row, Sheet, Stack, Text } from '@/ui/kit';
 
 import { type Attempt, checkPin, clearPin, setPin, unlock } from './lock';
 import { PIN_PATTERN } from './pin';
-import styles from './Privacy.module.css';
 
-export type PinMode = 'unlock' | 'setup' | 'change' | 'disable';
+/** `verify` only checks the current PIN (before an erase) and changes nothing. */
+export type PinMode = 'unlock' | 'setup' | 'change' | 'disable' | 'verify';
 
 type Pending = { id: number; mode: PinMode; resolve: (ok: boolean) => void };
 let show: ((p: Pending) => void) | null = null;
@@ -60,8 +60,6 @@ export function PinHost() {
   );
 }
 
-const digits = (s: string) => s.replace(/\D/g, '').slice(0, 6);
-
 function PinForm({ mode, done, forgot }: { mode: PinMode; done: () => void; forgot: () => void }) {
   const t = useT();
   const [v, setV] = useState({ current: '', next: '', again: '' });
@@ -74,7 +72,7 @@ function PinForm({ mode, done, forgot }: { mode: PinMode; done: () => void; forg
   const valid = (!needCurrent || PIN_PATTERN.test(v.current)) && (!needNew || (PIN_PATTERN.test(v.next) && v.again === v.next));
   const set = (k: keyof typeof v) => (text: string) => {
     setError(undefined);
-    setV((prev) => ({ ...prev, [k]: digits(text) }));
+    setV((prev) => ({ ...prev, [k]: text }));
   };
 
   const refused = ({ waitMs }: Extract<Attempt, { ok: false }>) => {
@@ -101,8 +99,9 @@ function PinForm({ mode, done, forgot }: { mode: PinMode; done: () => void; forg
   };
 
   return (
-    <form
-      className={styles.form}
+    <Stack
+      as="form"
+      gap="lg"
       onSubmit={(e) => {
         e.preventDefault();
         void submit();
@@ -112,39 +111,20 @@ function PinForm({ mode, done, forgot }: { mode: PinMode; done: () => void; forg
           {t('privacy.about')}
         </Text>
       ) : null}
-      <div className={styles.pins} data-shake={shakes ? shakes % 2 : undefined}>
-        {needCurrent ? <PinField label={t(mode === 'change' ? 'privacy.current' : 'privacy.pin')} value={v.current} onChange={set('current')} error={error} autoFocus /> : null}
+      <Stack>
+        {needCurrent ? <PinField label={t(mode === 'change' ? 'privacy.current' : 'privacy.pin')} value={v.current} onChange={set('current')} error={error} shake={shakes} autoFocus /> : null}
         {needNew ? (
           <>
             <PinField label={t('privacy.new')} value={v.next} onChange={set('next')} hint={t('privacy.digits')} autoFocus={!needCurrent} />
             <PinField label={t('privacy.again')} value={v.again} onChange={set('again')} error={mismatch ? t('privacy.mismatch') : undefined} />
           </>
         ) : null}
-      </div>
-      <div className={styles.actions}>
-        {mode === 'unlock' ? <Button label={t('privacy.forgot.link')} onClick={forgot} /> : <span />}
+      </Stack>
+      <Row justify="between">
+        {mode === 'unlock' ? <Button label={t('privacy.forgot.link')} onClick={forgot} /> : <Fill />}
         <Button kind={mode === 'disable' ? 'danger' : 'primary'} type="submit" label={t(`privacy.${mode}.action`)} disabled={!valid} loading={busy} />
-      </div>
-    </form>
-  );
-}
-
-function PinField({ label, value, onChange, error, hint, autoFocus }: { label: string; value: string; onChange: (v: string) => void; error?: string; hint?: string; autoFocus?: boolean }) {
-  return (
-    <Field
-      label={label}
-      type="password"
-      inputMode="numeric"
-      pattern="[0-9]*"
-      autoComplete="off"
-      maxLength={6}
-      value={value}
-      onChangeText={onChange}
-      error={error}
-      hint={hint}
-      autoFocus={autoFocus}
-      className={styles.pin}
-    />
+      </Row>
+    </Stack>
   );
 }
 
@@ -165,14 +145,14 @@ function Forgot({ back, reset }: { back: () => void; reset: () => void }) {
     reset();
   };
   return (
-    <div className={styles.form}>
+    <Stack gap="lg">
       <Text tone="muted" as="p">
         {t('privacy.forgot.body')}
       </Text>
-      <div className={styles.actions}>
+      <Row justify="between">
         <Button label={t('privacy.forgot.back')} onClick={back} />
         <Button kind="danger" label={left ? t('privacy.forgot.wait', { seconds: left }) : t('privacy.forgot.reset')} disabled={left > 0} onClick={() => void go()} />
-      </div>
-    </div>
+      </Row>
+    </Stack>
   );
 }

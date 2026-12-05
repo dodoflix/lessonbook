@@ -1,0 +1,5 @@
+/* Paid up: the check shows, then the row collapses. */
+.leave[data-leaving] { display: grid; grid-template-rows: 1fr; animation: collapse var(--dur-3) var(--ease-out) 700ms forwards; }
+.leave[data-leaving] > .inner { min-height: 0; overflow: hidden; }
+@keyframes collapse { to { grid-template-rows: 0fr; opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .leave[data-leaving] { animation-duration: 1ms; } }

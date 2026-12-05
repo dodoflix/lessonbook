@@ -1,4 +1,4 @@
-import { getMeta, setMeta, subscribe } from '@/db/db';
+import { getDeviceId, getMeta, setMeta, subscribe } from '@/db/db';
 
 import { driveTarget } from './drive';
 import { type Store, syncRound } from './engine';
@@ -7,6 +7,7 @@ import { getSyncStatus, setSyncStatus } from './status';
 import { dbStore } from './store';
 import { SyncError } from './types';
 import { appPath } from './webPath';
+import { eraseDrive, removeWipeMarker } from './wipe';
 
 const DEBOUNCE_MS = 5000;
 const FOREGROUND_MIN_GAP_MS = 15_000;
@@ -17,6 +18,8 @@ let rerun = false;
 let selfWriting = false;
 let lastAttempt = 0;
 let timer: ReturnType<typeof setTimeout> | undefined;
+/** An erase is under way: no round may start (it would upload what is being erased). */
+let paused = false;
 
 /** The database store, with sync's own merge writes excluded from the "local change" trigger. */
 function guardedStore(): Store {
@@ -45,7 +48,7 @@ async function markAuthLost() {
 export function syncNow(manual = true): Promise<void> {
   const s = getSyncStatus();
   if (!s.connected) return Promise.resolve();
-  if (s.redirecting || (!manual && s.needsSignIn)) return Promise.resolve(); // leaving for Google: a round now would only be cut off
+  if (paused || s.redirecting || (!manual && (s.needsSignIn || s.error === 'wiped'))) return Promise.resolve(); // leaving for Google: a round now would only be cut off; 'wiped' waits for the teacher (Sync now re-checks)
   if (running) {
     rerun = true;
     return running;
@@ -61,6 +64,10 @@ export function syncNow(manual = true): Promise<void> {
       }
       setSyncStatus({ state: 'syncing', error: null, needsSignIn: false, pending: false });
       const result = await syncRound(driveTarget(getAccessToken), guardedStore());
+      if (result.wiped) {
+        setSyncStatus({ state: 'idle', error: 'wiped', needsSignIn: false, pending: false });
+        return;
+      }
       const at = Date.now();
       await setMeta('sync_last', String(at));
       setSyncStatus({ state: 'idle', lastSyncedAt: at, skipped: result.skipped, error: null, pending: false });
@@ -156,4 +163,29 @@ export async function disconnectGoogle() {
   await signOut();
   for (const k of ['sync_on', 'sync_seen', 'sync_own_print', 'sync_last']) await setMeta(k, null);
   setSyncStatus({ connected: false, state: 'idle', error: null, needsSignIn: false, pending: false, lastSyncedAt: null, skipped: 0, account: null });
+}
+
+/** Stop syncing before an erase and wait for the round in flight, so nothing is uploaded while data is being deleted. */
+export async function pauseSync() {
+  paused = true;
+  clearTimeout(timer);
+  await running;
+}
+
+/** The erase did not happen: syncing carries on. */
+export const resumeSync = () => {
+  paused = false;
+};
+
+/** Delete every Lessonbook file in Drive (all devices), leave the erase marker, forget the Google sign-in. Throws before touching anything local. */
+export async function eraseDriveData() {
+  await eraseDrive(driveTarget(getAccessToken), getDeviceId());
+  await signOut();
+}
+
+/** Another device erased Drive and this one keeps its data: drop the marker, resume, and upload this device's file again. */
+export async function keepAndUpload() {
+  await removeWipeMarker(driveTarget(getAccessToken));
+  setSyncStatus({ error: null });
+  await syncNow();
 }

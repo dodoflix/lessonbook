@@ -8,6 +8,8 @@ Lessonbook works fully offline and on one device by default. If you want the sam
 - Offline? Keep working. Changes are kept on the device and sync when the connection returns.
 - **Disconnect** stops syncing and signs out. Nothing is deleted on the device or in Drive.
 
+**Delete data** (Settings → Data) can erase this device only, or this device and everything in Drive; see [Erasing data](#erasing-data).
+
 Backup files (Settings → Backup) are separate: they work without any account, and restoring merges, it never overwrites newer data.
 
 ## How it works
@@ -51,6 +53,16 @@ Per row, **the newer `updated_at` wins**; a row missing locally is added. `updat
 - columns unknown to this app version (from a newer schema) are ignored, and rows are written raw: they are never re-stamped, so merging does not make old data look new.
 
 The granularity is the row. If two devices edit the *same* student offline, the last edit wins for the whole row; edits to different rows never conflict.
+
+## Erasing data
+
+Settings → Data → **Delete data** (`src/features/erase`):
+
+- **Erase this device** closes the database worker and deletes the OPFS pool (`removeVfs()`, then it checks the directory is gone), the install-hint counters in `localStorage` (only those keys: the origin is shared with other GitHub Pages apps), and reloads into onboarding. Everything device-local lives in that database: the PIN record, the Google tokens and account hint, sync bookkeeping. The service worker's app-shell cache holds no user data and stays. Drive is not touched. A second window of the app that is open (waiting for the database, or still holding its files) refuses the erase until it is closed.
+- **Erase everything** (only while connected) first stops sync, then writes the marker `lessonbook-wiped.json` (`{ "at": <ISO>, "by": <deviceId> }`), deletes every other `lessonbook-*` file in Drive (all devices' snapshots), revokes the token, and then erases the device. The marker goes first so a device that syncs during the deletion is stopped instead of re-uploading into a half-empty Drive. If any Drive call fails (offline, signed out) the local data is not touched and the message says so; trying again finishes the job. If erasing this device fails after Drive was erased, the retry skips Drive.
+- Both ask for the typed word (`settings.erase.word.value`; compared case-insensitively with Turkish `İ`/`ı` folded), offer an export first, and ask the PIN when the earnings PIN is on.
+
+**Other devices.** A sync round that finds the marker newer than its own last successful sync (`sync_last`, minus 2 minutes of clock skew) merges and uploads nothing, and the status becomes `wiped`: Settings shows "Your Lessonbook data in Google Drive was erased from another device" with **Erase this device too** (same confirmation) and **Keep this device's data and upload it again** (deletes the marker, then the next round uploads this device's file). Nothing is ever erased on another device automatically. A device that never synced, the device that erased, and a device that signed in after the erase are not stopped; the marker stays in Drive for devices that have not synced yet. **Sync now** re-checks the marker.
 
 ## Setup for people who build the app themselves
 
@@ -102,6 +114,7 @@ Avoid `Cross-Origin-Opener-Policy: same-origin` on your host: it is unnecessary 
 
 - **Tombstones are kept forever.** Deleted rows stay in every snapshot so deletions keep replicating. Files grow slowly; a teacher's data stays far below a megabyte per year of lessons.
 - **Snapshot per device.** A device that is retired leaves its `lessonbook-<id>.json` behind; it is cheap and harmless, and still merged (idempotently). Restoring a whole device from an OS-level backup can resurrect an **old device id**: two live devices with the same id would overwrite each other's file, and the older state could be re-uploaded (rows still merge by timestamp, so the newer edits survive in the other device's own file).
+- **The erase marker compares clocks.** Whether a device synced before an erase is decided by its own clock against the erasing device's clock (2 minutes of slack); a device whose clock is far off may be stopped needlessly (one tap resumes it) or not stopped.
 - **Row-level last-writer-wins**, no field-level merge (see above).
 - **Free-tier Google quotas** are far above what this app uses (a handful of small requests per sync).
 - **Web access tokens last about an hour** (no refresh token). They are renewed at launch and on return (see above); in an installed iOS app, or when the Google session has ended, one tap on **Sign in again** is needed.

@@ -11,9 +11,8 @@ import { LessonCountField } from '@/features/money/LessonCount';
 import { useT } from '@/i18n';
 import { compareNames } from '@/i18n/search';
 import { OwnerAvatar } from '@/features/people/OwnerAvatar';
-import { Chip, ChipRow, DateField, Field, Icon, IconButton, Select, type SelectOption, Text, TimeField, Toggle } from '@/ui/kit';
+import { Chip, ChipGrid, DateField, Field, Fill, IconButton, Notice, Row, ScrollRow, Select, type SelectOption, Stack, TimeField, Toggle } from '@/ui/kit';
 
-import styles from './forms.module.css';
 import { endTimeOf, expandOccurrences, findConflicts, type Occurrence, useOccurrences } from './occurrences';
 
 const RECENT = 5;
@@ -65,9 +64,9 @@ function MinutesField({ value, onChange }: { value: number | null; onChange: (m:
   const [open, setOpen] = useState(custom);
   const [text, setText] = useState(String(dur));
   return (
-    <div className={styles.stack}>
-      <div className={styles.inline}>
-        <ChipRow>
+    <Stack>
+      <Row>
+        <ScrollRow>
           {durations.map((m) => (
             <Chip
               key={m}
@@ -80,24 +79,25 @@ function MinutesField({ value, onChange }: { value: number | null; onChange: (m:
               }}
             />
           ))}
-        </ChipRow>
+        </ScrollRow>
         <Chip icon="edit-2" label="" a11y={t('calendar.form.durationOther')} selected={open || custom} onClick={() => setOpen(true)} />
-      </div>
+      </Row>
       {open || custom ? (
-        <Field
-          aria-label={t('calendar.form.minutes')}
-          placeholder={t('calendar.form.minutes')}
-          inputMode="numeric"
-          value={text}
-          autoFocus={open && !custom}
-          className={styles.narrow}
-          onChangeText={(v) => {
-            setText(v);
-            onChange(parseInt(v, 10) > 0 ? parseInt(v, 10) : 0);
-          }}
-        />
+        <Stack maxWidth="field">
+          <Field
+            aria-label={t('calendar.form.minutes')}
+            placeholder={t('calendar.form.minutes')}
+            inputMode="numeric"
+            value={text}
+            autoFocus={open && !custom}
+            onChangeText={(v) => {
+              setText(v);
+              onChange(parseInt(v, 10) > 0 ? parseInt(v, 10) : 0);
+            }}
+          />
+        </Stack>
       ) : null}
-    </div>
+    </Stack>
   );
 }
 
@@ -110,10 +110,10 @@ export function WhenFields({ value, onChange, showDate = true }: { value: WhenDr
   const [asked, setAsked] = useState(false); // the Date chip was tapped: open the picker right away
   const patch = (x: Partial<WhenDraft>) => onChange({ ...value, ...x });
   return (
-    <div className={styles.stack}>
+    <Stack>
       {showDate ? (
-        <div className={styles.stack}>
-          <div className={styles.chips}>
+        <Stack>
+          <Row wrap>
             {days.map((d) => (
               <Chip
                 key={d}
@@ -135,13 +135,13 @@ export function WhenFields({ value, onChange, showDate = true }: { value: WhenDr
                 setAsked(true);
               }}
             />
-          </div>
+          </Row>
           {other ? <DateField aria-label={t('calendar.form.date')} value={value.date} onChange={(date) => patch({ date })} autoOpen={asked} /> : null}
-        </div>
+        </Stack>
       ) : null}
       <TimeField aria-label={t('calendar.form.startTime')} value={value.time || null} onChange={(time) => patch({ time: time ?? '' })} />
       <DurationField value={value.duration} onChange={(duration) => patch({ duration })} />
-    </div>
+    </Stack>
   );
 }
 
@@ -149,16 +149,12 @@ export function WhenFields({ value, onChange, showDate = true }: { value: WhenDr
 export function WeekdayPills({ value, onChange }: { value: number[]; onChange: (w: number[]) => void }) {
   const f = useFormat();
   return (
-    <div className={styles.weekdays}>
+    <ChipGrid columns={7}>
       {[1, 2, 3, 4, 5, 6, 7].map((w) => {
         const on = value.includes(w);
-        return (
-          <button key={w} type="button" aria-pressed={on} className={styles.pill} onClick={() => onChange(on ? value.filter((x) => x !== w) : [...value, w])}>
-            {f.weekday(w, 'short')}
-          </button>
-        );
+        return <Chip key={w} label={f.weekday(w, 'short')} selected={on} onClick={() => onChange(on ? value.filter((x) => x !== w) : [...value, w])} />;
       })}
-    </div>
+    </ChipGrid>
   );
 }
 
@@ -193,12 +189,9 @@ export function ConflictNote({ with: other, owners }: { with: Occurrence | null;
   if (!other) return null;
   const name = owners.find((o) => o.id === (other.studentId ?? other.groupId))?.name ?? '';
   return (
-    <div role="alert" className={styles.note}>
-      <Icon name="alert-triangle" size={18} />
-      <Text variant="small" color="inherit">
-        {t('calendar.conflict.with', { name, time: `${f.relativeDay(other.date)} ${f.time(other.startTime!)}–${f.time(endTimeOf(other.startTime!, other.durationMin))}` })}
-      </Text>
-    </div>
+    <Notice role="alert" icon="alert-triangle">
+      {t('calendar.conflict.with', { name, time: `${f.relativeDay(other.date)} ${f.time(other.startTime!)}–${f.time(endTimeOf(other.startTime!, other.durationMin))}` })}
+    </Notice>
   );
 }
 
@@ -222,23 +215,25 @@ export function RepeatFields({ date, value, onChange }: { date: string; value: R
   const t = useT();
   const { weekdays, until } = repeatOf(value, date);
   return (
-    <div className={styles.stack}>
+    <Stack>
       <Toggle label={t('capture.log.repeat')} value={value.on} onChange={(on) => onChange({ ...value, on })} />
       {value.on ? (
         <>
           <WeekdayPills value={weekdays} onChange={(days) => onChange({ ...value, days })} />
           {until ? (
-            <div className={styles.inline}>
-              <DateField label={t('calendar.form.endsOn')} value={until} onChange={(endsOn) => onChange({ ...value, endsOn })} min={date} />
+            <Row>
+              <Fill>
+                <DateField label={t('calendar.form.endsOn')} value={until} onChange={(endsOn) => onChange({ ...value, endsOn })} min={date} />
+              </Fill>
               <IconButton icon="x" label={t('common.actions.close')} onClick={() => onChange({ ...value, endsOn: null })} />
-            </div>
+            </Row>
           ) : (
-            <div className={styles.chips}>
+            <Row wrap>
               <Chip icon="plus" label={t('calendar.form.endsOn')} onClick={() => onChange({ ...value, endsOn: addDays(date, 84) })} />
-            </div>
+            </Row>
           )}
         </>
       ) : null}
-    </div>
+    </Stack>
   );
 }

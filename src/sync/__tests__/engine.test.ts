@@ -16,6 +16,9 @@ class MemoryTarget implements SyncTarget {
   async write(name: string, text: string) {
     this.files.set(name, { text, v: (this.files.get(name)?.v ?? 0) + 1 });
   }
+  async remove(name: string) {
+    this.files.delete(name);
+  }
 }
 
 let clock = 1_800_000_000_000;

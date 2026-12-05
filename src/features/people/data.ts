@@ -1,9 +1,11 @@
-/** Queries and cascading writes for students, groups and their progress records. */
+/** Queries and lifecycle writes (archive, restore, guarded delete) for students, groups and their progress records. */
 import { useSyncExternalStore } from 'react';
 
-import { query, remove, run, subscribe, transaction, useFirst, useQuery } from '@/db/db';
+import { query, remove, run, save, subscribe, transaction, useFirst, useQuery } from '@/db/db';
 import { now } from '@/db/hlc';
-import type { Assessment, AttendanceStatus, Group, Lesson, Student, SyllabusItem, TableName } from '@/db/schema';
+import type { Assessment, AttendanceStatus, Group, Lesson, Slot, Student, SyllabusItem, TableName } from '@/db/schema';
+import { today } from '@/domain/dates';
+import { endSeriesFrom } from '@/features/calendar/actions';
 import { compareNames } from '@/i18n/search';
 import type { FaceMember } from '@/ui/groupFaces';
 
@@ -99,21 +101,76 @@ async function tombstone(table: TableName, where: string, id: string) {
   await run(`UPDATE ${table} SET deleted = 1, updated_at = ? WHERE ${where} AND deleted = 0`, [now(), id]);
 }
 
-/** Soft-delete a student with everything that belongs to them. */
-export const deleteStudent = (id: string) =>
-  transaction(async () => {
-    for (const table of ['lessons', 'attendance', 'syllabus_items', 'assessments', 'payments', 'slots', 'group_members'] as const) {
-      await tombstone(table, 'student_id = ?', id);
-    }
+/** What a student or group has accumulated; any of it means deleting would rewrite money or attendance history. */
+export interface History {
+  lessons: number;
+  payments: number;
+  attendance: number;
+  assessments: number;
+  syllabus: number;
+}
+export const hasHistory = (h: History) => Object.values(h).some((n) => n > 0);
+
+const count = (table: string, where: string) => `(SELECT COUNT(*) FROM ${table} WHERE deleted = 0 AND ${where})`;
+const HISTORY_SQL = {
+  student: `SELECT ${count('lessons', 'student_id = ?1')} AS lessons, ${count('payments', 'student_id = ?1')} AS payments, ${count('attendance', 'student_id = ?1')} AS attendance,
+    ${count('assessments', 'student_id = ?1')} AS assessments, ${count('syllabus_items', 'student_id = ?1')} AS syllabus`,
+  group: `SELECT ${count('lessons', 'group_id = ?1')} AS lessons, ${count('payments', 'group_id = ?1')} AS payments,
+    ${count('attendance', 'lesson_id IN (SELECT id FROM lessons WHERE deleted = 0 AND group_id = ?1)')} AS attendance, 0 AS assessments, ${count('syllabus_items', 'group_id = ?1')} AS syllabus`,
+};
+const historySql = (o: Owner) => HISTORY_SQL['studentId' in o ? 'student' : 'group'];
+
+/** Live: does this student or group have lessons, payments, attendance, scores or syllabus? undefined while loading. */
+export function useHasHistory(owner: Owner): boolean | undefined {
+  const rows = useQuery<History>(historySql(owner), [ownerId(owner)]);
+  return rows && hasHistory(rows[0]);
+}
+
+async function assertUnused(owner: Owner) {
+  const [h] = await query<History>(historySql(owner), [ownerId(owner)]);
+  if (hasHistory(h)) throw new Error('has history: archive instead');
+}
+
+/** Soft-delete a student who has no history (throws otherwise: archive them). Their schedule and group memberships go with them. */
+export const deleteStudent = async (id: string) => {
+  await assertUnused({ studentId: id });
+  await transaction(async () => {
+    for (const table of ['slots', 'group_members'] as const) await tombstone(table, 'student_id = ?', id);
     await remove('students', id);
   });
+};
 
-/** Soft-delete a group with its lessons, memberships and syllabus. */
-export const deleteGroup = (id: string) =>
-  transaction(async () => {
-    await tombstone('attendance', 'lesson_id IN (SELECT id FROM lessons WHERE group_id = ?)', id);
-    for (const table of ['lessons', 'syllabus_items', 'payments', 'slots', 'group_members'] as const) {
-      await tombstone(table, 'group_id = ?', id);
-    }
+/** Soft-delete a group that has no history (throws otherwise: archive it). Its schedule and memberships go with it. */
+export const deleteGroup = async (id: string) => {
+  await assertUnused({ groupId: id });
+  await transaction(async () => {
+    for (const table of ['slots', 'group_members'] as const) await tombstone(table, 'group_id = ?', id);
     await remove('groups', id);
   });
+};
+
+/** End the owner's schedule from `from` on: weekly series stop (earlier sessions stay), later one-offs and moved sessions that no lesson claims are removed. */
+async function endSchedule(owner: Owner, from: string) {
+  const col = ownerColumn(owner);
+  const slots = await query<Slot>(`SELECT * FROM slots WHERE deleted = 0 AND ${col} = ? AND (ends_on IS NULL OR ends_on >= ?)`, [ownerId(owner), from]);
+  for (const s of slots) await endSeriesFrom(s.id, from);
+  const events = await query<{ id: string }>(
+    `SELECT e.id FROM events e WHERE e.deleted = 0 AND e.${col} = ? AND e.date >= ? AND NOT EXISTS (SELECT 1 FROM lessons l WHERE l.deleted = 0 AND l.event_key = e.id)`,
+    [ownerId(owner), from],
+  );
+  for (const e of events) await remove('events', e.id);
+}
+
+/** Archive: hidden from pickers and the future calendar; lessons, payments, attendance, scores and syllabus stay untouched. */
+export const archiveStudent = async (id: string, from = today()) => {
+  await endSchedule({ studentId: id }, from);
+  await save('students', { id, archived: 1 });
+};
+export const archiveGroup = async (id: string, from = today()) => {
+  await endSchedule({ groupId: id }, from);
+  await save('groups', { id, archived: 1 });
+};
+
+/** Selectable again; the schedule stays ended (add a new one). */
+export const restoreStudent = (id: string) => save('students', { id, archived: 0 });
+export const restoreGroup = (id: string) => save('groups', { id, archived: 0 });

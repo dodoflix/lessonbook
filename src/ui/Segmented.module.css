@@ -1,4 +1,5 @@
 .segmented { position: relative; display: flex; padding: var(--space-xs); border-radius: var(--radius-pill); background: var(--surface-alt); }
+.segmented[data-compact] { flex: 0 1 220px; }
 /* Equal-width segments; the thumb is sized and placed in percentages of the same track, so nothing is measured and nothing shifts. */
 .thumb {
   position: absolute; top: var(--space-xs); bottom: var(--space-xs); left: var(--space-xs);

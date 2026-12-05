@@ -9,8 +9,7 @@ import { useFormat } from '@/domain/format';
 import { parseMoney } from '@/domain/money';
 import { isPaydayId } from '@/domain/payday';
 import { typedAmount } from '@/features/money/amount';
-import { accountInfo, useLedger } from '@/features/money/balance';
-import styles from '@/features/money/earnings.module.css';
+import { accountInfo, isPayable, useLedger } from '@/features/money/balance';
 import { METHODS, methodLabel } from '@/features/money/report';
 import { LockedState } from '@/features/privacy/Lock';
 import { useEarningsLock } from '@/features/privacy/lock';
@@ -18,7 +17,7 @@ import { useT } from '@/i18n';
 import { compareNames } from '@/i18n/search';
 import { closeModal } from '@/nav';
 import { OwnerAvatar } from '@/features/people/OwnerAvatar';
-import { Avatar, Button, celebrate, Chip, closeSheet, DateField, Field, Icon, Select, Sheet, Text } from '@/ui/kit';
+import { Avatar, Button, celebrate, Chip, closeSheet, DateField, Field, Icon, Row, Select, Sheet, Stack, Text } from '@/ui/kit';
 
 interface Draft {
   account?: Account;
@@ -72,13 +71,13 @@ export function Payment() {
   const set = (d: Draft) => setDraft((prev) => ({ ...prev, ...d }));
 
   const accounts = [
-    ...[...ledger.students.values()].filter((s) => !s.archived).map((s) => ({ account: { studentId: s.id } as Account, name: s.name, avatar: <Avatar name={s.name} avatar={s.avatar} seed={s.id} color={s.color} size={36} /> })),
-    ...[...ledger.groups.values()].filter((g) => !g.archived).map((g) => ({ account: { groupId: g.id } as Account, name: g.name, avatar: <OwnerAvatar name={g.name} seed={g.id} color={g.color} size={36} group /> })),
+    ...[...ledger.students.values()].filter((s) => isPayable(s, balances.get(accountKey({ studentId: s.id })) ?? 0)).map((s) => ({ account: { studentId: s.id } as Account, name: s.name, archived: !!s.archived, avatar: <Avatar name={s.name} avatar={s.avatar} seed={s.id} color={s.color} size={36} /> })),
+    ...[...ledger.groups.values()].filter((g) => isPayable(g, balances.get(accountKey({ groupId: g.id })) ?? 0)).map((g) => ({ account: { groupId: g.id } as Account, name: g.name, archived: !!g.archived, avatar: <OwnerAvatar name={g.name} seed={g.id} color={g.color} size={36} group /> })),
   ]
     .sort((a, b) => (balances.get(accountKey(b.account)) ?? 0) - (balances.get(accountKey(a.account)) ?? 0) || compareNames(a.name, b.name))
     .map((a) => {
       const owedCents = balances.get(accountKey(a.account)) ?? 0;
-      return { account: a.account, value: accountKey(a.account), label: a.name, subtitle: owedCents > 0 ? f.money(owedCents, currency) : undefined, leading: a.avatar };
+      return { account: a.account, value: accountKey(a.account), label: a.name, subtitle: [owedCents > 0 && f.money(owedCents, currency), a.archived && t('people.archived')].filter(Boolean).join(' · ') || undefined, leading: a.avatar };
     });
 
   const info = account ? accountInfo(ledger, account) : undefined;
@@ -106,7 +105,7 @@ export function Payment() {
 
   return (
     <Sheet title={title} section="money" onClose={closeModal} primary={{ label: t('common.actions.save'), onPress: onSave, loading: busy, disabled: (!account && !payday) || !amountOk }}>
-      <div className={styles.sheet}>
+      <Stack gap="lg">
         <Field
           label={t('money.payment.amount', { currency })}
           value={amount}
@@ -123,37 +122,39 @@ export function Payment() {
             <Text tone="muted">{t('money.payment.noAccounts')}</Text>
           )
         ) : payday ? (
-          <div className={styles.who}>
-            <Icon name="calendar" size={22} color="var(--accent)" />
+          <Row gap="md">
+            <Icon name="calendar" size={22} tone="accent" />
             <Text variant="bodyStrong">{t('money.payday.title')}</Text>
-          </div>
+          </Row>
         ) : info ? (
-          <div className={styles.who}>
+          <Row gap="md">
             <OwnerAvatar name={info.name} avatar={info.avatar} seed={info.id} color={info.color} group={info.isGroup} />
             <Text variant="bodyStrong">{info.name}</Text>
-          </div>
+          </Row>
         ) : null}
 
-        <div className={styles.dates}>
+        <Stack gap="sm">
           <DateField aria-label={t('money.payment.date')} value={date} onChange={(v) => set({ date: v })} />
-          <div className={styles.buttons}>
+          <Row wrap>
             <Chip label={t('common.days.today')} selected={date === today()} onClick={() => set({ date: today() })} />
             <Chip label={t('common.days.yesterday')} selected={date === addDays(today(), -1)} onClick={() => set({ date: addDays(today(), -1) })} />
-          </div>
-        </div>
+          </Row>
+        </Stack>
 
         {payday ? null : (
-          <div className={styles.buttons}>
+          <Row wrap>
             {METHODS.map((m) => (
               <Chip key={m} label={methodLabel(m)} selected={method === m} onClick={() => set({ method: method === m ? '' : m })} />
             ))}
-          </div>
+          </Row>
         )}
 
         {noteOpen || note ? (
           <Field placeholder={t('money.payment.note')} aria-label={t('money.payment.note')} value={note} onChangeText={(v) => set({ note: v })} autoFocus={noteOpen && !note} />
         ) : (
-          <Button kind="ghost" icon="plus" label={t('money.payment.addNote')} onClick={() => setNoteOpen(true)} className={styles.start} />
+          <Row>
+            <Button kind="ghost" icon="plus" label={t('money.payment.addNote')} onClick={() => setNoteOpen(true)} />
+          </Row>
         )}
 
         {existing ? (
@@ -168,7 +169,7 @@ export function Payment() {
             }}
           />
         ) : null}
-      </div>
+      </Stack>
     </Sheet>
   );
 }

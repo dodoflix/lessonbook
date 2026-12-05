@@ -1,0 +1,2 @@
+.nav { display: flex; align-items: center; gap: var(--space-xs); }
+.label { flex: 1; min-width: 0; margin-inline-end: var(--space-xs); }

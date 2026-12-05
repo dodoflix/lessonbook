@@ -2,9 +2,7 @@ import { useRegisterSW } from 'virtual:pwa-register/react';
 import { useEffect } from 'react';
 
 import { useT } from '@/i18n';
-import { Button, Text, Toast } from '@/ui/kit';
-
-import styles from './UpdateToast.module.css';
+import { Button, Toast, ToastCard } from '@/ui/kit';
 
 /** Registers the service worker and shows "Update available — Reload" when a new version waits. Mounted once at the root. */
 export function UpdateToast() {
@@ -26,10 +24,7 @@ export function UpdateToast() {
   if (!needRefresh) return null;
   return (
     <Toast>
-      <div role="alert" className={styles.toast}>
-        <Text variant="bodyStrong">{t('ui.update.title')}</Text>
-        <Button kind="primary" label={t('ui.update.reload')} onClick={() => void updateServiceWorker(true)} />
-      </div>
+      <ToastCard title={t('ui.update.title')} actionsInline actions={<Button kind="primary" label={t('ui.update.reload')} onClick={() => void updateServiceWorker(true)} />} />
     </Toast>
   );
 }

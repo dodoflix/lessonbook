@@ -4,10 +4,9 @@ import { useFirst } from '@/db/db';
 import { setSetting, useSettings } from '@/db/settings';
 import { parseMoney } from '@/domain/money';
 import { useT } from '@/i18n';
-import { Field, Segmented, Text } from '@/ui/kit';
+import { Field, Grid, Segmented, Stack, Text } from '@/ui/kit';
 
 import { typedAmount } from './amount';
-import styles from './money.module.css';
 import { setPayday } from './payday';
 import { PaydayField } from './PaydayField';
 
@@ -22,8 +21,8 @@ export function BillingSettings() {
   const lesson = s.billingUnit === 'lesson';
 
   return (
-    <div className={styles.billing}>
-      <div className={styles.stack}>
+    <Stack gap="lg">
+      <Stack gap="sm">
         <Text variant="label" tone="muted">
           {t('money.billing.unit')}
         </Text>
@@ -36,9 +35,9 @@ export function BillingSettings() {
           ]}
           onChange={(v) => setSetting('billingUnit', v)}
         />
-      </div>
+      </Stack>
 
-      <div className={styles.pair}>
+      <Grid columns={2} gap="md">
         <Field
           label={t(lesson ? 'money.rate.perLesson' : 'people.form.rate')}
           value={rate ?? (s.defaultRateCents ? typedAmount(s.defaultRateCents) : '')}
@@ -61,9 +60,9 @@ export function BillingSettings() {
           }}
           onBlur={() => setMinutes(null)}
         />
-      </div>
+      </Grid>
 
-      <div className={styles.stack}>
+      <Stack gap="sm">
         <Text variant="label" tone="muted">
           {t('money.billing.pay')}
         </Text>
@@ -77,7 +76,7 @@ export function BillingSettings() {
           onChange={(v) => void setPayday({ payMode: v })}
         />
         {s.payMode === 'payday' ? <PaydayField label={t('money.billing.day')} lastLabel={t('money.billing.lastDay')} value={daySaved ? s.paydayDay : null} onChange={(day) => void setPayday({ paydayDay: day })} /> : null}
-      </div>
-    </div>
+      </Stack>
+    </Stack>
   );
 }

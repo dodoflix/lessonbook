@@ -6,11 +6,10 @@ import { today } from '@/domain/dates';
 import { useFormat } from '@/domain/format';
 import { isPaydayId, openPeriod } from '@/domain/payday';
 import { accountInfo, useLedger } from '@/features/money/balance';
-import styles from '@/features/money/earnings.module.css';
 import { paydayDates } from '@/features/money/payday';
 import { buckets, type Period, periodLabel, rangeOf, shift } from '@/features/money/periods';
 import { lessonsCsv, methodLabel, paymentsCsv, statementHtml } from '@/features/money/report';
-import { printHtml, shareCsv } from '@/features/money/share';
+import { shareCsv } from '@/features/money/share';
 import { useLeaving } from '@/features/money/useLeaving';
 import { LockButton, LockedState } from '@/features/privacy/Lock';
 import { useEarningsLock } from '@/features/privacy/lock';
@@ -18,7 +17,7 @@ import { useT } from '@/i18n';
 import { openModal } from '@/nav';
 import { SettingsLink } from '@/shell/SettingsLink';
 import { OwnerAvatar } from '@/features/people/OwnerAvatar';
-import { Button, Capped, Card, Divider, EmptyState, Icon, IconButton, ListRow, Loading, Money as Amount, Screen, Section, Segmented, Text } from '@/ui/kit';
+import { BarChart, Button, Capped, Card, Divider, EmptyState, Fill, Icon, IconButton, Leave, ListRow, Loading, Money as Amount, PeriodNav, printHtml, Row, Screen, Section, Segmented, Stack, Stat, Text } from '@/ui/kit';
 
 const PERIODS = ['week', 'month', 'year'] as const;
 
@@ -76,40 +75,27 @@ export function Money() {
   const soFar = earnedIn(ledger.lessons, ledger.charges, { from: open.from, to: today() });
   const paydays = ledger.payments.filter((p) => isPaydayId(p.id));
 
-  const bars = buckets(period, range, f).map((b, i) => ({
-    ...b,
-    label: period === 'month' ? t('money.chart.week', { n: i + 1 }) : b.label,
-    cents: ledger.lessons.reduce((sum, l) => (l.date >= b.from && l.date <= b.to ? sum + ledger.charges[l.id].reduce((s, x) => s + x.cents, 0) : sum), 0),
-  }));
-  const top = Math.max(1, ...bars.map((b) => b.cents));
+  const bars = buckets(period, range, f).map((b, i) => {
+    const label = period === 'month' ? t('money.chart.week', { n: i + 1 }) : b.label;
+    const cents = ledger.lessons.reduce((sum, l) => (l.date >= b.from && l.date <= b.to ? sum + ledger.charges[l.id].reduce((s, x) => s + x.cents, 0) : sum), 0);
+    return { key: b.from, label, value: cents, description: t('money.chart.bar', { label, amount: f.money(cents, currency) }) };
+  });
 
   const statement = (a: Account) => void printHtml(statementHtml(ledger, a, range, { teacherName, currency }));
   const avatarOf = (a: ReturnType<typeof accountInfo>) => <OwnerAvatar name="" avatar={a.avatar} seed={a.id} color={a.color} group={a.isGroup} /> /* decorative: the row title names it */;
   const accountLine = (a: (typeof named)[number], trailing: ReactNode, subtitle?: string, pay?: boolean) => (
-    <div key={a.key} className={styles.line}>
-      <ListRow title={a.name} subtitle={subtitle} leading={avatarOf(a)} trailing={trailing} to={detailPath(a.account)} />
+    <Row key={a.key} gap="none">
+      <Fill>
+        <ListRow title={a.name} subtitle={[subtitle, a.archived && t('people.archived')].filter(Boolean).join(' · ') || undefined} leading={avatarOf(a)} trailing={trailing} to={detailPath(a.account)} />
+      </Fill>
       {pay ? (
         <Button kind="ghost" icon="plus-circle" label={t('money.owes.recordShort')} aria-label={t('money.owes.recordFor', { name: a.name })} onClick={() => openModal(payPath(a.account))} />
       ) : (
         <IconButton icon="file-text" label={t('money.statement.action', { name: a.name })} onClick={() => statement(a.account)} />
       )}
-    </div>
+    </Row>
   );
   const settled = new Set(named.filter((a) => a.balanceCents <= 0).map((a) => a.key));
-
-  const stat = (title: string, value: ReactNode, sub?: string) => (
-    <div className={styles.stat}>
-      <Text variant="small" tone="muted" lines={1}>
-        {title}
-      </Text>
-      {value}
-      {sub ? (
-        <Text variant="small" tone="muted" lines={1}>
-          {sub}
-        </Text>
-      ) : null}
-    </div>
-  );
 
   const paymentRow = (p: (typeof payments)[number], payer: boolean) => {
     const info = payer ? accountInfo(ledger, p.student_id ? { studentId: p.student_id } : { groupId: p.group_id! }) : null;
@@ -117,8 +103,8 @@ export function Money() {
       <ListRow
         key={p.id}
         title={info ? info.name : t('money.payday.title')}
-        subtitle={[f.date(p.date), p.method && !isPaydayId(p.id) && methodLabel(p.method)].filter(Boolean).join(' · ')}
-        leading={info ? avatarOf(info) : <Icon name="calendar" size={22} color="var(--accent)" />}
+        subtitle={[f.date(p.date), p.method && !isPaydayId(p.id) && methodLabel(p.method), info?.archived && t('people.archived')].filter(Boolean).join(' · ')}
+        leading={info ? avatarOf(info) : <Icon name="calendar" size={22} tone="accent" />}
         trailing={<Amount cents={p.amount_cents} currency={currency} variant="bodyStrong" tone="success" />}
         onClick={() => openModal(`/payment?id=${p.id}`)}
       />
@@ -127,100 +113,86 @@ export function Money() {
 
   return (
     <Screen title={t('common.tabs.earnings')} section="money" actions={actions}>
-      {paydayMode ? (
-        <Card className={styles.payday}>
-          <Icon name="calendar" size={22} />
-          <div>
-            <Text tone="muted">{t('money.payday.next', { date: f.date(open.to) })}</Text>
-            <Text variant="heading" as="p" tabular>
-              {t('money.payday.soFar', { amount: f.money(soFar, currency) })}
-            </Text>
-          </div>
-        </Card>
-      ) : null}
-      {paydayMode ? null : (
-        <Card className={styles.owed}>
-          <div>
-            <Text variant="label" tone={summary.outstandingCents ? 'warning' : 'muted'}>
-              {t('money.summary.outstanding')}
-            </Text>
-            <Amount cents={summary.outstandingCents} currency={currency} variant="statLg" as="p" countUp />
-          </div>
-          {summary.outstandingCents ? null : <Icon name="check-circle" size={28} color="var(--success)" />}
-        </Card>
-      )}
-      <div className={styles.stack}>
-        <Segmented
-          aria-label={t('common.tabs.earnings')}
-          value={period}
-          options={PERIODS.map((p) => ({ value: p, label: t(`money.period.${p}`) }))}
-          onChange={(p) => {
-            setPeriod(p);
-            setAnchor(today());
-          }}
-        />
-        <div className={styles.nav}>
-          <Text variant="heading" tabular>
-            {label}
-          </Text>
-          <IconButton icon="chevron-left" label={t('money.nav.prev', { period: periodName })} onClick={() => setAnchor(shift(period, anchor, -1))} />
-          <IconButton icon="chevron-right" label={t('money.nav.next', { period: periodName })} onClick={() => setAnchor(shift(period, anchor, 1))} />
-        </div>
-      </div>
-
-      <Card className={styles.card}>
-        <div>
-          <Text variant="label" tone="muted">
-            {t('money.summary.earned')}
-          </Text>
-          <Amount cents={summary.billedCents} currency={currency} variant="statLg" as="p" countUp />
-        </div>
-        <Divider />
-        <div className={styles.stats}>
-          {stat(t('money.summary.received'), <Amount cents={summary.receivedCents} currency={currency} variant="bodyStrong" countUp />)}
-          {stat(
-            t('money.summary.hours'),
-            <Text variant="bodyStrong" tabular>
-              {f.duration(summary.minutes)}
-            </Text>,
-            t('money.summary.lessons', { count: summary.lessons }),
-          )}
-        </div>
-      </Card>
-
-      <Card className={styles.card}>
-        {summary.billedCents > 0 ? (
-          <div className={styles.bars} data-period={period} key={`${period}${anchor}`}>
-            {bars.map((b, i) => (
-              <div key={b.from} className={styles.bar} role="img" aria-label={t('money.chart.bar', { label: b.label, amount: f.money(b.cents, currency) })}>
-                <div className={styles.area}>
-                  <div className={styles.fill} data-empty={b.cents ? undefined : ''} style={{ '--bar': (b.cents / top) * 100, '--i': i } as React.CSSProperties} />
+      <Stack gap="lg" padTop="md">
+        <Stack gap="md">
+          {paydayMode ? (
+            <Card>
+              <Row gap="md">
+                <Icon name="calendar" size={22} tone="accent" />
+                <Fill>
+                  <Text tone="muted">{t('money.payday.next', { date: f.date(open.to) })}</Text>
+                  <Text variant="heading" as="p" tabular>
+                    {t('money.payday.soFar', { amount: f.money(soFar, currency) })}
+                  </Text>
+                </Fill>
+              </Row>
+            </Card>
+          ) : (
+            <Card>
+              <Row gap="md" justify="between">
+                <div>
+                  <Text variant="label" tone={summary.outstandingCents ? 'warning' : 'muted'}>
+                    {t('money.summary.outstanding')}
+                  </Text>
+                  <Amount cents={summary.outstandingCents} currency={currency} variant="statLg" as="p" countUp />
                 </div>
-                <Text variant="caption" tone="muted" className={styles.barLabel}>
-                  {b.label}
-                </Text>
-              </div>
-            ))}
-          </div>
-        ) : (
-          <Text tone="muted">{t('money.chart.empty')}</Text>
-        )}
-      </Card>
+                {summary.outstandingCents ? null : <Icon name="check-circle" size={28} tone="success" />}
+              </Row>
+            </Card>
+          )}
+          <Stack>
+            <Segmented
+              aria-label={t('common.tabs.earnings')}
+              value={period}
+              options={PERIODS.map((p) => ({ value: p, label: t(`money.period.${p}`) }))}
+              onChange={(p) => {
+                setPeriod(p);
+                setAnchor(today());
+              }}
+            />
+            <PeriodNav label={label} prevLabel={t('money.nav.prev', { period: periodName })} nextLabel={t('money.nav.next', { period: periodName })} onPrev={() => setAnchor(shift(period, anchor, -1))} onNext={() => setAnchor(shift(period, anchor, 1))} />
+          </Stack>
+        </Stack>
+
+        <Card>
+          <Stack>
+            <div>
+              <Text variant="label" tone="muted">
+                {t('money.summary.earned')}
+              </Text>
+              <Amount cents={summary.billedCents} currency={currency} variant="statLg" as="p" countUp />
+            </div>
+            <Divider />
+            <Row gap="md" align="stretch">
+              <Stat label={t('money.summary.received')} value={<Amount cents={summary.receivedCents} currency={currency} variant="bodyStrong" countUp />} />
+              <Stat
+                label={t('money.summary.hours')}
+                value={
+                  <Text variant="bodyStrong" tabular>
+                    {f.duration(summary.minutes)}
+                  </Text>
+                }
+                sub={t('money.summary.lessons', { count: summary.lessons })}
+              />
+            </Row>
+          </Stack>
+        </Card>
+
+        <Card>
+          {summary.billedCents > 0 ? <BarChart key={`${period}${anchor}`} bars={bars} gap={period === 'month' ? 'md' : 'sm'} /> : <Text tone="muted">{t('money.chart.empty')}</Text>}
+        </Card>
+      </Stack>
 
       {paydayMode ? null : (
         <Section title={t('money.owes.title')} icon="alert-circle" tint="money">
           <Owing
             rows={owing}
             settled={settled}
-            render={(a, leaving) =>
-              leaving ? (
-                <div key={a.key} className={styles.leaving}>
-                  <div>{accountLine(a, <Icon name="check-circle" size={24} color="var(--success)" />)}</div>
-                </div>
-              ) : (
-                accountLine(a, <Amount cents={a.balanceCents} currency={currency} variant="bodyStrong" tone="warning" />, undefined, true)
-              )
-            }
+            render={(a, leaving) => (
+              <Leave key={a.key} leaving={leaving}>
+                {leaving ? accountLine(a, <Icon name="check-circle" size={24} tone="success" />) : accountLine(a, <Amount cents={a.balanceCents} currency={currency} variant="bodyStrong" tone="warning" />, undefined, true)}
+              </Leave>
+            )}
           />
         </Section>
       )}
@@ -232,14 +204,14 @@ export function Money() {
               shown.map((a) =>
                 accountLine(
                   a,
-                  <div className={styles.right}>
+                  <Stack gap="none" align="end">
                     <Amount cents={a.billedCents} currency={currency} variant="bodyStrong" />
                     {a.receivedCents ? (
                       <Text variant="small" tone="muted" tabular>
                         {t('money.breakdown.received', { amount: f.money(a.receivedCents, currency) })}
                       </Text>
                     ) : null}
-                  </div>,
+                  </Stack>,
                   `${t('money.summary.lessons', { count: a.lessons })} · ${f.duration(a.minutes)}`,
                 ),
               )
@@ -266,7 +238,7 @@ export function Money() {
                     key={p.id}
                     title={f.date(p.date, 'long')}
                     subtitle={t('money.payday.received')}
-                    leading={<Icon name="check-circle" size={22} color="var(--accent)" />}
+                    leading={<Icon name="check-circle" size={22} tone="accent" />}
                     trailing={<Amount cents={p.amount_cents} currency={currency} variant="bodyStrong" tone="success" />}
                     onClick={() => openModal(`/payment?id=${p.id}`)}
                   />
@@ -280,10 +252,10 @@ export function Money() {
       ) : null}
 
       <Section title={t('money.export.title')} icon="download" tint="money">
-        <div className={styles.buttons}>
+        <Row wrap>
           <Button icon="download" label={t('money.export.lessonsCsv')} onClick={() => shareCsv(`${t('money.export.lessonsFile')}-${range.from}_${range.to}.csv`, lessonsCsv(ledger, range))} />
           <Button icon="download" label={t('money.export.paymentsCsv')} onClick={() => shareCsv(`${t('money.export.paymentsFile')}-${range.from}_${range.to}.csv`, paymentsCsv(ledger, range))} />
-        </div>
+        </Row>
       </Section>
     </Screen>
   );
@@ -295,10 +267,10 @@ function Owing<T extends { key: string }>({ rows, settled, render }: { rows: T[]
   const view = useLeaving(rows, (k) => settled.has(k));
   if (!view.length)
     return (
-      <div className={styles.settled}>
-        <Icon name="check-circle" size={20} />
+      <Row>
+        <Icon name="check-circle" size={20} tone="success" />
         <Text tone="muted">{t('money.owes.none')}</Text>
-      </div>
+      </Row>
     );
   return <Capped items={view} limit={5}>{(shown) => shown.map((v) => render(v.row, v.leaving))}</Capped>;
 }

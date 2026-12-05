@@ -95,7 +95,7 @@ function Panel({ onClose, title, sections, selected, multiple, onSelect }: Picke
         <>
           <header data-grab className={dialog.header}>
             <IconButton icon="x" label={t('common.actions.close')} onClick={close} />
-            <Text variant="heading" lines={1} className={dialog.title}>
+            <Text variant="heading" lines={1} center>
               {title}
             </Text>
             {multiple ? <Button kind="primary" label={t('common.actions.done')} onClick={close} /> : <span className={dialog.spacer} />}
@@ -147,7 +147,7 @@ function Panel({ onClose, title, sections, selected, multiple, onSelect }: Picke
                           </Text>
                         ) : null}
                       </span>
-                      {!multiple && on ? <Icon name="check" size={18} color="var(--accent)" /> : null}
+                      {!multiple && on ? <Icon name="check" size={18} tone="accent" /> : null}
                     </div>
                   );
                 })}
@@ -174,7 +174,7 @@ function Trigger({ label, text, subtitle, leading, open, onClick, empty }: { lab
       <button id={buttonId} type="button" aria-haspopup="dialog" aria-expanded={open} aria-labelledby={label ? `${id} ${buttonId}` : undefined} className={styles.trigger} onClick={onClick}>
         {leading}
         <span className={styles.triggerText}>
-          <Text variant="body" lines={1} className={empty ? styles.placeholder : undefined}>
+          <Text variant="body" lines={1} tone={empty ? 'faint' : undefined}>
             {text}
           </Text>
           {subtitle ? (

@@ -19,6 +19,7 @@
   "setup": { "title": "Set a PIN", "action": "Turn on" },
   "change": { "title": "Change PIN", "action": "Save PIN" },
   "disable": { "title": "Turn off the PIN", "action": "Turn off" },
+  "verify": { "title": "Enter your PIN", "action": "Continue" },
   "locked": {
     "title": "Earnings are hidden",
     "body": "Enter your PIN to see amounts, statements and exports.",

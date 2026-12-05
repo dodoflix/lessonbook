@@ -1,6 +1,7 @@
 import type { BrowserContext, Page } from '@playwright/test';
 
 import { App, exact, has } from './app';
+import { confirmDeletion } from './flows';
 import { expect, requirePersistence, test } from './fixtures';
 import type { FakeGoogle } from './google';
 import type { Lang, T } from './i18n';
@@ -226,9 +227,7 @@ for (const [lang, locale] of LOCALES) {
       await a.app.go('students');
       await student(page, 'Ortak Öğrenci').click();
       await page.getByRole('button', { name: exact(t('common.actions.edit')) }).first().click();
-      await app.sheet.getByRole('button', { name: exact(t('people.form.more')) }).click().catch(() => {});
-      await app.sheet.getByRole('button', { name: exact(t('people.form.deleteStudent')) }).click();
-      await app.sheet.getByRole('alert').getByRole('button', { name: exact(t('common.actions.delete')) }).click();
+      await confirmDeletion(app, app.sheet.getByRole('button', { name: exact(t('people.form.deleteStudent')) }), t('common.actions.delete'));
       await expect(app.sheet).toHaveCount(0);
       await a.app.go('settings');
       await syncNow(a, t, google);

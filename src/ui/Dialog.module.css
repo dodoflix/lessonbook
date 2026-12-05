@@ -54,13 +54,14 @@
 }
 .header > :first-child { justify-self: start; }
 .header > :last-child { justify-self: end; }
-.title { min-width: 0; text-align: center; }
 .spacer { width: 44px; }
 /* Reserved row under the header: says why Save is disabled without moving the form when it becomes valid. */
-.hint { flex: none; min-height: 22px; margin: 0; padding: 0 var(--space-lg) var(--space-xs); text-align: center; }
+.hint { flex: none; min-height: 22px; padding: 0 var(--space-lg) var(--space-xs); text-align: center; }
 .body {
   flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain;
   display: flex; flex-direction: column; gap: var(--space-lg);
-  padding: var(--space-sm) var(--space-lg) calc(var(--space-xl) + var(--safe-bottom));
+  /* The padding is published so a sticky child (the avatar creator) can sit flush with this scroller's top edge and bleed to its sides. */
+  --scroll-pt: var(--space-sm); --scroll-px: var(--space-lg); --scroll-bg: var(--surface);
+  padding: var(--scroll-pt) var(--scroll-px) calc(var(--space-xl) + var(--safe-bottom));
 }
 @media (min-width: 768px) { .body { padding-bottom: var(--space-xl); } }

@@ -10,20 +10,8 @@
 :is(.chip:active:not(:disabled), [data-force='active'] .chip:not(:disabled)) { transform: scale(var(--press-lg)); }
 .selected { background: var(--accent-soft); border-color: var(--accent); color: var(--accent); }
 @media (hover: hover) { :is(.chip:not(.selected):not(:disabled):hover, [data-force='hover'] .chip:not(.selected):not(:disabled)) { border-color: var(--border-strong); } }
-.tinted:not(.selected) { color: var(--chip-color); }
+.chip:where([data-tone='danger']):not(.selected) { color: var(--danger); }
+.chip:where([data-tone='warning']):not(.selected) { color: var(--warning); }
+.chip:where([data-tone='success']):not(.selected) { color: var(--success); }
 .chip:disabled { background: var(--disabled-bg); color: var(--disabled-fg); border-color: transparent; }
-
-.row { position: relative; min-width: 0; max-width: 100%; }
-.scroller {
-  display: flex; gap: var(--space-sm); overflow-x: auto; scrollbar-width: none;
-  /* Fade the edge where more chips hide (state set from scroll position). */
-  --fade-l: 0px; --fade-r: 0px;
-  mask-image: linear-gradient(to right, transparent 0, #000 var(--fade-l), #000 calc(100% - var(--fade-r)), transparent 100%);
-}
-.scroller::-webkit-scrollbar { display: none; }
-.scroller > * { flex: none; }
-.scroller[data-l='1'] { --fade-l: 28px; }
-.scroller[data-r='1'] { --fade-r: 28px; }
-
-.grid { display: grid; grid-template-columns: repeat(var(--cols, 2), minmax(0, 1fr)); gap: var(--space-sm); }
-.grid > * { width: 100%; }
+.wide { min-width: 104px; flex: none; }

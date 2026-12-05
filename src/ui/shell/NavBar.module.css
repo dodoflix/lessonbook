@@ -1,0 +1,19 @@
+/* Phone and landscape phone: bottom bar with the Log button in the middle. AppShell hides it where the sidebar shows. */
+.bar {
+  position: fixed; inset: auto 0 0 0; z-index: var(--z-nav); display: flex; align-items: flex-start;
+  height: calc(var(--tabbar-h) + var(--safe-bottom)); padding-bottom: var(--safe-bottom);
+  background: var(--surface); border-top: 1px solid var(--border);
+  border-radius: var(--radius-xl) var(--radius-xl) 0 0; box-shadow: var(--shadow-float);
+}
+.item { flex: 1; height: var(--tabbar-h); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: var(--space-2xs); color: var(--muted); transition: transform var(--dur-2) var(--ease-out); }
+.item:active { transform: scale(var(--press-lg)); }
+.item[aria-current='page'] { color: var(--accent); }
+.pillWrap { position: relative; width: 58px; height: 32px; display: flex; align-items: center; justify-content: center; }
+.pill { position: absolute; inset: 0; border-radius: var(--radius-pill); background: var(--accent-soft); opacity: 0; transform: scaleX(0.5); transition: opacity var(--dur-2), transform var(--dur-3) var(--ease-out); }
+[aria-current='page'] > .pillWrap > .pill { opacity: 1; transform: none; }
+.pillWrap svg { position: relative; transition: transform var(--dur-3) var(--ease-out); }
+[aria-current='page'] > .pillWrap svg { transform: translateY(-2px); }
+.fabSlot { flex: 1; display: flex; justify-content: center; height: var(--tabbar-h); }
+/* --log-ink is set by AppShell: the ring's glyph must not follow --bg, which tweens with the section hue. */
+.fab { width: 64px; height: 64px; margin-top: -18px; border-radius: 32px; box-shadow: var(--shadow-raised); transition: transform var(--dur-2) var(--ease-out); color: var(--log-ink); display: block; }
+.fab:active { transform: scale(var(--press-lg)); }

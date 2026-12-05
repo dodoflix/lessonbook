@@ -149,8 +149,14 @@ export function pickUpNext(occs: Occurrence[], nowDate: string, nowTime: string)
 
 // ---- data access -----------------------------------------------------------
 
-// Sessions of archived or deleted students/groups are hidden everywhere.
-const OWNER_OK = `(student_id IN (SELECT id FROM students WHERE deleted = 0 AND archived = 0) OR group_id IN (SELECT id FROM groups WHERE deleted = 0 AND archived = 0))`;
+// Sessions of deleted students/groups are hidden everywhere; archived ones keep their past (see `withoutFutureOfArchived`).
+const OWNER_OK = `(student_id IN (SELECT id FROM students WHERE deleted = 0) OR group_id IN (SELECT id FROM groups WHERE deleted = 0))`;
+const ARCHIVED_SQL = `SELECT id FROM students WHERE deleted = 0 AND archived = 1 UNION ALL SELECT id FROM groups WHERE deleted = 0 AND archived = 1`;
+
+/** An archived student or group keeps the sessions already behind it (history, still listed) but has none from `nowDate` on, whatever slots it still has. */
+export const withoutFutureOfArchived = (occs: Occurrence[], archived: ReadonlySet<string>, nowDate: string) =>
+  occs.filter((o) => o.date < nowDate || !archived.has((o.studentId ?? o.groupId)!));
+const archivedIds = (rows: { id: string }[]) => new Set(rows.map((r) => r.id));
 const SLOTS_SQL = `SELECT * FROM slots WHERE deleted = 0 AND ${OWNER_OK}`;
 // Original date of a series override is the tail of its id (so a session moved into or out of range still counts).
 const EVENTS_SQL = `SELECT * FROM events WHERE deleted = 0 AND ${OWNER_OK} AND (date BETWEEN ?1 AND ?2 OR (slot_id IS NOT NULL AND substr(id, -10) BETWEEN ?1 AND ?2))`;
@@ -159,17 +165,17 @@ const LESSONS_SQL = `SELECT * FROM lessons WHERE deleted = 0 AND (date BETWEEN ?
   OR event_key IN (SELECT id FROM events WHERE deleted = 0 AND date BETWEEN ?1 AND ?2))`;
 
 const loadRows = (from: string, to: string) =>
-  Promise.all([query<Slot>(SLOTS_SQL), query<CalendarEvent>(EVENTS_SQL, [from, to]), query<Lesson>(LESSONS_SQL, [from, to])]);
+  Promise.all([query<Slot>(SLOTS_SQL), query<CalendarEvent>(EVENTS_SQL, [from, to]), query<Lesson>(LESSONS_SQL, [from, to]), query<{ id: string }>(ARCHIVED_SQL)]);
 
 export async function loadOccurrences(from: string, to: string): Promise<Occurrence[]> {
-  const [slots, events, lessons] = await loadRows(from, to);
-  return expandOccurrences(slots, events, lessons, from, to);
+  const [slots, events, lessons, archived] = await loadRows(from, to);
+  return withoutFutureOfArchived(expandOccurrences(slots, events, lessons, from, to), archivedIds(archived), today());
 }
 
 /** What the Calendar shows: `occs` are the scheduled sessions, `items` those plus ad hoc lessons, by date and time. */
 export async function loadCalendar(from: string, to: string): Promise<{ occs: Occurrence[]; items: Occurrence[] }> {
-  const [slots, events, lessons] = await loadRows(from, to);
-  const occs = expandOccurrences(slots, events, lessons, from, to);
+  const [slots, events, lessons, archived] = await loadRows(from, to);
+  const occs = withoutFutureOfArchived(expandOccurrences(slots, events, lessons, from, to), archivedIds(archived), today());
   return { occs, items: [...occs, ...adHocOccurrences(occs, lessons, from, to)].sort(byTime) };
 }
 
@@ -178,7 +184,8 @@ export function useOccurrences(from: string, to: string): Occurrence[] | undefin
   const slots = useQuery<Slot>(SLOTS_SQL);
   const events = useQuery<CalendarEvent>(EVENTS_SQL, [from, to]);
   const lessons = useQuery<Lesson>(LESSONS_SQL, [from, to]);
-  return slots && events && lessons ? expandOccurrences(slots, events, lessons, from, to) : undefined;
+  const archived = useQuery<{ id: string }>(ARCHIVED_SQL);
+  return slots && events && lessons && archived ? withoutFutureOfArchived(expandOccurrences(slots, events, lessons, from, to), archivedIds(archived), today()) : undefined;
 }
 
 /** Date window that contains a session whether or not it was moved: its original and shown dates. */

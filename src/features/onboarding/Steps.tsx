@@ -1,4 +1,4 @@
-import { type KeyboardEvent, type ReactNode, useEffect, useState } from 'react';
+import { type KeyboardEvent, useEffect, useState } from 'react';
 
 import { useQuery } from '@/db/db';
 import { useSettings } from '@/db/settings';
@@ -16,12 +16,10 @@ import { useFormat } from '@/domain/format';
 import { install, useInstallKind } from '@/pwa/install';
 import { connectGoogle, syncNow, useSyncStatus } from '@/sync';
 import { CurrencySelect } from '@/ui/currency';
-import { Avatar, Button, Chip, ChipGrid, Field, Icon, type IconName, identity, Pop, Segmented, Text, Toggle, useLayout } from '@/ui/kit';
+import { Avatar, Button, Card, ChipGrid, Chip, ChoiceTile, Confetti, Crew, Field, Fill, Grid, Icon, IconTile, Notice, OptionCard, PersonPill, Portrait, Row, Segmented, Spinner, Stack, StepHero, StepPage, Text, Toggle, useLayout } from '@/ui/kit';
 
 import { addStudent, type Draft, localCounts, removeStudent } from './data';
 import { isRestored, syncSettled } from './decide';
-import styles from './Onboarding.module.css';
-import { Choice, ChoiceCard, Confetti, Crew, Frame, Hero } from './parts';
 
 type SetDraft = (patch: Partial<Draft>) => void;
 
@@ -39,25 +37,18 @@ export function WelcomeStep() {
   const t = useT();
   const lang = useLanguage();
   return (
-    <Frame art={<Crew />} still title={t('onboarding.welcome.title')} hint={t('onboarding.welcome.subtitle')}>
-      <div role="radiogroup" aria-label={t('onboarding.welcome.language')} className={styles.choices}>
+    <StepPage art={<Crew />} still title={t('onboarding.welcome.title')} hint={t('onboarding.welcome.subtitle')}>
+      <Grid columns={2} role="radiogroup" aria-label={t('onboarding.welcome.language')}>
         {LANGUAGES.map((l) => (
-          <Choice key={l.code} name="language" value={l.code} checked={l.code === lang} onSelect={() => void chooseLanguage(l.code)} className={styles.lang}>
-            <Text variant="title" color="inherit">
-              {l.code.toUpperCase()}
-            </Text>
-            <Text variant="label" tone="muted">
-              {l.name}
-            </Text>
-          </Choice>
+          <ChoiceTile compact key={l.code} name="language" value={l.code} checked={l.code === lang} onSelect={() => void chooseLanguage(l.code)} title={l.code.toUpperCase()} hint={l.name} />
         ))}
-      </div>
-    </Frame>
+      </Grid>
+    </StepPage>
   );
 }
 
-/** The character editor as its own full-frame screen (Flow lays it over the card, so opening it moves nothing underneath). */
-export function AvatarEditor({ draft, set }: { draft: Draft; set: SetDraft }) {
+/** The character editor as its own full-frame screen (the frame lays it over the card, so opening it moves nothing underneath). */
+export function CustomizeStep({ draft, set }: { draft: Draft; set: SetDraft }) {
   const saved = useSettings();
   const spec = parseAvatar(draft.avatar ?? saved.teacherAvatar) ?? avatarFromSeed('teacher');
   return <AvatarCreator value={spec} onChange={(s) => set({ avatar: serializeAvatar(s) })} />;
@@ -71,22 +62,22 @@ export function YouStep({ draft, set, next, setCustomizing }: { draft: Draft; se
   const avatar = draft.avatar ?? saved.teacherAvatar;
   const shuffle = () => set({ avatar: serializeAvatar(randomAvatar()) });
   const who = (
-    <div className={styles.who}>
-      {/* Re-keyed per keystroke so the character nudges while the name is typed (not on first paint). */}
-      <button key={draft.name === undefined ? '' : name.length} type="button" className={[styles.portrait, draft.name !== undefined && styles.typed].filter(Boolean).join(' ')} aria-label={t('onboarding.profile.randomize')} onClick={shuffle}>
-        <Avatar name={name} seed="teacher" avatar={avatar} size={wide && split ? 176 : 124} />
-        <span className={styles.badge} aria-hidden>
-          <Icon name="shuffle" size={20} />
-        </span>
-      </button>
-      <div className={styles.pair}>
-        <Button icon="shuffle" label={t('onboarding.profile.randomize')} onClick={shuffle} />
-        <Button icon="sliders" label={t('onboarding.profile.customize')} onClick={() => setCustomizing(true)} />
-      </div>
-    </div>
+    // The nudge replays per keystroke, so the character reacts while the name is typed (not on first paint).
+    <Portrait
+      nudge={draft.name === undefined ? undefined : name.length}
+      label={t('onboarding.profile.randomize')}
+      onClick={shuffle}
+      actions={
+        <>
+          <Button icon="shuffle" label={t('onboarding.profile.randomize')} onClick={shuffle} />
+          <Button icon="sliders" label={t('onboarding.profile.customize')} onClick={() => setCustomizing(true)} />
+        </>
+      }>
+      <Avatar name={name} seed="teacher" avatar={avatar} size={wide && split ? 176 : 124} />
+    </Portrait>
   );
   return (
-    <Frame art={who} keepArt title={t('onboarding.profile.title')} hint={t('onboarding.profile.hint')}>
+    <StepPage art={who} keepArt title={t('onboarding.profile.title')} hint={t('onboarding.profile.hint')}>
       <Field
         aria-label={t('onboarding.profile.name')}
         placeholder={t('onboarding.profile.namePlaceholder')}
@@ -98,7 +89,7 @@ export function YouStep({ draft, set, next, setCustomizing }: { draft: Draft; se
         enterKeyHint="next"
         onKeyDown={onEnter(next)}
       />
-    </Frame>
+    </StepPage>
   );
 }
 
@@ -111,26 +102,30 @@ export function BillingStep({ draft, set, next }: { draft: Draft; set: SetDraft;
   const minutes = draft.lessonMin ?? saved.lessonMinutes;
   const [custom, setCustom] = useState(!LESSON_MINUTES.includes(minutes));
   return (
-    <Frame art={<Hero icon="credit-card" tone={1} />} title={t('onboarding.billing.title')} hint={t('onboarding.billing.hint')}>
-      <div role="radiogroup" aria-label={t('onboarding.billing.title')} className={styles.choices}>
-        <ChoiceCard name="unit" value="hour" icon="clock" tone={1} title={t('onboarding.billing.hour')} hint={t('onboarding.billing.hourHint')} checked={unit === 'hour'} onSelect={() => set({ unit: 'hour' })} />
-        <ChoiceCard name="unit" value="lesson" icon="tag" tone={4} title={t('onboarding.billing.lesson')} hint={t('onboarding.billing.lessonHint')} checked={unit === 'lesson'} onSelect={() => set({ unit: 'lesson' })} />
-      </div>
-      <div className={styles.row}>
-        <Field
-          label={unit === 'lesson' ? t('onboarding.billing.lessonPrice') : t('onboarding.billing.hourRate')}
-          value={rate}
-          onChangeText={(v) => set({ rate: v })}
-          inputMode="decimal"
-          placeholder="0"
-          enterKeyHint="done"
-          onKeyDown={onEnter(next)}
-        />
-        <CurrencySelect value={currency} onChange={(code) => set({ currency: code })} />
-      </div>
+    <StepPage art={<StepHero icon="credit-card" tone={1} />} title={t('onboarding.billing.title')} hint={t('onboarding.billing.hint')}>
+      <Grid columns={2} role="radiogroup" aria-label={t('onboarding.billing.title')}>
+        <ChoiceTile name="unit" value="hour" icon="clock" tone={1} title={t('onboarding.billing.hour')} hint={t('onboarding.billing.hourHint')} checked={unit === 'hour'} onSelect={() => set({ unit: 'hour' })} />
+        <ChoiceTile name="unit" value="lesson" icon="tag" tone={4} title={t('onboarding.billing.lesson')} hint={t('onboarding.billing.lessonHint')} checked={unit === 'lesson'} onSelect={() => set({ unit: 'lesson' })} />
+      </Grid>
+      <Row gap="md" align="start">
+        <Fill>
+          <Field
+            label={unit === 'lesson' ? t('onboarding.billing.lessonPrice') : t('onboarding.billing.hourRate')}
+            value={rate}
+            onChangeText={(v) => set({ rate: v })}
+            inputMode="decimal"
+            placeholder="0"
+            enterKeyHint="done"
+            onKeyDown={onEnter(next)}
+          />
+        </Fill>
+        <Stack grow maxWidth="field">
+          <CurrencySelect value={currency} onChange={(code) => set({ currency: code })} />
+        </Stack>
+      </Row>
       {/* Below the rate row: revealing it moves nothing that is already on screen. */}
       {unit === 'lesson' ? (
-        <div className={styles.group}>
+        <Stack gap="sm">
           <Text variant="label" tone="muted">
             {t('onboarding.billing.length')}
           </Text>
@@ -158,9 +153,9 @@ export function BillingStep({ draft, set, next }: { draft: Draft; set: SetDraft;
               maxLength={3}
             />
           ) : null}
-        </div>
+        </Stack>
       ) : null}
-    </Frame>
+    </StepPage>
   );
 }
 
@@ -170,13 +165,13 @@ export function PayStep({ draft, set }: { draft: Draft; set: SetDraft }) {
   const mode = draft.payMode ?? saved.payMode;
   const day = draft.payday ?? saved.paydayDay;
   return (
-    <Frame art={<Hero icon="calendar" tone={2} />} title={t('onboarding.pay.title')} hint={t('onboarding.pay.hint')}>
-      <div role="radiogroup" aria-label={t('onboarding.pay.title')} className={styles.choices}>
-        <ChoiceCard name="pay" value="per_account" icon="users" tone={2} title={t('onboarding.pay.each')} hint={t('onboarding.pay.eachHint')} checked={mode === 'per_account'} onSelect={() => set({ payMode: 'per_account' })} />
-        <ChoiceCard name="pay" value="payday" icon="calendar" tone={5} title={t('onboarding.pay.monthly')} hint={t('onboarding.pay.monthlyHint')} checked={mode === 'payday'} onSelect={() => set({ payMode: 'payday' })} />
-      </div>
+    <StepPage art={<StepHero icon="calendar" tone={2} />} title={t('onboarding.pay.title')} hint={t('onboarding.pay.hint')}>
+      <Grid columns={2} role="radiogroup" aria-label={t('onboarding.pay.title')}>
+        <ChoiceTile name="pay" value="per_account" icon="users" tone={2} title={t('onboarding.pay.each')} hint={t('onboarding.pay.eachHint')} checked={mode === 'per_account'} onSelect={() => set({ payMode: 'per_account' })} />
+        <ChoiceTile name="pay" value="payday" icon="calendar" tone={5} title={t('onboarding.pay.monthly')} hint={t('onboarding.pay.monthlyHint')} checked={mode === 'payday'} onSelect={() => set({ payMode: 'payday' })} />
+      </Grid>
       {mode === 'payday' ? <PaydayField label={t('onboarding.pay.payday')} lastLabel={t('onboarding.pay.lastDay')} value={day} onChange={(d) => set({ payday: d })} /> : null}
-    </Frame>
+    </StepPage>
   );
 }
 
@@ -185,17 +180,17 @@ export function PrivacyStep() {
   const t = useT();
   const { enabled } = useEarningsLock();
   return (
-    <Frame art={<Hero icon="lock" tone={6} />} title={t('onboarding.privacy.title')} hint={t('onboarding.privacy.hint')}>
-      <div role="radiogroup" aria-label={t('onboarding.privacy.title')} className={styles.choices}>
-        <ChoiceCard name="privacy" value="off" icon="eye" tone={3} title={t('onboarding.privacy.off')} hint={t('onboarding.privacy.offHint')} checked={!enabled} onSelect={() => void askPin('disable')} />
-        <ChoiceCard name="privacy" value="pin" icon="lock" tone={6} title={t('onboarding.privacy.on')} hint={t('onboarding.privacy.onHint')} checked={enabled} onSelect={() => void askPin('setup')} />
-      </div>
+    <StepPage art={<StepHero icon="lock" tone={6} />} title={t('onboarding.privacy.title')} hint={t('onboarding.privacy.hint')}>
+      <Grid columns={2} role="radiogroup" aria-label={t('onboarding.privacy.title')}>
+        <ChoiceTile name="privacy" value="off" icon="eye" tone={3} title={t('onboarding.privacy.off')} hint={t('onboarding.privacy.offHint')} checked={!enabled} onSelect={() => void askPin('disable')} />
+        <ChoiceTile name="privacy" value="pin" icon="lock" tone={6} title={t('onboarding.privacy.on')} hint={t('onboarding.privacy.onHint')} checked={enabled} onSelect={() => void askPin('setup')} />
+      </Grid>
       {enabled ? (
         <Text variant="small" tone="muted" center role="status">
           {t('onboarding.privacy.done')}
         </Text>
       ) : null}
-    </Frame>
+    </StepPage>
   );
 }
 
@@ -210,8 +205,8 @@ export function RemindersStep() {
   const canAsk = permission.status === 'undetermined' || (blocked && permission.canAskAgain);
   const note = permission.status === 'unsupported' ? t('reminders.settings.unsupported') : blocked && !canAsk ? t('reminders.settings.deniedWeb') : null;
   return (
-    <Frame art={<Hero icon="bell" tone={5} />} title={t('onboarding.reminders.title')} hint={t('onboarding.reminders.hint')}>
-      <div className={styles.group}>
+    <StepPage art={<StepHero icon="bell" tone={5} />} title={t('onboarding.reminders.title')} hint={t('onboarding.reminders.hint')}>
+      <Stack gap="sm">
         <Text variant="label" tone="muted">
           {t('reminders.settings.before')}
         </Text>
@@ -221,7 +216,7 @@ export function RemindersStep() {
           options={BEFORE_OPTIONS.map((m) => ({ value: String(m), label: m ? f.duration(m) : t('reminders.settings.off') }))}
           onChange={(v) => void updatePrefs({ before: BEFORE_OPTIONS.find((m) => String(m) === v)! })}
         />
-      </div>
+      </Stack>
       <Toggle label={t('reminders.settings.checkIn')} value={prefs.checkIn} onChange={(checkIn) => void updatePrefs({ checkIn })} />
       {canAsk ? <Button icon="bell" label={t('reminders.settings.allow')} onClick={() => void askPermission()} /> : null}
       {note ? (
@@ -229,7 +224,7 @@ export function RemindersStep() {
           {note}
         </Text>
       ) : null}
-    </Frame>
+    </StepPage>
   );
 }
 
@@ -248,73 +243,40 @@ export function StudentsStep({ draft, set }: { draft: Draft; set: SetDraft }) {
     void addStudent(text);
   };
   return (
-    <Frame art={<Hero icon="users" tone={7} />} title={t('onboarding.students.title')} hint={t('onboarding.students.hint')}>
-      <form
-        className={styles.add}
+    <StepPage art={<StepHero icon="users" tone={7} />} title={t('onboarding.students.title')} hint={t('onboarding.students.hint')}>
+      <Row
+        as="form"
+        align="stretch"
         onSubmit={(e) => {
           e.preventDefault();
           add();
         }}>
-        <Field
-          aria-label={t('onboarding.students.placeholder')}
-          placeholder={t('onboarding.students.placeholder')}
-          value={text}
-          onChangeText={(v) => set({ pending: v })}
-          autoFocus
-          autoCapitalize="words"
-          enterKeyHint="done"
-        />
+        <Fill>
+          <Field
+            aria-label={t('onboarding.students.placeholder')}
+            placeholder={t('onboarding.students.placeholder')}
+            value={text}
+            onChangeText={(v) => set({ pending: v })}
+            autoFocus
+            autoCapitalize="words"
+            enterKeyHint="done"
+          />
+        </Fill>
         <Button type="submit" kind="primary" icon="plus" label={t('onboarding.students.add')} disabled={!text.trim()} />
-      </form>
+      </Row>
       {rows.length ? (
-        <div className={styles.group}>
-          <ul className={styles.wrap} aria-live="polite">
+        <Stack gap="sm">
+          <Row as="ul" wrap justify="center" aria-live="polite">
             {rows.map((s) => (
-              <li key={s.id} className={styles.pill}>
-                <Avatar name={s.name} seed={s.id} avatar={s.avatar} size={30} />
-                <Text variant="label" lines={1}>
-                  {s.name}
-                </Text>
-                <button type="button" className={styles.remove} aria-label={t('onboarding.students.remove', { name: s.name })} onClick={() => void removeStudent(s.id)}>
-                  <Icon name="x" size={16} />
-                </button>
-              </li>
+              <PersonPill key={s.id} avatar={<Avatar name={s.name} seed={s.id} avatar={s.avatar} size={30} />} name={s.name} removeLabel={t('onboarding.students.remove', { name: s.name })} onRemove={() => void removeStudent(s.id)} />
             ))}
-          </ul>
+          </Row>
           <Text variant="small" tone="muted" center>
             {t('onboarding.students.count', { count: rows.length })}
           </Text>
-        </div>
+        </Stack>
       ) : null}
-    </Frame>
-  );
-}
-
-function Option({ icon, tone, title, body, onClick, busy, primary }: { icon: IconName; tone: number; title: string; body: string; onClick: () => void; busy?: boolean; primary?: boolean }) {
-  return (
-    <button type="button" className={[styles.option, primary && styles.primary].filter(Boolean).join(' ')} disabled={busy} aria-busy={busy || undefined} onClick={onClick}>
-      <span className={styles.tile} style={identity(tone)}>{busy ? <span className={styles.spinner} aria-hidden /> : <Icon name={icon} size={28} />}</span>
-      <span className={styles.optionText}>
-        <Text variant="bodyStrong">{title}</Text>
-        <Text variant="small" tone="muted">
-          {body}
-        </Text>
-      </span>
-    </button>
-  );
-}
-
-function Notice({ children, action }: { children: ReactNode; action?: ReactNode }) {
-  return (
-    <div role="alert" className={styles.problem}>
-      <div>
-        <Icon name="alert-circle" size={20} />
-        <Text variant="small" color="inherit">
-          {children}
-        </Text>
-      </div>
-      {action}
-    </div>
+    </StepPage>
   );
 }
 
@@ -354,32 +316,42 @@ export function SyncStep({ next, onRestored, onFresh }: { next: () => void; onRe
   const busy = phase === 'busy' || status.redirecting;
 
   return (
-    <Frame art={<Hero icon="cloud" tone={4} />} title={t('onboarding.sync.title')} hint={t('onboarding.sync.hint')}>
-      <div className={styles.group}>
+    <StepPage art={<StepHero icon="cloud" tone={4} />} title={t('onboarding.sync.title')} hint={t('onboarding.sync.hint')}>
+      <Stack gap="sm">
         {status.connected ? (
           <>
-            <div className={styles.status} role="status">
-              {settled ? <Icon name="check-circle" size={26} /> : <span className={styles.spinner} aria-hidden />}
-              <Text variant="bodyStrong" color="inherit">
-                {!settled ? t('onboarding.sync.syncing') : status.account ? t('onboarding.sync.connected', { account: status.account }) : t('onboarding.sync.connectedNoAccount')}
-              </Text>
-            </div>
+            <Card tone="success">
+              <Row gap="md" role="status">
+                <Text tone="success">{settled ? <Icon name="check-circle" size={26} /> : <Spinner size={26} />}</Text>
+                <Fill>
+                  <Text variant="bodyStrong" tone="success">
+                    {!settled ? t('onboarding.sync.syncing') : status.account ? t('onboarding.sync.connected', { account: status.account }) : t('onboarding.sync.connectedNoAccount')}
+                  </Text>
+                </Fill>
+              </Row>
+            </Card>
             {settled && status.error ? (
-              <Notice action={<Button label={t('common.actions.retry')} icon="refresh-cw" onClick={() => void syncNow()} />}>{status.error}</Notice>
+              <Notice tone="danger" icon="alert-circle" role="alert" action={<Button label={t('common.actions.retry')} icon="refresh-cw" onClick={() => void syncNow()} />}>
+                {status.error}
+              </Notice>
             ) : null}
           </>
         ) : (
           <>
-            <Option primary icon="cloud" tone={4} title={busy ? t('onboarding.sync.connecting') : t('onboarding.sync.googleTitle')} body={t('onboarding.sync.googleBody')} busy={busy} onClick={() => void connect()} />
-            {phase === 'failed' ? <Notice>{status.error ?? t('onboarding.sync.failed')}</Notice> : null}
-            <Option icon="smartphone" tone={7} title={phase === 'failed' ? t('onboarding.sync.continueOffline') : t('onboarding.sync.localTitle')} body={t('onboarding.sync.localBody')} onClick={next} />
+            <OptionCard primary icon="cloud" tone={4} title={busy ? t('onboarding.sync.connecting') : t('onboarding.sync.googleTitle')} body={t('onboarding.sync.googleBody')} busy={busy} onClick={() => void connect()} />
+            {phase === 'failed' ? (
+              <Notice tone="danger" icon="alert-circle" role="alert">
+                {status.error ?? t('onboarding.sync.failed')}
+              </Notice>
+            ) : null}
+            <OptionCard icon="smartphone" tone={7} title={phase === 'failed' ? t('onboarding.sync.continueOffline') : t('onboarding.sync.localTitle')} body={t('onboarding.sync.localBody')} onClick={next} />
           </>
         )}
         <Text variant="small" tone="muted" center>
           {t('onboarding.sync.changeAnytime')}
         </Text>
-      </div>
-    </Frame>
+      </Stack>
+    </StepPage>
   );
 }
 
@@ -389,18 +361,18 @@ function InstallCard() {
   const kind = useInstallKind();
   if (!kind) return null;
   return (
-    <div className={styles.install}>
-      <span className={styles.tile} style={identity(3)}>
-        <Icon name="download" size={28} />
-      </span>
-      <span className={styles.optionText}>
-        <Text variant="bodyStrong">{t('common.install.title')}</Text>
-        <Text variant="small" tone="muted">
-          {t(kind === 'prompt' ? 'common.install.why' : kind === 'ios' ? 'common.install.ios' : 'common.install.safariMac')}
-        </Text>
-      </span>
-      {kind === 'prompt' ? <Button label={t('common.install.action')} onClick={() => void install()} /> : null}
-    </div>
+    <Card tone="alt">
+      <Row gap="lg">
+        <IconTile icon="download" tone={3} />
+        <Fill gap="2xs">
+          <Text variant="bodyStrong">{t('common.install.title')}</Text>
+          <Text variant="small" tone="muted">
+            {t(kind === 'prompt' ? 'common.install.why' : kind === 'ios' ? 'common.install.ios' : 'common.install.safariMac')}
+          </Text>
+        </Fill>
+        {kind === 'prompt' ? <Button label={t('common.install.action')} onClick={() => void install()} /> : null}
+      </Row>
+    </Card>
   );
 }
 
@@ -411,19 +383,18 @@ export function FinishStep({ restored, busy, onSample }: { restored: boolean; bu
   const shown = saved.teacherName.trim();
   const title = restored ? t('onboarding.finish.backTitle') : shown ? t('onboarding.finish.titleNamed', { name: shown }) : t('onboarding.finish.title');
   const art = (
-    <div className={styles.finish}>
-      <Confetti />
-      <Pop delay={120}>
-        <span className={styles.celebrate}>
-          <Avatar name={shown} seed="teacher" avatar={saved.teacherAvatar} size={wide && split ? 176 : 132} />
-        </span>
-      </Pop>
-    </div>
+    <Confetti>
+      <Avatar name={shown} seed="teacher" avatar={saved.teacherAvatar} size={wide && split ? 176 : 132} />
+    </Confetti>
   );
   return (
-    <Frame art={art} still title={title} hint={restored ? t('onboarding.finish.backSubtitle') : t(wide ? 'onboarding.finish.subtitleDesktop' : 'onboarding.finish.subtitle')}>
+    <StepPage art={art} still title={title} hint={restored ? t('onboarding.finish.backSubtitle') : t(wide ? 'onboarding.finish.subtitleDesktop' : 'onboarding.finish.subtitle')}>
       <InstallCard />
-      {onSample ? <Button label={t('onboarding.finish.sample')} icon="database" onClick={onSample} loading={busy} className={styles.sample} /> : null}
-    </Frame>
+      {onSample ? (
+        <Row justify="center">
+          <Button label={t('onboarding.finish.sample')} icon="database" onClick={onSample} loading={busy} />
+        </Row>
+      ) : null}
+    </StepPage>
   );
 }

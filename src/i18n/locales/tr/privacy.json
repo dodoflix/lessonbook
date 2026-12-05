@@ -19,6 +19,7 @@
   "setup": { "title": "PIN belirle", "action": "Aç" },
   "change": { "title": "PIN'i değiştir", "action": "PIN'i kaydet" },
   "disable": { "title": "PIN'i kapat", "action": "Kapat" },
+  "verify": { "title": "PIN'inizi girin", "action": "Devam" },
   "locked": {
     "title": "Kazançlar gizli",
     "body": "Tutarları, ekstreleri ve dışa aktarımları görmek için PIN'ini gir.",

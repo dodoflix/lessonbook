@@ -1,0 +1,8 @@
+/* Layout primitives: spacing, alignment and flex roles come from props (inline, from the spacing tokens); this only sets the display model. min-width 0 everywhere so text truncates instead of pushing a layout wider. */
+.stack { display: flex; flex-direction: column; min-width: 0; }
+.row { display: flex; flex-direction: row; min-width: 0; }
+.wrap { flex-wrap: wrap; }
+.grid { display: grid; min-width: 0; }
+.center { display: flex; flex-direction: column; justify-content: center; min-width: 0; }
+.fill { flex: 1; width: 100%; height: 100%; min-height: 0; }
+.container { width: 100%; min-width: 0; }

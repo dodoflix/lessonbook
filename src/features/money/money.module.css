@@ -1,6 +1,0 @@
-.stack { display: flex; flex-direction: column; gap: var(--space-sm); }
-.billing { display: flex; flex-direction: column; gap: var(--space-lg); }
-.chips { display: flex; flex-wrap: wrap; gap: var(--space-sm); }
-.narrow { max-width: 160px; }
-.pair { display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-md); min-width: 0; }
-.pair > * { min-width: 0; }

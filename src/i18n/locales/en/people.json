@@ -6,7 +6,17 @@
   "student": "Student",
   "actions": {
     "payment": "Payment",
-    "report": "Report"
+    "report": "Report",
+    "archive": "Archive",
+    "restore": "Restore"
+  },
+  "lifecycle": {
+    "archiveTitle": "Archive {{name}}?",
+    "archiveBody": "Future sessions end today. Lessons, payments and scores stay.",
+    "deleteBody": "This cannot be undone.",
+    "hasHistory": "Has history; archive instead.",
+    "archivedNotice": "Archived: not offered when logging or scheduling.",
+    "addSchedule": "Add schedule"
   },
   "stats": {
     "attendance": "Attendance {{pct}}",
@@ -48,7 +58,8 @@
     "addLabel": "Add topic",
     "moveUp": "Move up",
     "moveDown": "Move down",
-    "remove": "Remove {{title}}"
+    "remove": "Remove {{title}}",
+    "removeTitle": "Remove “{{title}}” from the syllabus?"
   },
   "lessons": {
     "title": "Earlier",
@@ -75,7 +86,8 @@
       "up": "Trending up",
       "down": "Slipping lately",
       "flat": "Steady"
-    }
+    },
+    "deleteTitle": "Delete this score?"
   },
   "balance": {
     "title": "Balance",
@@ -91,7 +103,11 @@
     "remove": "Remove {{name}} from the group",
     "billingGroup": "Group pays",
     "billingEach": "Each pays",
-    "rate": "{{rate}}/h"
+    "rate": "{{rate}}/h",
+    "removeTitle": "Remove {{name}}?",
+    "removeBody": "Group lessons logged without attendance are charged to the current members, so what each one owes can change.",
+    "removeConfirm": "Remove",
+    "removeManyTitle": "Remove members from the group?"
   },
   "form": {
     "newStudent": "New student",
@@ -123,8 +139,8 @@
     "restoreGroup": "Restore group",
     "deleteStudent": "Delete student",
     "deleteGroup": "Delete group",
-    "deleteStudentWarning": "Delete {{name}} and all their data?",
-    "deleteGroupWarning": "Delete {{name}} and all its data?"
+    "deleteStudentWarning": "Delete {{name}}?",
+    "deleteGroupWarning": "Delete {{name}}?"
   },
   "report": {
     "screenTitle": "Report",

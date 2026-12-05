@@ -1,7 +1,0 @@
-.toast {
-  pointer-events: auto; display: flex; align-items: center; gap: var(--space-md);
-  padding: var(--space-sm) var(--space-sm) var(--space-sm) var(--space-lg);
-  background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-xl); box-shadow: var(--shadow-float);
-  animation: in var(--dur-3) var(--ease) backwards;
-}
-@keyframes in { from { opacity: 0; transform: translateY(-16px); } }

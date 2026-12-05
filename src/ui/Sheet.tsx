@@ -51,7 +51,7 @@ export function Sheet({
         <>
           <header data-grab className={styles.header}>
             <IconButton icon="x" label={t('common.actions.close')} onClick={close} />
-            <Text variant="heading" lines={1} className={styles.title}>
+            <Text variant="heading" lines={1} center>
               {title}
             </Text>
             {primary ? (
@@ -61,9 +61,11 @@ export function Sheet({
             )}
           </header>
           {primary?.hint ? (
-            <Text variant="small" tone="muted" as="p" center id={hintId} className={styles.hint}>
-              {primary.disabled ? primary.hint : null}
-            </Text>
+            <div className={styles.hint}>
+              <Text variant="small" tone="muted" as="p" center id={hintId}>
+                {primary.disabled ? primary.hint : null}
+              </Text>
+            </div>
           ) : null}
           <div className={styles.body}>{children}</div>
         </>

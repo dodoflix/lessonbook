@@ -1,5 +1,4 @@
-import { type ReactNode, useEffect, useState } from 'react';
-import { Link, NavLink } from 'react-router';
+import { type ReactNode, useEffect } from 'react';
 
 import { useDbStatus } from '@/db/db';
 import { useSettings } from '@/db/settings';
@@ -8,15 +7,15 @@ import { useT } from '@/i18n';
 import { openModal } from '@/nav';
 import { InstallButton } from '@/pwa/Install';
 import { SyncBadge } from '@/sync/SyncBadge';
-import { Avatar, Icon, type IconName, IconBadge, RainbowRing, type SectionKey, Text } from '@/ui/kit';
-
-import styles from './Shell.module.css';
+import { AppShell, Avatar, type IconName, SidebarItem, type SectionKey } from '@/ui/kit';
 
 export interface TabDef {
   to: string;
   label: string;
   icon: IconName;
   section: SectionKey;
+  /** Phone tab bar entry; Settings sits behind the header avatar there. */
+  phone?: boolean;
 }
 
 export const TABS: TabDef[] = [
@@ -24,7 +23,7 @@ export const TABS: TabDef[] = [
   { to: '/calendar', label: 'ui.nav.calendar', icon: 'calendar', section: 'calendar' },
   { to: '/students', label: 'common.tabs.students', icon: 'users', section: 'students' },
   { to: '/money', label: 'common.tabs.earnings', icon: 'bar-chart-2', section: 'money' },
-  { to: '/settings', label: 'common.tabs.settings', icon: 'settings', section: 'settings' },
+  { to: '/settings', label: 'common.tabs.settings', icon: 'settings', section: 'settings', phone: false },
 ];
 
 /** Section of a pathname (first segment); null outside the workspace (onboarding, oauth). */
@@ -49,109 +48,37 @@ function useLogShortcut() {
   }, []);
 }
 
-const logLabel = 'common.logLesson';
-
 /**
- * Responsive shell. Phones: bottom tab bar with a central "Log lesson" button in the thumb zone
- * (Settings lives behind the teacher's avatar in every page header). >= 768px wide and >= 480px tall (so not a landscape phone): left sidebar with the log button on top,
- * sync badge, Settings and the teacher's profile chip. `data-section` on the root gives every screen its section hue; sheets inherit it.
+ * Responsive shell, composed from the kit's `AppShell`: phone tab bar with the Log button, wide sidebar with the sync badge, Lock / Install
+ * entries and the teacher's profile. `data-section` on the root gives every screen its section hue; sheets inherit it.
  */
 export function Shell({ section, children }: { section: SectionKey | null; children: ReactNode }) {
   const t = useT();
   const { memory } = useDbStatus();
   const { teacherName, teacherAvatar } = useSettings();
   useLogShortcut();
-
-  // Crossfade on a tab change: flipping between two identical keyframes restarts the animation without remounting the page.
-  const [seen, setSeen] = useState(section);
-  const [swaps, setSwaps] = useState(0);
-  if (section !== seen) {
-    setSeen(section);
-    setSwaps(swaps + 1);
-  }
-
-  const phoneTabs = TABS.filter((tab) => tab.to !== '/settings');
-  const item = (tab: TabDef, icon: boolean) => (
-    <NavLink key={tab.to} to={tab.to} end={tab.to === '/'} className={styles.item} data-section={tab.section}>
-      {icon ? (
-        <>
-          <span className={styles.pillWrap}>
-            <span className={styles.pill} />
-            <Icon name={tab.icon} size={22} />
-          </span>
-          <Text variant="caption" color="inherit">
-            {t(tab.label)}
-          </Text>
-        </>
-      ) : (
-        <>
-          <Icon name={tab.icon} size={19} />
-          {t(tab.label)}
-        </>
-      )}
-    </NavLink>
-  );
+  const known = Boolean(teacherName.trim() || teacherAvatar);
 
   return (
-    <div className={styles.shell} data-section={section ?? undefined}>
-      <aside className={styles.side} aria-label={t('common.appName')}>
-        <div className={styles.brand}>
-          <IconBadge icon="book-open" size={36} />
-          <Text variant="title" as="span">
-            {t('common.appName')}
-          </Text>
-        </div>
-        <Link to="/log" onClick={(e) => { e.preventDefault(); openModal('/log'); }} className={styles.logo} title={t('common.logLessonShortcut')} aria-keyshortcuts="N">
-          <RainbowRing width="100%" height={52} radius={26} thickness={3} ink="var(--log-ink)">
-            <span className={styles.logoBody}>
-              <Icon name="plus" size={18} />
-              <Text variant="bodyStrong" color="inherit" as="span">
-                {t(logLabel)}
-              </Text>
-              <span className={styles.kbd} aria-hidden>
-                N
-              </span>
-            </span>
-          </RainbowRing>
-        </Link>
-        <div className={styles.gap} />
-        {TABS.map((tab) => item(tab, false))}
-        <div className={styles.spring} />
-        <LockButton variant="side" />
-        <InstallButton variant="side" />
-        <SyncBadge />
-        {teacherName.trim() || teacherAvatar ? (
-          <NavLink to="/settings" className={styles.me}>
-            <Avatar name="" seed="teacher" avatar={teacherAvatar} size={36} />
-            <Text variant="bodyStrong" as="span" lines={1}>
-              {teacherName.trim() || t('settings.profile.title')}
-            </Text>
-          </NavLink>
-        ) : null}
-      </aside>
-
-      <div className={styles.memoryWrap}>
-        {memory ? (
-          <Text variant="small" as="p" className={styles.memory}>
-            {t('ui.memory')}
-          </Text>
-        ) : null}
-        <div className={styles.main} data-fade={swaps ? swaps % 2 : undefined}>
-          {children}
-        </div>
-      </div>
-
-      <nav className={styles.bar} aria-label={t('common.appName')}>
-        {phoneTabs.slice(0, 2).map((tab) => item(tab, true))}
-        <div className={styles.fabSlot}>
-          <Link to="/log" onClick={(e) => { e.preventDefault(); openModal('/log'); }} className={styles.fab} aria-label={t(logLabel)}>
-            <RainbowRing width={64} radius={32} thickness={4} ink="var(--log-ink)">
-              <Icon name="plus" size={28} />
-            </RainbowRing>
-          </Link>
-        </div>
-        {phoneTabs.slice(2).map((tab) => item(tab, true))}
-      </nav>
-    </div>
+    <AppShell
+      section={section}
+      items={TABS.map((tab) => ({ ...tab, label: t(tab.label) }))}
+      appName={t('common.appName')}
+      log={{ to: '/log', label: t('common.logLesson'), onOpen: () => openModal('/log') }}
+      hint={t('common.logLessonShortcut')}
+      shortcut="N"
+      banner={memory ? t('ui.memory') : undefined}
+      footer={
+        <>
+          <LockButton variant="side" />
+          <InstallButton variant="side" />
+          <SyncBadge />
+        </>
+      }
+      profile={
+        known ? <SidebarItem profile to="/settings" label={teacherName.trim() || t('settings.profile.title')} leading={<Avatar name="" seed="teacher" avatar={teacherAvatar} size={36} />} /> : null
+      }>
+      {children}
+    </AppShell>
   );
 }

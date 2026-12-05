@@ -26,17 +26,17 @@ export interface AvatarProps {
 /** Person: SVG character cropped to a circle. Group: its members' figures in a row on the identity colour, else an icon badge. */
 export function Avatar({ name, avatar, seed, color = 0, size = 36, group, members }: AvatarProps) {
   const cluster = group && members?.length;
-  const style: CSSProperties = { width: size, height: size, borderRadius: group && !cluster ? size * 0.3 : undefined, ...identity(color) };
+  const box: CSSProperties = { width: size, height: size, borderRadius: group && !cluster ? size * 0.3 : undefined, ...identity(color) };
   const label = name ? { role: 'img', 'aria-label': name } : { 'aria-hidden': true };
-  if (cluster) return <GroupFaces label={label} members={members} seed={seed ?? name} size={size} style={style} />;
+  if (cluster) return <GroupFaces label={label} members={members} seed={seed ?? name} size={size} box={box} />;
   return (
-    <span {...label} className={[styles.avatar, !group && styles.person].filter(Boolean).join(' ')} style={style}>
+    <span {...label} className={[styles.avatar, !group && styles.person].filter(Boolean).join(' ')} style={box}>
       {group ? <Icon name="users" size={size * 0.45} /> : <Character spec={resolveAvatar(avatar, seed ?? name)} size={size} />}
     </span>
   );
 }
 
-function GroupFaces({ label, members, seed, size, style }: { label: object; members: readonly FaceMember[]; seed: string; size: number; style: CSSProperties }) {
+function GroupFaces({ label, members, seed, size, box }: { label: object; members: readonly FaceMember[]; seed: string; size: number; box: CSSProperties }) {
   const ref = useRef<HTMLSpanElement>(null);
   const [step, setStep] = useState(0);
   const { items, count, hidden, cycling } = rowAt(members, size, step);
@@ -82,7 +82,7 @@ function GroupFaces({ label, members, seed, size, style }: { label: object; memb
     return { transform: `translate(${left}px, ${top}px) scale(${scale})`, zIndex: z };
   };
   return (
-    <span {...label} ref={ref} className={styles.cluster} style={{ ...style, '--ring': `${size >= 48 ? 2 : 1.5}px` } as CSSProperties}>
+    <span {...label} ref={ref} className={styles.cluster} style={{ ...box, '--ring': `${size >= 48 ? 2 : 1.5}px` } as CSSProperties}>
       <span className={styles.stage} style={{ borderRadius: size * 0.3 }} aria-hidden>
         {items.map(({ key, slot, member }) => (
           <span

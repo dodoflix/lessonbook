@@ -1,0 +1,11 @@
+.stage { position: relative; display: flex; align-items: center; justify-content: center; width: 200px; height: 200px; align-self: center; }
+/* One bob of the child once the burst starts. */
+.child { display: flex; }
+.hop { animation: hop var(--dur-4) var(--ease-spring) 500ms; }
+@keyframes hop { 35% { transform: translateY(-22px) scale(1.06); } 70% { transform: translateY(0) scale(0.97); } }
+.burst { position: absolute; left: 50%; top: 50%; width: 0; height: 0; pointer-events: none; }
+.piece { position: absolute; left: calc(var(--pw) / -2); top: calc(var(--ph) / -2); width: var(--pw); height: var(--ph); border-radius: var(--r); background: var(--c); animation: fly var(--dur) var(--ease-out) var(--delay) both, fall var(--dur) ease-in var(--delay) forwards, fade var(--dur) linear var(--delay) forwards; }
+@keyframes fly { from { translate: 0 0; scale: 0; rotate: 0deg; } 10% { scale: 1; } to { translate: var(--dx) var(--dy); scale: 1; rotate: var(--rot); } }
+@keyframes fall { to { transform: translateY(40px); } }
+@keyframes fade { 0%, 55% { opacity: 1; } 100% { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .burst { display: none; } .hop { animation: none; } }

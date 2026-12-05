@@ -4,7 +4,7 @@ import { useT } from '@/i18n';
 import { syncErrorText } from './messages';
 import { useSyncState } from './status';
 
-export { connectGoogle, disconnectGoogle, syncNow } from './manager';
+export { connectGoogle, disconnectGoogle, eraseDriveData, keepAndUpload, pauseSync, resumeSync, syncNow } from './manager';
 
 export interface PublicSyncStatus {
   connected: boolean;

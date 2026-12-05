@@ -12,9 +12,7 @@ import { compareNames, matchesSearch } from '@/i18n/search';
 import { openModal } from '@/nav';
 import { SettingsLink } from '@/shell/SettingsLink';
 import { OwnerAvatar } from './OwnerAvatar';
-import { Avatar, Button, Capped, Card, EmptyState, HeaderGlow, Icon, IconButton, ListRow, Screen, Segmented, Text, useLayout } from '@/ui/kit';
-
-import styles from './PeopleList.module.css';
+import { Avatar, Button, Capped, Card, EmptyState, Fill, Icon, IconButton, ListRow, Row, Screen, SearchField, Segmented, Stack, Text, useLayout } from '@/ui/kit';
 
 type GroupRow = Group & { members: number };
 export type Tab = 'students' | 'groups';
@@ -32,7 +30,7 @@ export interface ListState {
 export function PeopleList({ state, pane, heading = 'h2' }: { state: ListState; pane?: boolean; heading?: 'h1' | 'h2' }) {
   const t = useT();
   const addLabel = state.tab === 'students' ? t('people.list.addStudent') : t('people.list.addGroup');
-  const add = <IconButton icon="plus" label={addLabel} size={24} className={styles.add} onClick={() => openModal(state.tab === 'students' ? '/student-form' : '/group-form')} />;
+  const add = <IconButton icon="plus" tone="solid" label={addLabel} size={24} onClick={() => openModal(state.tab === 'students' ? '/student-form' : '/group-form')} />;
   if (!pane)
     return (
       <Screen
@@ -44,24 +42,23 @@ export function PeopleList({ state, pane, heading = 'h2' }: { state: ListState; 
             <SettingsLink />
           </>
         }>
-        <div className={`${styles.list} ${styles.page}`}>
+        <Stack padTop="md">
           <Body state={state} />
-        </div>
+        </Stack>
       </Screen>
     );
   return (
-    <>
-      <HeaderGlow />
-      <div className={styles.list}>
-        <div className={styles.top}>
+    <Stack>
+      <Row gap="md" padX="lg">
+        <Fill>
           <Text as={heading} variant="title">
             {t('common.tabs.students')}
           </Text>
-          {add}
-        </div>
-        <Body state={state} />
-      </div>
-    </>
+        </Fill>
+        {add}
+      </Row>
+      <Body state={state} />
+    </Stack>
   );
 }
 
@@ -115,73 +112,73 @@ function Body({ state: { tab, setTab, search, setSearch, archived, setArchived }
           { value: 'groups', label: t('people.list.groups') },
         ]}
       />
-      <div className={styles.search}>
-        <Icon name="search" size={18} />
-        <input
-          ref={searchRef}
-          type="search"
-          value={search}
-          onChange={(e) => setSearch(e.target.value)}
-          onKeyDown={(e) => e.key === 'Escape' && search && (e.stopPropagation(), setSearch(''))}
-          aria-label={t('common.actions.search')}
-          placeholder={wide ? t('people.list.searchHint') : t('common.actions.search')}
-        />
-        {search ? <IconButton icon="x" label={t('people.list.clearSearch')} size={16} className={styles.clear} onClick={() => setSearch('')} /> : <span className={styles.clearHold} />}
-      </div>
+      <SearchField
+        inputRef={searchRef}
+        value={search}
+        onChange={setSearch}
+        label={t('common.actions.search')}
+        placeholder={wide ? t('people.list.searchHint') : t('common.actions.search')}
+        clearLabel={t('people.list.clearSearch')}
+      />
 
       {all?.length === 0 ? (
         <EmptyState icon={tab === 'students' ? 'user-plus' : 'users'} tint="students" title={tab === 'students' ? t('people.list.noStudents') : t('people.list.noGroups')} action={<Button kind="primary" icon="plus" label={addLabel} onClick={() => openModal(addForm)} />} />
       ) : all && count === 0 ? (
-        <Text tone="muted" center className={styles.none}>
-          {t('people.list.noMatches')}
-        </Text>
+        <Stack padY="xl">
+          <Text tone="muted" center>
+            {t('people.list.noMatches')}
+          </Text>
+        </Stack>
       ) : null}
 
       {count ? (
         <Capped items={(tab === 'students' ? shownStudents : shownGroups) as (Student | GroupRow)[]} limit={25}>
           {(shown) => (
-            <Card padded={false} className={styles.rows}>
-              {tab === 'students'
-                ? (shown as readonly Student[]).map((s, i) => (
-                    <PersonRow
-                      key={s.id}
-                      index={i}
-                      account={{ studentId: s.id }}
-                      title={s.name}
-                      avatar={<Avatar name="" avatar={s.avatar} seed={s.id} color={s.color} />}
-                      subtitle={[s.subject, isSampleId(s.id) ? t('people.sample') : '', s.archived ? t('people.archived') : ''].filter(Boolean).join(' · ')}
-                      currency={currency}
-                      selected={!inGroup && selected === s.id}
-                      to={`/students/${s.id}`}
-                    />
-                  ))
-                : (shown as readonly GroupRow[]).map((g, i) => (
-                    <PersonRow
-                      key={g.id}
-                      index={i}
-                      account={g.billing === 'group' ? { groupId: g.id } : undefined}
-                      title={g.name}
-                      avatar={<OwnerAvatar name="" seed={g.id} color={g.color} group />}
-                      subtitle={[t('people.list.members', { count: g.members }), isSampleId(g.id) ? t('people.sample') : '', g.archived ? t('people.archived') : ''].filter(Boolean).join(' · ')}
-                      currency={currency}
-                      selected={inGroup && selected === g.id}
-                      to={`/students/group/${g.id}`}
-                    />
-                  ))}
+            <Card pad="none">
+              <Stack pad="xs" gap="2xs">
+                {tab === 'students'
+                  ? (shown as readonly Student[]).map((s, i) => (
+                      <PersonRow
+                        key={s.id}
+                        index={i}
+                        account={{ studentId: s.id }}
+                        title={s.name}
+                        avatar={<Avatar name="" avatar={s.avatar} seed={s.id} color={s.color} />}
+                        subtitle={[s.subject, isSampleId(s.id) ? t('people.sample') : '', s.archived ? t('people.archived') : ''].filter(Boolean).join(' · ')}
+                        currency={currency}
+                        selected={!inGroup && selected === s.id}
+                        to={`/students/${s.id}`}
+                      />
+                    ))
+                  : (shown as readonly GroupRow[]).map((g, i) => (
+                      <PersonRow
+                        key={g.id}
+                        index={i}
+                        account={g.billing === 'group' ? { groupId: g.id } : undefined}
+                        title={g.name}
+                        avatar={<OwnerAvatar name="" seed={g.id} color={g.color} group />}
+                        subtitle={[t('people.list.members', { count: g.members }), isSampleId(g.id) ? t('people.sample') : '', g.archived ? t('people.archived') : ''].filter(Boolean).join(' · ')}
+                        currency={currency}
+                        selected={inGroup && selected === g.id}
+                        to={`/students/group/${g.id}`}
+                      />
+                    ))}
+              </Stack>
             </Card>
           )}
         </Capped>
       ) : null}
 
       {archivedCount && !q ? (
-        <Button
-          kind="ghost"
-          className={styles.archive}
-          icon={archived ? 'eye' : 'eye-off'}
-          aria-pressed={archived}
-          label={archived ? t('people.list.hideArchived') : t('people.list.showArchived', { count: archivedCount })}
-          onClick={() => setArchived(!archived)}
-        />
+        <Row>
+          <Button
+            kind="ghost"
+            icon={archived ? 'eye' : 'eye-off'}
+            aria-pressed={archived}
+            label={archived ? t('people.list.hideArchived') : t('people.list.showArchived', { count: archivedCount })}
+            onClick={() => setArchived(!archived)}
+          />
+        </Row>
       ) : null}
     </>
   );
@@ -219,7 +216,7 @@ function PersonRow({
       selected={selected}
       to={to}
       index={index}
-      trailing={owed ? <Icon name="alert-circle" size={18} color="var(--warning)" /> : undefined}
+      trailing={owed ? <Icon name="alert-circle" size={18} tone="warning" /> : undefined}
     />
   );
 }

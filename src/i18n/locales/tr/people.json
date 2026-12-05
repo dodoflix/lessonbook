@@ -6,7 +6,17 @@
   "student": "Öğrenci",
   "actions": {
     "payment": "Ödeme",
-    "report": "Rapor"
+    "report": "Rapor",
+    "archive": "Arşivle",
+    "restore": "Geri al"
+  },
+  "lifecycle": {
+    "archiveTitle": "{{name}} arşivlensin mi?",
+    "archiveBody": "Gelecek dersler bugün biter. Dersler, ödemeler ve notlar kalır.",
+    "deleteBody": "Bu işlem geri alınamaz.",
+    "hasHistory": "Geçmişi var; bunun yerine arşivleyin.",
+    "archivedNotice": "Arşivlendi: ders kaydederken veya planlarken önerilmez.",
+    "addSchedule": "Program ekle"
   },
   "stats": {
     "attendance": "Katılım {{pct}}",
@@ -48,7 +58,8 @@
     "addLabel": "Konuyu ekle",
     "moveUp": "Yukarı taşı",
     "moveDown": "Aşağı taşı",
-    "remove": "{{title}} konusunu sil"
+    "remove": "{{title}} konusunu sil",
+    "removeTitle": "“{{title}}” müfredattan kaldırılsın mı?"
   },
   "lessons": {
     "title": "Önceki",
@@ -75,7 +86,8 @@
       "up": "Yükselişte",
       "down": "Düşüşte",
       "flat": "Sabit"
-    }
+    },
+    "deleteTitle": "Bu not silinsin mi?"
   },
   "balance": {
     "title": "Bakiye",
@@ -91,7 +103,11 @@
     "remove": "{{name}} adlı öğrenciyi gruptan çıkar",
     "billingGroup": "Grup öder",
     "billingEach": "Her biri öder",
-    "rate": "{{rate}}/saat"
+    "rate": "{{rate}}/saat",
+    "removeTitle": "{{name}} gruptan çıkarılsın mı?",
+    "removeBody": "Yoklaması alınmadan kaydedilen grup dersleri mevcut üyelere ücretlendirilir; bu yüzden herkesin borcu değişebilir.",
+    "removeConfirm": "Çıkar",
+    "removeManyTitle": "Üyeler gruptan çıkarılsın mı?"
   },
   "form": {
     "newStudent": "Yeni öğrenci",
@@ -123,8 +139,8 @@
     "restoreGroup": "Grubu geri al",
     "deleteStudent": "Öğrenciyi sil",
     "deleteGroup": "Grubu sil",
-    "deleteStudentWarning": "{{name}} ve tüm verileri silinsin mi?",
-    "deleteGroupWarning": "{{name}} ve tüm verileri silinsin mi?"
+    "deleteStudentWarning": "{{name}} silinsin mi?",
+    "deleteGroupWarning": "{{name}} silinsin mi?"
   },
   "report": {
     "screenTitle": "Rapor",

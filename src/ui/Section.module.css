@@ -1,9 +1,31 @@
 .section { margin-top: var(--space-xl); }
 .head { display: flex; align-items: center; justify-content: space-between; gap: var(--space-sm); min-height: 32px; margin-bottom: var(--space-sm); }
+.head[data-tall] { min-height: var(--control-h); }
 .titleWrap { display: flex; align-items: center; gap: var(--space-sm); flex: 1; min-width: 0; }
-.card { background: var(--surface); border-radius: var(--radius-lg); border: 1px solid var(--border); box-shadow: var(--shadow-card); }
-.pad { padding: var(--space-lg); }
 .badge { display: inline-flex; align-items: center; justify-content: center; flex: none; background: var(--accent-soft); color: var(--accent); }
-.card { transition: transform var(--dur-2) var(--ease-out), box-shadow var(--dur-2) var(--ease-out); }
-@media (hover: hover) { :is(.interactive:hover, [data-force='hover'] .interactive) { transform: translateY(-2px); box-shadow: var(--shadow-raised); } }
-:is(.interactive:active, [data-force='active'] .interactive) { transform: scale(var(--press-sm)); }
+.card { background: var(--surface); border-radius: var(--radius-lg); border: 1px solid var(--border); box-shadow: var(--shadow-card); transition: transform var(--dur-2) var(--ease-out), box-shadow var(--dur-2) var(--ease-out), background-color var(--dur-1); }
+.card[data-radius='md'] { border-radius: var(--radius-md); }
+.card[data-radius='pill'] { border-radius: var(--radius-pill); }
+.card[data-pad='sm'] { padding: var(--space-sm); }
+.card[data-pad='md'] { padding: var(--space-md); }
+.card[data-pad='lg'] { padding: var(--space-lg); }
+.card[data-pad='xl'] { padding: var(--space-xl); }
+/* Tones other than plain are flat washes: no border, no shadow. */
+.card:not([data-tone='plain']) { border: 0; box-shadow: none; }
+.card[data-tone='alt'] { background: var(--surface-alt); }
+.card[data-tone='page'] { background: var(--bg); }
+.card[data-tone='ghost'] { background: transparent; }
+.card[data-tone='accent'] { background: var(--accent-soft); box-shadow: 0 0 0 1px var(--accent-ring); }
+/* One hue per card: buttons and links inside a person's card wear that person's colour (fill = text colour, label = wash). */
+.card[data-tone='identity'] { background: var(--id-bg); --accent: var(--id-fg); --accent-soft: var(--id-bg); --accent-text: var(--id-bg); }
+.card[data-tone='warning'] { background: var(--warning-soft); }
+.card[data-tone='success'] { background: var(--success-soft); }
+.card[data-tone='danger'] { background: var(--danger-soft); }
+/* Row-like press targets (buttons and links) fill their line and keep their text start-aligned. */
+button.card, a.card { text-align: start; }
+button.card { width: 100%; }
+@media (hover: hover) {
+  :is(.lift:hover, [data-force='hover'] .lift) { transform: translateY(-2px); box-shadow: var(--shadow-raised); }
+  :is(.interactive[data-tone='ghost']:hover, [data-force='hover'] .interactive[data-tone='ghost']) { background: var(--surface-alt); }
+}
+:is(.press:active, [data-force='active'] .press) { transform: scale(var(--press-sm)); }

@@ -1,0 +1,22 @@
+.shell { height: 100dvh; display: flex; flex-direction: column; background: var(--bg); --tabbar-inset: var(--tabbar-h);
+  /* Content colour on the Log button's --text fill. Not var(--bg): --bg is derived from the section hue (--h), which tweens on tab changes, and the glyph stops painting while it does. */
+  --log-ink: light-dark(oklch(0.98 0 0), oklch(0.21 0 0));
+}
+.content { flex: 1; min-width: 0; min-height: 0; display: flex; flex-direction: column; }
+.main { flex: 1; min-height: 0; min-width: 0; position: relative; }
+.banner { flex: none; padding: var(--space-xs) var(--space-lg); background: var(--warning-soft); }
+
+/* Route change: a short fade-up. Two identical keyframes so the animation restarts without remounting the page. */
+@keyframes route-a { from { opacity: 0; transform: translateY(6px); } }
+@keyframes route-b { from { opacity: 0; transform: translateY(6px); } }
+.main[data-fade='1'] { animation: route-a var(--dur-1) var(--ease-out); }
+.main[data-fade='0'] { animation: route-b var(--dur-1) var(--ease-out); }
+@media (prefers-reduced-motion: reduce) { .main[data-fade] { animation: none; } }
+
+/* Phone and landscape phone: bottom bar, no sidebar. The sidebar needs room both ways: a landscape phone (>= 768 wide, < 480 tall) keeps the bar. */
+.shell > aside { display: none; }
+@media (min-width: 768px) and (min-height: 480px) {
+  .shell { flex-direction: row; --tabbar-inset: 0px; }
+  .shell > aside { display: flex; }
+  .shell > nav { display: none; }
+}

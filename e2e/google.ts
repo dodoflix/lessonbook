@@ -16,7 +16,7 @@ export type Fault = 'scope' | 'auth' | 'rate' | 'server' | 'offline';
 const CORS = {
   'Access-Control-Allow-Origin': '*',
   'Access-Control-Allow-Headers': 'authorization,content-type',
-  'Access-Control-Allow-Methods': 'GET,POST,PATCH,OPTIONS',
+  'Access-Control-Allow-Methods': 'GET,POST,PATCH,DELETE,OPTIONS',
 };
 
 export class FakeGoogle {
@@ -113,6 +113,7 @@ export class FakeGoogle {
   private drive(route: Route) {
     const url = new URL(route.request().url());
     const id = url.pathname.split('/').pop()!;
+    if (route.request().method() === 'DELETE') return this.files.delete(id) ? { status: 204 } : { status: 404, json: { error: { code: 404 } } };
     if (id !== 'files') {
       const f = this.files.get(id);
       return f ? { body: f.content } : { status: 404, json: { error: { code: 404 } } };

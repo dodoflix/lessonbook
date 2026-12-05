@@ -18,3 +18,5 @@ textarea.input { min-height: 88px; padding-top: var(--space-md); padding-bottom:
 .suffixWrap { position: relative; }
 .withSuffix { padding-right: 88px; }
 .suffix { position: absolute; inset: 0 var(--space-lg) 0 auto; display: flex; align-items: center; color: var(--muted); font-weight: 700; font-size: 14px; pointer-events: none; }
+.code { letter-spacing: 0.3em; font-variant-numeric: tabular-nums; }
+.code::placeholder { letter-spacing: normal; }

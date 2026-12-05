@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import { useId, type ReactNode } from 'react';
 import { Link } from 'react-router';
 
 import { Icon } from './Icon';
@@ -7,7 +7,8 @@ import { Reveal } from './motion';
 import { Text } from './Text';
 
 /**
- * Row: leading element, title + subtitle, trailing element. Interactive when `onClick` (button) or `to` (link) is given.
+ * Row: leading element, title + subtitle, trailing element. Interactive when `onClick` (button), `to` (link) or `href` (external
+ * link: new tab, ends in an external-link glyph) is given. `hint` is a screen-reader-only description of what pressing it does.
  * Pass `index` inside lists to ease rows in (staggered).
  */
 export function ListRow({
@@ -17,8 +18,10 @@ export function ListRow({
   trailing,
   onClick,
   to,
+  href,
   selected,
   chevron,
+  hint,
   index,
 }: {
   title: string;
@@ -28,11 +31,15 @@ export function ListRow({
   onClick?: () => void;
   /** Navigate here (renders a real link). */
   to?: string;
+  /** Open this address in a new tab. */
+  href?: string;
   selected?: boolean;
   chevron?: boolean;
+  hint?: string;
   index?: number;
 }) {
-  const cls = [styles.row, (onClick || to) && styles.interactive, selected && styles.selected].filter(Boolean).join(' ');
+  const hintId = useId();
+  const cls = [styles.row, (onClick || to || href) && styles.interactive, selected && styles.selected].filter(Boolean).join(' ');
   const body = (
     <>
       {leading}
@@ -47,23 +54,38 @@ export function ListRow({
         ) : null}
       </span>
       {trailing}
-      {chevron ? (
+      {chevron || href ? (
         <span className={styles.chev}>
-          <Icon name="chevron-right" size={18} />
+          <Icon name={href ? 'external-link' : 'chevron-right'} size={href ? 16 : 18} />
         </span>
       ) : null}
     </>
   );
+  const describedBy = hint ? hintId : undefined;
   const row = to ? (
-    <Link to={to} className={cls} aria-current={selected ? 'true' : undefined}>
+    <Link to={to} className={cls} aria-current={selected ? 'true' : undefined} aria-describedby={describedBy}>
       {body}
     </Link>
+  ) : href ? (
+    <a href={href} target="_blank" rel="noopener noreferrer" className={cls} aria-describedby={describedBy}>
+      {body}
+    </a>
   ) : onClick ? (
-    <button type="button" className={cls} onClick={onClick} aria-pressed={selected || undefined}>
+    <button type="button" className={cls} onClick={onClick} aria-pressed={selected || undefined} aria-describedby={describedBy}>
       {body}
     </button>
   ) : (
     <div className={cls}>{body}</div>
   );
-  return index === undefined ? row : <Reveal index={index}>{row}</Reveal>;
+  const described = hint ? (
+    <>
+      {row}
+      <span id={hintId} className="sr-only">
+        {hint}
+      </span>
+    </>
+  ) : (
+    row
+  );
+  return index === undefined ? described : <Reveal index={index}>{described}</Reveal>;
 }

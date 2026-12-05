@@ -1,12 +1,22 @@
 /* The field fills its column (grid/flex parents decide the width). */
 .wrap { display: flex; flex-direction: column; gap: var(--space-xs); align-items: stretch; min-width: 0; }
 .label { font-weight: 700; font-size: 14px; line-height: 19px; color: var(--muted); }
-.row { display: flex; align-items: center; gap: var(--space-xs); }
+.row { display: flex; align-items: center; gap: var(--space-xs); min-width: 0; }
 .row .input { flex: 1; }
+/*
+ * iOS Safari sizes `input[type=date|time]` from its value (intrinsic width, and a collapsed height while empty), ignoring
+ * `width: 100%`: a long custom date used to stretch the field and shift the layout. The native chrome is stripped and the
+ * box is pinned (block, width and height fixed, inner value rows reset) so it is identical with or without a value.
+ */
 .input {
-  width: 100%; min-width: 0; min-height: var(--field-h); padding: 0 var(--space-lg); border: 2px solid var(--border-strong); border-radius: var(--radius-md);
-  background: var(--surface-alt); color: var(--text); font-size: 16px; font-variant-numeric: tabular-nums;
-  accent-color: var(--accent); cursor: pointer; transition: border-color var(--dur-1), background-color var(--dur-1);
+  display: block; box-sizing: border-box; -webkit-appearance: none; appearance: none;
+  width: 100%; min-width: 0; max-width: 100%; height: var(--field-h); min-height: var(--field-h);
+  padding: calc((var(--field-h) - 4px - 23px) / 2) var(--space-lg); /* centres the one 23px value line in the fixed box, whatever the engine does with its inner row */
+  border: 2px solid var(--border-strong); border-radius: var(--radius-md);
+  background: var(--surface-alt); color: var(--text); font-size: 16px; line-height: 23px; font-variant-numeric: tabular-nums; text-align: start;
+  overflow: hidden; accent-color: var(--accent); cursor: pointer; transition: border-color var(--dur-1), background-color var(--dur-1);
 }
+.input::-webkit-date-and-time-value { min-height: 23px; margin: 0; text-align: start; }
+.input::-webkit-datetime-edit, .input::-webkit-datetime-edit-fields-wrapper { padding: 0; }
 .input:focus { background: var(--surface); border-color: var(--accent); outline: none; }
 .input:disabled { background: var(--disabled-bg); color: var(--disabled-fg); border-color: transparent; cursor: default; }

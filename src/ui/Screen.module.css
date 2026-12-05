@@ -1,4 +1,4 @@
-.screen { position: relative; height: 100%; overflow-y: auto; overscroll-behavior: contain; background: var(--bg); scroll-padding-bottom: calc(var(--tabbar-inset) + var(--safe-bottom) + 16px); }
+.screen { --scroll-bg: var(--bg); position: relative; height: 100%; overflow-y: auto; overscroll-behavior: contain; background: var(--bg); scroll-padding-bottom: calc(var(--tabbar-inset) + var(--safe-bottom) + 16px); }
 /* Focused on mount so keyboard scrolling works without a click; the ring is for the real controls inside. */
 .screen:focus-visible { outline: none; }
 /* `clip`, not `hidden`: a fixed screen must never become a programmatically scrollable box. */
@@ -10,23 +10,20 @@
   padding-bottom: calc(var(--space-xxxl) + var(--tabbar-inset) + var(--safe-bottom));
 }
 .dashboard { --page-max: var(--max-wide); }
-.padded { padding-inline: var(--space-lg); }
+.page { --scroll-pt: 0px; --scroll-px: 0px; }
+.padded { --scroll-px: var(--space-lg); padding-inline: var(--scroll-px); }
 @media (min-width: 768px) and (min-height: 480px) { .page { margin: 0; } } /* sidebar layout: every tab's title starts at the same x */
 .header { display: flex; align-items: flex-end; gap: var(--space-md); padding: calc(var(--space-lg) + var(--safe-top)) 0 var(--space-sm); }
 .leading { display: flex; align-items: center; flex: none; align-self: center; }
-.titles { flex: 1; min-width: 0; }
-.title { font-size: 28px; line-height: 36px; }
-.subtitle { margin-top: var(--space-2xs); color: var(--accent); }
+.titles { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: var(--space-2xs); }
 .actions { display: flex; align-items: center; gap: var(--space-sm); flex: none; }
 @media (min-width: 768px) {
-  .padded { padding-inline: var(--space-xxl); }
+  .padded { --scroll-px: var(--space-xxl); }
   .header { padding-top: var(--space-xxl); }
-  .title { font-size: 36px; line-height: 44px; }
 }
 /* Landscape phone: the bottom bar and a full header would leave a list a sliver; keep the header compact. */
 @media (max-height: 479px) {
   .header { padding-top: calc(var(--space-sm) + var(--safe-top)); }
-  .title { font-size: 28px; line-height: 36px; }
 }
 
 /* One soft accent disc that fades out before the title; drifts slowly (transform only). */

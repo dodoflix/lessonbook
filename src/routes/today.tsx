@@ -9,7 +9,7 @@ import { useFormat } from '@/domain/format';
 import { pickUpNext, useOccurrences } from '@/features/calendar/occurrences';
 import { useNow } from '@/features/calendar/useNow';
 import { type Owner, ownerId, useOwners } from '@/features/capture/data';
-import { AgendaRow, LessonRow } from '@/features/capture/rows';
+import { AgendaItemRow, LessonRow } from '@/features/capture/rows';
 import { agendaFor, weekSummary } from '@/features/capture/schedule';
 import { UpNext } from '@/features/capture/UpNext';
 import { openLog } from '@/features/capture/util';
@@ -18,9 +18,7 @@ import { useT } from '@/i18n';
 import { navigate, openModal } from '@/nav';
 import { InstallButton, InstallHint } from '@/pwa/Install';
 import { SettingsLink } from '@/shell/SettingsLink';
-import { Button, Capped, Card, Divider, EmptyState, Icon, IconBadge, Loading, Reveal, Screen, Section, Text, useLayout } from '@/ui/kit';
-
-import styles from './today.module.css';
+import { Button, Capped, Card, Divider, EmptyState, Grid, Icon, IconBadge, Loading, Reveal, Row, Screen, Section, Stack, Text, useLayout } from '@/ui/kit';
 
 /** Today: greeting, up next, today's agenda, recent lessons. Keep <SettingsLink/> in the header actions (phone-only teacher avatar). */
 export function Today() {
@@ -74,10 +72,10 @@ export function Today() {
         tint="today"
         title={t('capture.today.emptyTitle')}
         action={
-          <div className={styles.actions}>
+          <Stack align="center" gap="sm">
             <Button kind="primary" size="lg" icon="user-plus" label={t('capture.today.addStudent')} onClick={() => openModal('/student-form')} />
             {hasSample ? null : <Button kind="ghost" label={t('capture.today.trySample')} onClick={() => void loadSampleData()} />}
-          </div>
+          </Stack>
         }
       />,
     );
@@ -100,13 +98,13 @@ export function Today() {
   const summary = [t('capture.today.lessonCount', { count: week.count }), week.cents > 0 ? f.money(week.cents, settings.currency) : null].filter(Boolean).join(' · ');
 
   const schedule = (
-    <Section className={styles.sec} title={t('capture.today.scheduled')} icon="sun" tint="today" action={<Button kind="ghost" icon="calendar" label={t('calendar.open')} onClick={() => navigate('/calendar')} />}>
+    <Section tall title={t('capture.today.scheduled')} icon="sun" tint="today" action={<Button kind="ghost" icon="calendar" label={t('calendar.open')} onClick={() => navigate('/calendar')} />}>
       {rest.length ? (
-        <Card padded={false}>
+        <Card pad="none">
           {rest.map((item, i) => (
             <Reveal key={item.key} index={i}>
               {i ? <Divider /> : null}
-              <AgendaRow
+              <AgendaItemRow
                 item={item}
                 owner={byId.get(item.studentId ?? item.groupId!)!}
                 now={clock}
@@ -117,37 +115,45 @@ export function Today() {
           ))}
         </Card>
       ) : (
-        <Card className={styles.nothing}>
-          <IconBadge icon="coffee" tint="today" size={44} />
-          <Text>{t(upNext && upOwner ? 'calendar.upNext.only' : 'capture.today.nothing')}</Text>
-          <Button icon="plus" label={t('capture.today.logLesson')} onClick={() => openLog()} />
+        <Card>
+          <Row gap="md" wrap justify="between">
+            <Row gap="md">
+              <IconBadge icon="coffee" tint="today" size={44} />
+              <Text>{t(upNext && upOwner ? 'calendar.upNext.only' : 'capture.today.nothing')}</Text>
+            </Row>
+            <Button icon="plus" label={t('capture.today.logLesson')} onClick={() => openLog()} />
+          </Row>
         </Card>
       )}
     </Section>
   );
 
   const recent = earlier.length ? (
-    <Section className={styles.sec} title={t('capture.today.recent')} icon="clock">
+    <Section tall title={t('capture.today.recent')} icon="clock">
       <Capped items={earlier} limit={8}>
-        {(shown) =>
-          [...new Set(shown.map((l) => l.date))].map((day) => (
-            <div key={day} className={styles.day}>
-              <Text variant="label" tone="muted" className={styles.dayLabel}>
-                {f.relativeDay(day)}
-              </Text>
-              <Card padded={false}>
-                {shown
-                  .filter((l) => l.date === day)
-                  .map((l, i) => (
-                    <div key={l.id}>
-                      {i ? <Divider /> : null}
-                      <LessonRow lesson={l} owner={byId.get(ownerId(l))!} index={i} onOpen={() => openLog({ lessonId: l.id })} />
-                    </div>
-                  ))}
-              </Card>
-            </div>
-          ))
-        }
+        {(shown) => (
+          <Stack gap="md">
+            {[...new Set(shown.map((l) => l.date))].map((day) => (
+              <Stack key={day} gap="xs">
+                <Stack padX="xs">
+                  <Text variant="label" tone="muted">
+                    {f.relativeDay(day)}
+                  </Text>
+                </Stack>
+                <Card pad="none">
+                  {shown
+                    .filter((l) => l.date === day)
+                    .map((l, i) => (
+                      <div key={l.id}>
+                        {i ? <Divider /> : null}
+                        <LessonRow lesson={l} owner={byId.get(ownerId(l))!} index={i} onOpen={() => openLog({ lessonId: l.id })} />
+                      </div>
+                    ))}
+                </Card>
+              </Stack>
+            ))}
+          </Stack>
+        )}
       </Capped>
     </Section>
   ) : null;
@@ -156,16 +162,24 @@ export function Today() {
     <>
       <InstallHint />
       {week.count || week.cents ? (
-        <Text variant="small" tabular as="p" className={styles.week}>
-          <Icon name="trending-up" size={16} />
-          {t('capture.today.week', { summary })}
-        </Text>
+        <Row>
+          <Card radius="pill" pad="none">
+            <Row padX="md" padY="sm">
+              <Text as="span" tone="accent">
+                <Icon name="trending-up" size={16} />
+              </Text>
+              <Text variant="small" tabular as="p" tone="accent">
+                {t('capture.today.week', { summary })}
+              </Text>
+            </Row>
+          </Card>
+        </Row>
       ) : null}
       {upNext && upOwner ? <UpNext occ={upNext} owner={upOwner} lastTopic={last.get(ownerId({ student_id: upNext.studentId, group_id: upNext.groupId }))} now={clock} /> : null}
-      <div className={styles.cols}>
+      <Grid min={360} gap="none" columnGap="xxl" align="start">
         {schedule}
         {recent}
-      </div>
+      </Grid>
     </>,
   );
 }

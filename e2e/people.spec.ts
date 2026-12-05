@@ -126,12 +126,13 @@ test.describe('students and groups', () => {
     await closeSheet(app);
   });
 
-  test('archive hides a student from the list and pickers; restore brings them back', async ({ page, app, t }) => {
+  test('archive from the detail header hides a student from the list and pickers; restore brings them back', async ({ page, app, t }) => {
     await openStudent(app, 'Noah Johnson');
-    await page.getByRole('button', { name: exact(t('common.actions.edit')) }).first().click();
-    await app.sheet.getByRole('button', { name: exact(t('people.form.more')) }).click();
-    await app.sheet.getByRole('button', { name: exact(t('people.form.archiveStudent')) }).click();
-    await expect(app.sheet).toHaveCount(0);
+    await confirmDeletion(app, page.getByRole('button', { name: exact(t('people.actions.archive')) }), t('people.actions.archive'));
+    // Still viewable, flagged at the top with a way back.
+    const notice = page.getByText(t('people.lifecycle.archivedNotice'));
+    await expect(notice).toBeVisible();
+    await expect(page.getByRole('button', { name: exact(t('people.form.restoreStudent')) })).toBeVisible();
     await app.go('students');
     await expect(person(app, 'Noah Johnson')).toHaveCount(0);
     await openLog(app);
@@ -144,32 +145,55 @@ test.describe('students and groups', () => {
     await page.getByRole('button', { name: t('people.list.showArchived', { count: 1 }) }).click();
     await expect(person(app, 'Noah Johnson')).toContainText(t('people.archived'));
     await person(app, 'Noah Johnson').click();
-    await page.getByRole('button', { name: exact(t('common.actions.edit')) }).first().click();
-    await app.sheet.getByRole('button', { name: exact(t('people.form.more')) }).click();
-    await app.sheet.getByRole('button', { name: exact(t('people.form.restoreStudent')) }).click();
-    await expect(app.sheet).toHaveCount(0);
+    await page.getByRole('button', { name: exact(t('people.actions.restore')) }).click();
+    await expect(page.getByText(t('people.lifecycle.archivedNotice'))).toHaveCount(0);
+    // Restored: selectable again, and the schedule (ended on archive) can be added anew.
+    await expect(page.getByRole('button', { name: exact(t('people.lifecycle.addSchedule')) })).toBeVisible();
     await app.go('students');
     await expect(person(app, 'Noah Johnson')).toBeVisible();
     await expect(page.getByRole('button', { name: has(t('people.list.hideArchived')) })).toHaveCount(0); // nothing archived any more
   });
 
-  test('deleting a student asks first and removes their lessons everywhere', async ({ page, app, t }) => {
-    await openStudent(app, 'Mia Chen');
+  test('the edit sheet always shows archive and restore, without opening More details', async ({ page, app, t }) => {
+    await openStudent(app, 'Noah Johnson');
     await page.getByRole('button', { name: exact(t('common.actions.edit')) }).first().click();
-    await app.sheet.getByRole('button', { name: exact(t('people.form.more')) }).click();
-    await app.sheet.getByRole('button', { name: exact(t('people.form.deleteStudent')) }).click();
-    await expect(app.sheet.getByRole('alert')).toContainText(t('people.form.deleteStudentWarning', { name: 'Mia Chen' }));
-    await app.sheet.getByRole('button', { name: exact(t('common.actions.cancel')) }).click(); // changed my mind
-    await expect(app.sheet.getByRole('alert')).toHaveCount(0);
-    await app.sheet.getByRole('button', { name: exact(t('people.form.deleteStudent')) }).click();
-    await app.sheet.getByRole('alert').getByRole('button', { name: exact(t('common.actions.delete')) }).click();
+    await expect(app.sheet.getByRole('button', { name: exact(t('people.form.more')) })).toBeVisible(); // still collapsed
+    await app.sheet.getByRole('button', { name: exact(t('people.form.archiveStudent')) }).click();
+    await app.page.locator('dialog[role="alertdialog"][open]').getByRole('button', { name: exact(t('people.actions.archive')) }).click();
     await expect(app.sheet).toHaveCount(0);
+    await page.getByRole('button', { name: exact(t('common.actions.edit')) }).first().click();
+    await app.sheet.getByRole('button', { name: exact(t('people.form.restoreStudent')) }).click();
+    await expect(app.sheet).toHaveCount(0);
+    await expect(page.getByText(t('people.lifecycle.archivedNotice'))).toHaveCount(0);
+  });
+
+  test('delete is disabled once a student has history, with the reason; archive is the way out', async ({ page, app, t }) => {
+    await openStudent(app, 'Mia Chen');
+    const del = detail(app).getByRole('button', { name: exact(t('common.actions.delete')) });
+    await expect(del).toBeDisabled();
+    await expect(del).toHaveAccessibleDescription(t('people.lifecycle.hasHistory'));
+    await page.getByRole('button', { name: exact(t('common.actions.edit')) }).first().click();
+    await expect(app.sheet.getByRole('button', { name: exact(t('people.form.deleteStudent')) })).toBeDisabled();
+    await expect(app.sheet.getByText(t('people.lifecycle.hasHistory'))).toBeVisible();
+    await closeSheet(app);
+    await expect(page.getByRole('heading', { level: 1, name: 'Mia Chen' })).toBeVisible(); // nothing was removed
+  });
+
+  test('an unused student can be deleted from the detail header after a confirm', async ({ page, app, t }) => {
+    await addButton(app, 'student').click();
+    await fillStudent(app, { name: 'Test Delete' });
+    await saveSheet(app);
+    await expect(page.getByRole('heading', { level: 1, name: 'Test Delete' })).toBeVisible();
+    const del = detail(app).getByRole('button', { name: exact(t('common.actions.delete')) });
+    await expect(del).toBeEnabled();
+    await del.click();
+    const ask = page.locator('dialog[role="alertdialog"][open]');
+    await expect(ask).toContainText(t('people.form.deleteStudentWarning', { name: 'Test Delete' }));
+    await ask.getByRole('button', { name: exact(t('common.actions.cancel')) }).click(); // changed my mind
+    await expect(page.getByRole('heading', { level: 1, name: 'Test Delete' })).toBeVisible();
+    await confirmDeletion(app, del, t('common.actions.delete'));
     await expect(page).toHaveURL(/\/students\/?$/);
-    await expect(person(app, 'Mia Chen')).toHaveCount(0);
-    await app.go('today');
-    await expect(lessonRow(app, 'Mia Chen')).toHaveCount(0);
-    await app.go('money');
-    await expect(page.getByRole('main').getByText('Mia Chen')).toHaveCount(0);
+    await expect(person(app, 'Test Delete')).toHaveCount(0);
   });
 
   test('characters: shuffle in the form, edit from the detail, picks persist', async ({ page, app, t }) => {
@@ -245,9 +269,7 @@ test.describe('students and groups', () => {
     await saveSheet(app);
     await expect(page.getByRole('heading', { level: 1, name: 'Chess Masters' })).toBeVisible();
     await page.getByRole('button', { name: exact(t('common.actions.edit')) }).first().click();
-    await sheet.getByRole('button', { name: exact(t('people.form.more')) }).click();
-    await sheet.getByRole('button', { name: exact(t('people.form.deleteGroup')) }).click();
-    await sheet.getByRole('alert').getByRole('button', { name: exact(t('common.actions.delete')) }).click();
+    await confirmDeletion(app, sheet.getByRole('button', { name: exact(t('people.form.deleteGroup')) }), t('common.actions.delete'));
     await expect(sheet).toHaveCount(0);
     await expect(person(app, 'Chess Masters')).toHaveCount(0);
     // Members themselves are untouched.
@@ -285,7 +307,7 @@ test.describe('students and groups', () => {
         return order.findIndex((x) => x.includes('Quadratics')) < order.findIndex((x) => x.includes('Graphs of lines'));
       })
       .toBe(true);
-    await main.getByRole('button', { name: t('people.syllabus.remove', { title: 'Quadratics' }) }).click();
+    await confirmDeletion(app, main.getByRole('button', { name: t('people.syllabus.remove', { title: 'Quadratics' }) }), t('common.actions.delete'));
     await expect(main.getByRole('button', { name: has('Quadratics') })).toHaveCount(0);
     await expect(main.getByText('5/6')).toBeVisible();
   });
@@ -313,7 +335,7 @@ test.describe('students and groups', () => {
     await expect(main.getByRole('button', { name: has('Midterm') })).toContainText(t('people.percent', { value: 40 }));
     await expect(main.getByText(t('people.scores.trend.down'))).toBeVisible();
     await main.getByRole('button', { name: has('Midterm') }).click();
-    await main.getByRole('button', { name: exact(t('common.actions.delete')) }).click();
+    await confirmDeletion(app, main.getByRole('button', { name: exact(t('common.actions.delete')) }).last(), t('common.actions.delete')); // the form's, below the header's
     await expect(main.getByRole('button', { name: has('Midterm') })).toHaveCount(0);
   });
 });

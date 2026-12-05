@@ -3,6 +3,8 @@ import { useNavigate } from 'react-router';
 
 import { loadSampleData, removeSampleData, useHasSampleData } from '@/db/sample';
 import { setSetting, useSettings } from '@/db/settings';
+import { EraseEntry } from '@/features/erase/EraseEntry';
+import { WipedNotice } from '@/features/erase/Wiped';
 import { BillingSettings } from '@/features/money/BillingSettings';
 import { localCounts } from '@/features/onboarding/data';
 import { LockGate } from '@/features/privacy/Lock';
@@ -10,12 +12,11 @@ import { PrivacySection } from '@/features/privacy/PrivacySection';
 import { ReminderSettings } from '@/features/reminders';
 import { AboutSection } from '@/features/settings/AboutSection';
 import { ProfileSection } from '@/features/settings/ProfileSection';
-import styles from '@/features/settings/Settings.module.css';
 import { useT } from '@/i18n';
 import { InstallRow } from '@/pwa/Install';
 import { BackupSection, SyncSection } from '@/sync/SyncSettings';
 import { CurrencySelect } from '@/ui/currency';
-import { Button, Card, confirm, IconButton, Screen, Section, useLayout } from '@/ui/kit';
+import { Button, Card, confirm, IconButton, Screen, Section, Stack, useLayout } from '@/ui/kit';
 
 export function Settings() {
   const t = useT();
@@ -51,20 +52,28 @@ export function Settings() {
       <ProfileSection />
 
       <Section title={t('settings.billing.title')} icon="credit-card">
-        <Card className={styles.stack}>
-          <LockGate>
-            <CurrencySelect value={s.currency} onChange={(code) => void setSetting('currency', code)} />
-            <BillingSettings />
-          </LockGate>
+        <Card>
+          <Stack gap="lg">
+            <LockGate>
+              <CurrencySelect value={s.currency} onChange={(code) => void setSetting('currency', code)} />
+              <BillingSettings />
+            </LockGate>
+          </Stack>
         </Card>
       </Section>
 
       <PrivacySection />
 
       <ReminderSettings />
+      <WipedNotice />
       <SyncSection />
       <BackupSection
-        extra={<Button icon={hasSample ? 'trash-2' : 'package'} kind={hasSample ? 'danger' : undefined} label={hasSample ? t('settings.sample.remove') : t('settings.sample.load')} loading={sampleBusy || hasSample === undefined} onClick={() => void toggleSample()} />}
+        extra={
+          <>
+            <Button icon={hasSample ? 'trash-2' : 'package'} kind={hasSample ? 'danger' : undefined} label={hasSample ? t('settings.sample.remove') : t('settings.sample.load')} loading={sampleBusy || hasSample === undefined} onClick={() => void toggleSample()} />
+            <EraseEntry />
+          </>
+        }
       />
       <InstallRow />
       <AboutSection />

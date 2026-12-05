@@ -4,7 +4,7 @@ import { type Account, type Range, accountKey } from "@/domain/charges";
 import { formatDuration, formatMoney } from "@/domain/money";
 import { PAYDAY_AUTO } from "@/domain/payday";
 import { formatDate, formatTime } from "@/domain/dates";
-import { printDoc } from "@/features/print/doc";
+import { printDocument } from "@/ui/print/document";
 import { getLanguage, t } from "@/i18n";
 import { type Ledger, accountInfo } from "./balance";
 
@@ -164,15 +164,11 @@ export function statementHtml(
   const head = `<thead><tr><th>${esc(t("money.statement.date"))}</th><th>${esc(t("money.statement.description"))}</th><th class="n">${esc(t("money.statement.amount"))}</th></tr></thead>`;
   const sum = (label: string, value: string, cls = "") => `<tr class="${cls}"><td>${label}</td><td class="n">${value}</td></tr>`;
   const title = t("money.statement.title", { name });
-  return printDoc({
+  return printDocument({
     lang: getLanguage(),
     title: `${title} – ${day(range.from)} – ${day(range.to)}`,
     hue: "money",
-    css: `.key{text-align:right;padding:8pt 12pt;border-radius:8pt;background:var(--wash)}
-.key span{display:block;font-size:8.5pt;font-weight:600;color:var(--muted)}.key strong{font:700 19pt/1.2 Nunito,system-ui,sans-serif;color:var(--ink);white-space:nowrap}
-section{margin-bottom:20pt}.d{width:26mm;white-space:nowrap;color:var(--muted)}.m{color:var(--muted)}.empty{color:var(--muted)}
-.sum{break-inside:avoid;margin:0 0 0 auto;width:min(100%,92mm)}.sum td{padding:4pt 0}
-.sum .final td{padding-top:8pt;border-bottom:0;border-top:1.5pt solid var(--ink);font:700 12pt/1.3 Nunito,system-ui,sans-serif;color:var(--ink)}`,
+    variant: "statement",
     body: `<header class="head"><div><h1>${esc(title)}</h1>
   <p class="meta">${esc(day(range.from))} – ${esc(day(range.to))}${ctx.teacherName ? ` · ${esc(ctx.teacherName)}` : ""}</p></div>
   <div class="key"><span>${dueLabel}</span><strong>${fmt(balance)}</strong></div></header>

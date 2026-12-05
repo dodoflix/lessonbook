@@ -1,5 +1,7 @@
 .text { color: var(--text); margin: 0; }
 .display { font-family: var(--font-display); font-weight: 700; font-size: 36px; line-height: 44px; letter-spacing: -0.3px; }
+.pageTitle { font-family: var(--font-display); font-weight: 700; font-size: 28px; line-height: 36px; letter-spacing: -0.2px; }
+@media (min-width: 768px) and (min-height: 480px) { .pageTitle { font-size: 36px; line-height: 44px; } }
 .title { font-family: var(--font-display); font-weight: 700; font-size: 28px; line-height: 36px; letter-spacing: -0.2px; }
 .heading { font-family: var(--font-display); font-weight: 600; font-size: 20px; line-height: 28px; }
 .body { font-size: 16px; line-height: 23px; }
@@ -20,4 +22,10 @@
 .danger { color: var(--danger); }
 .success { color: var(--success); }
 .warning { color: var(--warning); }
+.inherit { color: inherit; }
+.identity { color: var(--id-fg); }
+.done { color: color-mix(in srgb, var(--success) 65%, var(--text)); }
 .center { text-align: center; }
+.strike { text-decoration: line-through; }
+.italic { font-style: italic; }
+.anywhere { overflow-wrap: anywhere; }

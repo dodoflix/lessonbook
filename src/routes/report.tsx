@@ -7,11 +7,9 @@ import { useFormat } from '@/domain/format';
 import { useAssessments, useStudent, useStudentLessons, useSyllabus } from '@/features/people/data';
 import { type PeriodKind, periodRange } from '@/features/people/logic';
 import { buildReport, reportHtml, reportText } from '@/features/people/report';
-import styles from '@/features/people/Report.module.css';
-import { printHtml } from '@/features/money/share';
 import { useLanguage, useT } from '@/i18n';
 import { closeModal } from '@/nav';
-import { Button, Card, Chip, ChipGrid, Field, Sheet, Text } from '@/ui/kit';
+import { Button, Chip, ChipGrid, Field, printHtml, ReportDocument, Row, Sheet, Stack } from '@/ui/kit';
 
 const PERIODS: PeriodKind[] = ['month', 'last', 'term', 'all'];
 
@@ -50,43 +48,21 @@ export function Report() {
 
   return (
     <Sheet stable title={t('people.report.screenTitle')} onClose={closeModal}>
-      <div className={styles.controls}>
+      <Stack gap="lg">
         <ChipGrid>
           {PERIODS.map((k) => (
             <Chip key={k} label={label[k]} selected={k === kind} onClick={() => setKind(k)} />
           ))}
         </ChipGrid>
         <Field value={note} onChangeText={setNote} placeholder={t('people.report.noteLabel')} aria-label={t('people.report.noteLabel')} multiline />
-        <div className={styles.buttons}>
+        <Row wrap>
           {typeof navigator.share === 'function' ? <Button kind="primary" icon="share-2" label={t('common.actions.share')} onClick={share} /> : null}
           <Button kind={typeof navigator.share === 'function' ? 'secondary' : 'primary'} icon="printer" label={t('common.actions.print')} onClick={() => void printHtml(reportHtml(report, lang))} />
           <Button icon={copied ? 'check' : 'copy'} label={copied ? t('people.report.copied') : t('common.actions.copy')} onClick={copy} />
-        </div>
-      </div>
+        </Row>
+      </Stack>
 
-      <Card className={styles.doc}>
-        <div>
-          <Text as="h3" variant="heading">
-            {report.title}
-          </Text>
-          {report.meta ? <Text tone="muted">{report.meta}</Text> : null}
-        </div>
-        {report.sections.map((s) => (
-          <div key={s.heading} className={styles.block}>
-            <Text variant="bodyStrong">{s.heading}</Text>
-            {s.lines.map((l, i) => (
-              <Text key={i} className={[styles.line, s.note && styles.note].filter(Boolean).join(' ')}>
-                {s.note ? l : `· ${l}`}
-              </Text>
-            ))}
-          </div>
-        ))}
-        {report.signoff ? (
-          <Text tone="muted" className={styles.note}>
-            {report.signoff}
-          </Text>
-        ) : null}
-      </Card>
+      <ReportDocument {...report} />
     </Sheet>
   );
 }

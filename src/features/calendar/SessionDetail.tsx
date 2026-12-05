@@ -10,13 +10,12 @@ import { type Owner, ownerCols, useOwners } from '@/features/capture/data';
 import { useT } from '@/i18n';
 import { closeModal, navigate } from '@/nav';
 import { OwnerAvatar } from '@/features/people/OwnerAvatar';
-import { Button, closeSheet, confirm, Sheet, Text } from '@/ui/kit';
+import { Button, Card, closeSheet, confirm, Fill, Grid, Row, Sheet, Stack, Text } from '@/ui/kit';
 
 import { cancelOccurrence, deleteOneOff, editSeriesFrom, endSeriesFrom, rescheduleOccurrence, restoreOccurrence } from './actions';
 import { ConflictNote, OwnerSelect, useDraftConflict, WeekdayPills, WhenFields, type WhenDraft } from './forms';
 import { endTimeOf, findConflicts, type Occurrence, occurrenceState, originalDate, useOccurrence, useOccurrences } from './occurrences';
 import { siblingsOf } from './series';
-import styles from './session.module.css';
 import { StateBadge } from './ui';
 import { useNow } from './useNow';
 
@@ -59,7 +58,7 @@ export function SessionDetail({ occKey, date, mode: first = 'view' }: { occKey: 
   if (mode === 'cancel') {
     return (
       <Sheet key="cancel" title={t('calendar.cancel.title')} onClose={toView}>
-        <div className={styles.choice}>
+        <Stack gap="xs">
           <Button
             size="lg"
             icon="x-circle"
@@ -72,13 +71,13 @@ export function SessionDetail({ occKey, date, mode: first = 'view' }: { occKey: 
           <Text variant="small" tone="muted" center>
             {t('calendar.cancel.plainHint')}
           </Text>
-        </div>
-        <div className={styles.choice}>
+        </Stack>
+        <Stack gap="xs">
           <Button size="lg" icon="user-x" label={t('calendar.cancel.noShow')} onClick={() => log({ eventKey: occ.key, date: occ.date, status: 'no_show' })} />
           <Text variant="small" tone="muted" center>
             {t('calendar.cancel.noShowHint')}
           </Text>
-        </div>
+        </Stack>
       </Sheet>
     );
   }
@@ -109,9 +108,9 @@ export function SessionDetail({ occKey, date, mode: first = 'view' }: { occKey: 
 
   return (
     <Sheet key="view" title={t('calendar.session.title')} onClose={closeModal} primary={primary}>
-      <div className={styles.who}>
+      <Row gap="md">
         <OwnerAvatar name={owner.name} avatar={owner.avatar} seed={owner.id} color={owner.color} size={56} group={owner.kind === 'group'} />
-        <div className={styles.whoText}>
+        <Fill gap="2xs">
           <Text variant="heading" lines={2}>
             {owner.name}
           </Text>
@@ -120,11 +119,11 @@ export function SessionDetail({ occKey, date, mode: first = 'view' }: { occKey: 
               {owner.subject}
             </Text>
           ) : null}
-        </div>
+        </Fill>
         <StateBadge state={state} />
-      </div>
+      </Row>
 
-      <div className={styles.when}>
+      <Stack gap="xs">
         <Text variant="bodyStrong">{`${f.weekday(isoWeekday(occ.date))}, ${f.date(occ.date, 'long')}`}</Text>
         <Text tone="muted" tabular>
           {when}
@@ -135,34 +134,38 @@ export function SessionDetail({ occKey, date, mode: first = 'view' }: { occKey: 
             {slot?.ends_on ? ` · ${t('calendar.session.until', { date: f.date(slot.ends_on) })}` : ''}
           </Text>
         ) : null}
-      </div>
+      </Stack>
 
       {clash ? <ConflictNote with={day.find((o) => o.key !== occ.key && findConflicts([occ, o]).size > 0) ?? null} owners={owners} /> : null}
 
       {occ.lesson ? (
-        <div className={styles.lesson}>
-          <Text variant="small" tone="muted">
-            {t(`capture.status.${occ.lesson.status}`)}
-          </Text>
-          {occ.lesson.topic ? <Text variant="bodyStrong">{occ.lesson.topic}</Text> : null}
-        </div>
+        <Card tone="alt" pad="md" radius="md">
+          <Stack gap="xs">
+            <Text variant="small" tone="muted">
+              {t(`capture.status.${occ.lesson.status}`)}
+            </Text>
+            {occ.lesson.topic ? <Text variant="bodyStrong">{occ.lesson.topic}</Text> : null}
+          </Stack>
+        </Card>
       ) : null}
 
-      <div className={styles.actions}>
-        {open && !cancelledPlain ? (
-          <div className={styles.pair}>
-            <Button icon="calendar" label={t('calendar.session.reschedule')} onClick={() => setMode('reschedule')} />
-            <Button icon="x-circle" label={t('calendar.session.cancel')} onClick={() => setMode('cancel')} />
-          </div>
+      <Stack gap="xl">
+        <Stack gap="sm">
+          {open && !cancelledPlain ? (
+            <Grid columns={2} gap="sm">
+              <Button icon="calendar" label={t('calendar.session.reschedule')} onClick={() => setMode('reschedule')} />
+              <Button icon="x-circle" label={t('calendar.session.cancel')} onClick={() => setMode('cancel')} />
+            </Grid>
+          ) : null}
+          {slot && !occ.lesson ? <Button icon="repeat" label={t('calendar.session.editSeries')} onClick={() => setMode('series')} /> : null}
+        </Stack>
+        {slot || (!occ.slotId && !occ.lesson) ? (
+          <Stack gap="sm">
+            {slot ? <Button kind="danger" icon="slash" label={t('calendar.session.endSeries')} onClick={end} /> : null}
+            {!occ.slotId && !occ.lesson ? <Button kind="danger" icon="trash-2" label={t('calendar.session.delete')} onClick={del} /> : null}
+          </Stack>
         ) : null}
-        {slot && !occ.lesson ? <Button icon="repeat" label={t('calendar.session.editSeries')} onClick={() => setMode('series')} /> : null}
-      </div>
-      {slot || (!occ.slotId && !occ.lesson) ? (
-        <div className={styles.actions}>
-          {slot ? <Button kind="danger" icon="slash" label={t('calendar.session.endSeries')} onClick={end} /> : null}
-          {!occ.slotId && !occ.lesson ? <Button kind="danger" icon="trash-2" label={t('calendar.session.delete')} onClick={del} /> : null}
-        </div>
-      ) : null}
+      </Stack>
     </Sheet>
   );
 }
