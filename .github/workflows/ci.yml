@@ -31,7 +31,21 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        project: [chromium-phone, chromium-desktop, firefox-desktop, webkit-phone, webkit-desktop]
+        include:
+          - { project: chromium-phone, browser: chromium }
+          - { project: chromium-desktop, browser: chromium }
+          - { project: firefox-desktop, browser: firefox }
+          - { project: webkit-phone, browser: webkit }
+          - { project: webkit-desktop, browser: webkit }
+          # Touch devices: iPhone = WebKit, Pixel = Chromium (portrait + landscape).
+          - { project: ios-touch, browser: webkit }
+          - { project: android-touch, browser: chromium }
+          - { project: ios-landscape, browser: webkit }
+          - { project: android-landscape, browser: chromium }
+          # Desktop scrolling on every engine.
+          - { project: scroll-desktop-chromium, browser: chromium }
+          - { project: scroll-desktop-firefox, browser: firefox }
+          - { project: scroll-desktop-webkit, browser: webkit }
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
@@ -39,7 +53,7 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
-      - run: npx playwright install --with-deps ${{ startsWith(matrix.project, 'chromium') && 'chromium' || startsWith(matrix.project, 'firefox') && 'firefox' || 'webkit' }}
+      - run: npx playwright install --with-deps ${{ matrix.browser }}
       # Built once: the app as Pages serves it (/lessonbook/) with a fake Google client id; the suite mocks Google and Drive.
       - run: npm run build:e2e
       - run: npx playwright test --project=${{ matrix.project }}

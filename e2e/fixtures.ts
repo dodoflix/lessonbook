@@ -115,8 +115,11 @@ async function closeContext(context: BrowserContext) {
   }
 }
 
+// Safari logs the viewport key it does not know (`interactive-widget=resizes-content` is for Chromium and Firefox): harmless, in every test.
+const SAFARI_VIEWPORT = /Viewport argument key "interactive-widget" not recognized/;
+
 function watch(context: BrowserContext, problems: string[]) {
-  context.on('console', (m) => m.type() === 'error' && problems.push(`console.error: ${m.text()} (${m.location().url})`));
+  context.on('console', (m) => m.type() === 'error' && !SAFARI_VIEWPORT.test(m.text()) && problems.push(`console.error: ${m.text()} (${m.location().url})`));
   context.on('weberror', (e) => problems.push(`uncaught: ${e.error()}`));
 }
 

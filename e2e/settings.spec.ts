@@ -75,8 +75,10 @@ for (const [lang, locale] of LOCALES) {
       const other: Lang = lang === 'en' ? 'tr' : 'en';
       await pickRadio(page.getByRole('radio', { name: NAME[other] }));
       requirePersistence(page);
-      await page.reload();
+      // The language is written asynchronously; the database worker answers in order, so a page that has loaded its data since proves the write landed.
+      await page.getByRole('link', { name: exact(makeT(other)('common.tabs.today')) }).first().click();
       await app.ready();
+      await app.open('settings'); // a fresh load of the page
       await expect(page.locator('html')).toHaveAttribute('lang', other);
       await expect(heading(page, makeT(other)('settings.title'))).toBeVisible();
     });
@@ -120,7 +122,7 @@ for (const [lang, locale] of LOCALES) {
       await app.open();
       await page.getByRole('button', { name: has(t('onboarding.next')) }).click();
       await page.getByRole('button', { name: has(t('onboarding.sync.localTitle')) }).click();
-      await page.getByRole('button', { name: exact(t('onboarding.skip')) }).click();
+      await page.getByRole('button', { name: has(t('onboarding.next')) }).click();
       const mark = lang === 'en' ? '.' : ',';
       await page.getByRole('textbox', { name: t('onboarding.billing.hourRate') }).fill(`300${mark}5`);
       await page.getByRole('button', { name: has(t('onboarding.next')) }).click();
@@ -251,46 +253,87 @@ for (const [lang, locale] of LOCALES) {
       await expect(page.getByRole('link', { name: has('Ali Çelik') }).first()).toBeVisible();
     });
 
-    test('sample data can be added once from Settings', async ({ page, app, t }) => {
+    test('sample data: add, the button becomes Remove, remove keeps your own students, add again', async ({ page, app, t }) => {
       await app.seedEmpty();
-      await app.go('settings');
+      await app.restore(TEACHER);
+      const ask = page.locator('dialog[role="alertdialog"][open]');
       const add = page.getByRole('button', { name: exact(t('settings.sample.load')) });
-      await add.click();
-      const done = page.getByRole('button', { name: exact(t('settings.sample.done')) });
-      await expect(done).toBeDisabled();
+      const remove = page.getByRole('button', { name: exact(t('settings.sample.remove')) });
+      const defne = page.getByRole('link', { name: has('Defne Arslan') });
+      const ece = page.getByRole('link', { name: has('Ece Şahin') });
+
+      await add.click(); // there is real data: asks first
+      await ask.getByRole('button', { name: exact(t('settings.sample.load')) }).click();
+      await expect(remove).toBeVisible();
+      await expect(add).toHaveCount(0); // no second copy to add
       await app.go('students');
-      await expect(page.getByRole('link', { name: has('Defne Arslan') }).first()).toBeVisible();
+      await expect(defne.first()).toBeVisible();
+      await expect(ece.first()).toBeVisible();
+
+      await app.go('settings');
+      await remove.click();
+      await ask.getByRole('button', { name: exact(t('common.actions.cancel')) }).click();
+      await expect(remove).toBeVisible();
+      await remove.click();
+      await ask.getByRole('button', { name: exact(t('settings.sample.remove')) }).click();
+      await expect(add).toBeVisible();
+      await expect(remove).toHaveCount(0);
+      await app.go('students');
+      await expect(defne).toHaveCount(0);
+      await expect(ece.first()).toBeVisible();
+
+      await app.go('settings');
+      await add.click();
+      await ask.getByRole('button', { name: exact(t('settings.sample.load')) }).click();
+      await expect(remove).toBeVisible();
     });
 
-    test('install: Chromium prompt, then it disappears; hint on Today is dismissible for good', async ({ page, app, t }) => {
+    test('install: Chromium prompt; one click from the sidebar or header; Today hint snoozes; Settings keeps the row', async ({ page, app, t }) => {
       await app.seedSample();
       await app.go('settings');
-      const title = page.getByText(exact(t('settings.install.title')));
+      const title = page.getByRole('main').getByText(exact(t('common.install.title')));
       await expect(title).toHaveCount(0); // nothing to install on a browser that did not offer it
+      await expect(page.getByRole('button', { name: exact(t('common.install.title')) })).toHaveCount(0);
 
       await offerInstall(page);
       await expect(title).toBeVisible();
-      const install = page.getByRole('button', { name: exact(t('settings.install.action')) });
+      const install = page.getByRole('main').getByRole('button', { name: exact(t('common.install.action')) });
 
-      // Today shows the same affordance once, subtly.
+      // After the first logged lesson (the sample has some) Today shows the same card, with "Not now".
       await app.go('today');
-      const hint = page.getByText(exact(t('settings.install.title')));
+      const hint = page.getByRole('main').getByText(exact(t('common.install.title')));
       await expect(hint).toBeVisible();
-      await page.getByRole('button', { name: exact(t('common.actions.close')) }).last().click();
+      await page.getByRole('button', { name: exact(t('common.install.later')) }).click();
       await expect(hint).toHaveCount(0);
       await app.go('settings');
       await expect(title).toBeVisible(); // Settings keeps offering it
+      expect(await page.evaluate(() => (Number(localStorage.getItem('install_hint_until')) - Date.now()) / 864e5)).toBeGreaterThan(13); // snoozed for 14 days (the page's frozen clock), not for good
 
       await install.click();
       expect(await prompted(page)).toBe(1);
       await expect(title).toHaveCount(0); // the one-shot event is spent
     });
 
+    test('install: a persistent entry (sidebar, or the Today header on phones) installs in one click', async ({ page, app, t, isPhone }) => {
+      await app.seedEmpty();
+      await offerInstall(page);
+      if (isPhone) await app.go('today');
+      await page.getByRole('button', { name: exact(t('common.install.title')) }).first().click();
+      expect(await prompted(page)).toBe(1);
+      await expect(page.getByRole('button', { name: exact(t('common.install.title')) })).toHaveCount(0);
+    });
+
+    test('install: the Today hint is not shown on a first visit without lessons', async ({ page, app, t }) => {
+      await app.seedEmpty();
+      await offerInstall(page);
+      await expect(page.getByRole('main').getByText(exact(t('common.install.title')))).toHaveCount(0);
+    });
+
     test('install: the app being installed hides the row', async ({ page, app, t }) => {
       await app.seedEmpty();
       await app.go('settings');
       await offerInstall(page);
-      const title = page.getByText(exact(t('settings.install.title')));
+      const title = page.getByRole('main').getByText(exact(t('common.install.title')));
       await expect(title).toBeVisible();
       await page.evaluate(() => window.dispatchEvent(new Event('appinstalled')));
       await expect(title).toHaveCount(0);
@@ -326,8 +369,8 @@ test.describe('install on iOS Safari', () => {
   test('shows Share → Add to Home Screen instead of a button', async ({ page, app, t }) => {
     await app.seedEmpty();
     await app.go('settings');
-    await expect(page.getByText(exact(t('settings.install.title')))).toBeVisible();
-    await expect(page.getByText(t('settings.install.ios'))).toBeVisible();
-    await expect(page.getByRole('button', { name: exact(t('settings.install.action')) })).toHaveCount(0);
+    await expect(page.getByRole('main').getByText(exact(t('common.install.title')))).toBeVisible();
+    await expect(page.getByText(t('common.install.ios'))).toBeVisible();
+    await expect(page.getByRole('button', { name: exact(t('common.install.action')) })).toHaveCount(0);
   });
 });

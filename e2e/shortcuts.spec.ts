@@ -1,6 +1,7 @@
 import { exact } from './app';
 import { closeSheet, pickOwner } from './flows';
 import { expect, test } from './fixtures';
+import { focusSheet } from './ui';
 
 test.beforeEach(async ({ app }) => {
   await app.seedSample();
@@ -48,6 +49,7 @@ test('Esc closes the sheet, nested picker first; Ctrl/⌘+Enter saves from any f
   // The Meta (⌘) variant works as well.
   await page.keyboard.press('n');
   await pickOwner(app, 'Zeynep');
+  await focusSheet(app.sheet);
   await page.keyboard.press('Meta+Enter');
   await expect(app.dialogs).toHaveCount(0);
 });

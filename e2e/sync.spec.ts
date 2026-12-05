@@ -48,6 +48,27 @@ async function joinByOnboarding(d: Device, t: T) {
   await d.app.expectShell();
 }
 
+/**
+ * Remember, across the redirect (sessionStorage survives it), any alert or sync-error text that ever appears in the DOM,
+ * even for a frame: the connect flow must stay calm from the tap until the app is back.
+ */
+async function watchForErrors(page: Page, t: T) {
+  const texts = [
+    t('settings.sync.connectFailed'),
+    t('onboarding.sync.failed'),
+    ...(['offline', 'auth', 'scope', 'server', 'unknown'] as const).map((c) => t(`settings.sync.errors.${c}.message`)),
+  ];
+  await page.addInitScript((list) => {
+    const check = () => {
+      const leaves = [...(document.body?.querySelectorAll('*') ?? [])].filter((e) => !e.firstElementChild).map((e) => e.textContent?.trim());
+      const hit = list.find((x) => leaves.includes(x)) ?? (document.querySelector('[role="alert"]') ? 'role=alert' : null); // whole-element matches: "Offline" is also a word in onboarding copy
+      if (hit) sessionStorage.setItem('flashed-error', hit);
+    };
+    new MutationObserver(check).observe(document, { subtree: true, childList: true, characterData: true });
+  }, texts);
+}
+const flashedError = (page: Page) => page.evaluate(() => sessionStorage.getItem('flashed-error'));
+
 const student = (page: Page, name: string) => page.getByRole('link', { name: has(name) }).first();
 
 async function addStudent(d: Device, t: T, name: string) {
@@ -101,6 +122,28 @@ for (const [lang, locale] of LOCALES) {
       await expect(connectedTitle(page, t)).toBeVisible();
       expect(google.consents).toBe(1);
       void context;
+    });
+
+    test('Connect shows "Opening Google…", never an error, before or after the redirect', async ({ page, app, t, google }) => {
+      await app.seedEmpty();
+      requirePersistence(page);
+      await watchForErrors(page, t);
+      await app.go('settings');
+      await connectButton(page, t).click();
+      await expect(connectedTitle(page, t)).toBeVisible({ timeout: 20_000 });
+      await expect(status(page, ago(t))).toBeVisible();
+      expect(google.consents).toBe(1);
+      expect(await flashedError(page)).toBeNull();
+    });
+
+    test('onboarding: connecting shows no "couldn’t connect" before the redirect or on the way back', async ({ page, app, t, google }) => {
+      await watchForErrors(page, t);
+      await app.open();
+      await page.getByRole('button', { name: has(t('onboarding.next')) }).click();
+      await page.getByRole('button', { name: has(t('onboarding.sync.googleTitle')) }).click();
+      await expect(page.getByText(t('onboarding.sync.connected', { account: google.email! }))).toBeVisible({ timeout: 20_000 });
+      expect(google.consents).toBe(1);
+      expect(await flashedError(page)).toBeNull();
     });
 
     test('Advanced: a custom Client ID is what Google is asked with', async ({ page, app, t, google }) => {
@@ -269,21 +312,71 @@ for (const [lang, locale] of LOCALES) {
     test.describe('expired sign-in', () => {
       test.use({ allowedErrors: [/401/] });
 
-      test('401: "sign-in expired" with a Sign in again button; nothing is lost', async ({ page, app, t, google }) => {
+      /** Drive answers 401 in the middle of use: the token is dead. */
+      async function expireMidUse(d: Device, t: T, google: FakeGoogle) {
+        google.fault = 'auth';
+        await syncNowButton(d.page, t).click();
+        await expect(status(d.page, t('settings.sync.pending.message'))).toBeVisible();
+        google.fault = null;
+      }
+
+      test('mid-use 401: no prompt, no redirect; the next launch renews quietly, returns to the same URL and syncs', async ({ page, app, t, google }) => {
         await app.seedSample();
         requirePersistence(page);
         await connect({ page, context: page.context(), app }, t);
 
-        google.fault = 'auth';
-        await syncNowButton(page, t).click();
+        await expireMidUse({ page, context: page.context(), app }, t, google);
+        await expect(page.getByRole('button', { name: exact(t('settings.sync.signInAgain')) })).toHaveCount(0); // calm: nothing to do
+        await expect(page.getByRole('alert')).toHaveCount(0);
+        expect([google.silents, google.consents]).toEqual([0, 1]); // used in place, never sent to Google mid-use
+
+        const before = google.log.length;
+        await page.goto('students?probe=1'); // the app is opened again: a deep link
+        await expect.poll(() => google.silents).toBe(1); // renewed behind the loading screen
+        await expect.poll(() => google.log.length).toBeGreaterThan(before); // and the pending changes went out
+        await expect(page).toHaveURL(/students\?probe=1$/);
+        await expect(student(page, 'Defne Arslan')).toBeVisible();
+        expect(google.consents).toBe(1); // no interactive consent
+
+        await app.go('settings');
+        await expect(status(page, ago(t))).toBeVisible();
+        await expect(status(page, t('settings.sync.pending.message'))).toHaveCount(0);
+      });
+
+      test('the Google session ended: one calm "Sign in again", asked once, nothing is lost', async ({ page, app, t, google }) => {
+        await app.seedSample();
+        requirePersistence(page);
+        await connect({ page, context: page.context(), app }, t);
+
+        await expireMidUse({ page, context: page.context(), app }, t, google);
+        google.refuseSilent = true;
+        await page.goto('settings');
+        await expect.poll(() => google.silents).toBe(1); // asked quietly at launch, Google said no
         await expect(page.getByText(t('settings.sync.errors.auth.message'))).toBeVisible();
         await expect(page.getByText(t('settings.sync.errors.auth.hint'))).toBeVisible();
-        google.fault = null;
+        await expect(page.getByRole('alert')).toHaveCount(0); // calm styling, no alarm
+        await page.reload(); // reopening within a day does not nag Google again
+        await expect(page.getByRole('button', { name: exact(t('settings.sync.signInAgain')) })).toBeVisible();
+        expect(google.silents).toBe(1);
+
+        google.refuseSilent = false;
         await page.getByRole('button', { name: exact(t('settings.sync.signInAgain')) }).click();
         await expect(syncNowButton(page, t)).toBeVisible({ timeout: 20_000 });
         await expect(page.getByText(t('settings.sync.errors.auth.message'))).toHaveCount(0);
         await app.go('students');
         await expect(student(page, 'Defne Arslan')).toBeVisible();
+      });
+
+      test('Sync now on a pending token renews on that tap', async ({ page, app, t, google }) => {
+        await app.seedEmpty();
+        requirePersistence(page);
+        await connect({ page, context: page.context(), app }, t);
+
+        await expireMidUse({ page, context: page.context(), app }, t, google);
+        await syncNowButton(page, t).click();
+        await expect.poll(() => google.silents).toBe(1);
+        await expect(status(page, ago(t))).toBeVisible({ timeout: 20_000 });
+        await expect(status(page, t('settings.sync.pending.message'))).toHaveCount(0);
       });
     });
 

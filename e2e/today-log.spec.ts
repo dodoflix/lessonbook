@@ -1,8 +1,8 @@
 import { exact, has } from './app';
 import { closeSheet, confirmDeletion, lessonRow, openLog, pickOwner, quickLog, saveSheet } from './flows';
 import { expect, test } from './fixtures';
-import { money } from './format';
-import { expectOn, pickRadio } from './ui';
+import { esc, money } from './format';
+import { expectOn, focusSheet, pickRadio } from './ui';
 
 test.beforeEach(async ({ app }) => {
   await app.seedSample();
@@ -140,24 +140,31 @@ test('billing by lesson: count chips replace minutes and the price follows the c
 });
 
 test('group lesson: attendance cycles and per-student billing counts attendees', async ({ page, app, t, lang }) => {
+  // Mia's attendance rate before: an absence at the lesson logged below must lower it.
+  const rate = async () => {
+    await app.go('students');
+    await page.getByRole('link', { name: has('Mia Chen') }).first().click();
+    const pill = page.getByText(new RegExp(esc(t('people.stats.attendance', { pct: '@@' })).replace('@@', '(\\d+)%'))).first();
+    await expect(pill).toBeVisible();
+    return Number((await pill.innerText()).match(/(\d+)%/)![1]);
+  };
+  const before = await rate();
   await openLog(app);
   await pickOwner(app, 'Year 10');
   // Year 10 Maths: each pays $20/h; three members, all present by default → 1h × 20 × 3.
   await expect(app.sheet.getByText(t('capture.log.attendance'))).toBeVisible();
   const summary = (total: number, n: number) => app.sheet.getByRole('button', { name: has(money(total, 'USD', lang)) }).and(app.sheet.getByRole('button', { name: has(`${n}`) }));
   await expect(summary(6000, 3).first()).toBeVisible();
-  const mia = app.sheet.getByRole('button', { name: new RegExp(`Mia Chen\\s*${t('capture.attendance.present')}`) });
+  const mia = app.sheet.getByRole('button', { name: new RegExp(`Mia Chen: ${t('capture.attendance.present')}`) });
   await mia.click();
-  await expect(app.sheet.getByRole('button', { name: new RegExp(`Mia Chen\\s*${t('capture.attendance.late')}`) })).toBeVisible(); // present → late (still attends)
-  await app.sheet.getByRole('button', { name: has('Mia Chen') }).click();
-  await expect(app.sheet.getByRole('button', { name: new RegExp(`Mia Chen\\s*${t('capture.attendance.absent')}`) })).toBeVisible(); // → absent (not billed)
+  await expect(app.sheet.getByRole('button', { name: new RegExp(`Mia Chen: ${t('capture.attendance.late')}`) })).toBeVisible(); // present → late (still attends)
+  await app.sheet.getByRole('button', { name: new RegExp(`Mia Chen: ${t('capture.attendance.late')}`) }).click();
+  await expect(app.sheet.getByRole('button', { name: new RegExp(`Mia Chen: ${t('capture.attendance.absent')}`) })).toBeVisible(); // → absent (not billed)
   await expect(summary(4000, 2).first()).toBeVisible();
   await saveSheet(app);
 
-  // The absence is recorded on Mia's history.
-  await app.go('students');
-  await page.getByRole('link', { name: has('Mia Chen') }).first().click();
-  await expect(page.getByRole('button', { name: has(t('people.lessons.absent')) }).first()).toBeVisible();
+  // The absence is recorded: Mia's attendance rate dropped.
+  expect(await rate()).toBeLessThan(before);
 });
 
 test('no-show and cancelled change billing; non-billable is not charged', async ({ page, app, t, lang }) => {
@@ -204,6 +211,7 @@ test('Ctrl/⌘+Enter saves and Esc discards', async ({ page, app, t }) => {
 
   await openLog(app);
   await pickOwner(app, 'Oliver');
+  await focusSheet(app.sheet);
   await page.keyboard.press('ControlOrMeta+Enter');
   await expect(app.sheet).toHaveCount(0);
   await expect(lessonRow(app, 'Oliver Smith').first()).toBeVisible();

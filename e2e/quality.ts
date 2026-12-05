@@ -99,3 +99,69 @@ export async function expectQuality(page: Page, label: string, include?: string)
   await expectNoOverflow(page, label);
   await expectAccessible(page, label, include);
 }
+
+export interface ControlOptions {
+  /** CSS scope, e.g. 'dialog[open]'. Default: the whole page (inert subtrees are skipped). */
+  scope?: string;
+  /** Minimum width and height of a target in px (44 on touch). 0 = do not check. */
+  minSize?: number;
+  /** Minimum font size of text inputs in px (16 stops iOS zooming on focus). 0 = do not check. */
+  minFont?: number;
+}
+
+/**
+ * Walk every interactive control in `scope`, scroll it into view and check: the element at its centre is the control (or
+ * its label), the target is at least `minSize` in both directions, text inputs are at least `minFont`. Radios and checkboxes
+ * are judged by the label tile that covers them. Inline links inside running text are exempt from the size check.
+ * Soft assertions: one run lists every offender.
+ */
+export async function expectControls(page: Page, label: string, { scope = 'body', minSize = 0, minFont = 0 }: ControlOptions = {}) {
+  // A sheet slides in: sweep it only once its box has stopped moving.
+  await page.waitForFunction(
+    () => {
+      const d = document.querySelector('dialog[open]');
+      const key = d ? JSON.stringify(d.getBoundingClientRect()) : '';
+      const w = window as unknown as { __dlgBox?: string };
+      const still = w.__dlgBox === key;
+      w.__dlgBox = key;
+      return still;
+    },
+    null,
+    { polling: 120 },
+  );
+  const r = await page.evaluate(
+    ({ scope, minSize, minFont }) => {
+      const root = document.querySelector(scope) ?? document.body;
+      const sel = 'a[href],button,input:not([type=hidden]),select,textarea,summary,[role=option],[role=tab],[role=switch],[tabindex]:not([tabindex="-1"])';
+      const name = (el: Element) => `${el.tagName.toLowerCase()} "${(el.getAttribute('aria-label') || el.textContent || (el as HTMLInputElement).placeholder || el.id || '').trim().replace(/\s+/g, ' ').slice(0, 30)}"`;
+      const blocked: string[] = [];
+      const small: string[] = [];
+      const zoom: string[] = [];
+      let n = 0;
+      for (const el of root.querySelectorAll<HTMLElement>(sel)) {
+        if (el.closest('[inert]') || el.closest('[aria-hidden="true"]')) continue;
+        const cs = getComputedStyle(el);
+        if (cs.visibility === 'hidden' || cs.display === 'none') continue;
+        const label = el instanceof HTMLInputElement && ['radio', 'checkbox'].includes(el.type) ? el.closest('label') : null;
+        const tgt = label ?? el;
+        if (!tgt.getBoundingClientRect().width || !tgt.getBoundingClientRect().height) continue;
+        n++;
+        tgt.scrollIntoView({ block: 'center', inline: 'center', behavior: 'instant' });
+        const r = tgt.getBoundingClientRect();
+        const x = r.x + r.width / 2;
+        const y = r.y + r.height / 2;
+        const top = document.elementFromPoint(x, y);
+        const inView = x >= 0 && y >= 0 && x <= innerWidth && y <= innerHeight;
+        if (!inView || !top || !(tgt.contains(top) || el.contains(top))) blocked.push(`${name(el)} ${Math.round(r.width)}x${Math.round(r.height)} covered by ${top ? `${top.tagName.toLowerCase()}.${String(top.className).split(' ')[0]}` : 'nothing'}${inView ? '' : ' (off screen)'}`);
+        const inline = el.tagName === 'A' && cs.display === 'inline';
+        if (minSize && !inline && (r.width < minSize - 0.5 || r.height < minSize - 0.5)) small.push(`${name(el)} ${Math.round(r.width)}x${Math.round(r.height)}`);
+        if (minFont && el.matches('input:not([type=radio]):not([type=checkbox]),textarea,select') && parseFloat(cs.fontSize) < minFont) zoom.push(`${name(el)} ${cs.fontSize}`);
+      }
+      return { n, blocked, small, zoom };
+    },
+    { scope, minSize, minFont },
+  );
+  expect.soft(r.blocked, `${label}: controls that cannot be hit (${r.n} checked)`).toEqual([]);
+  if (minSize) expect.soft(r.small, `${label}: targets under ${minSize}px`).toEqual([]);
+  if (minFont) expect.soft(r.zoom, `${label}: inputs under ${minFont}px (iOS zooms on focus)`).toEqual([]);
+}

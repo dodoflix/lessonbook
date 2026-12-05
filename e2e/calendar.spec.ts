@@ -1,10 +1,10 @@
 import type { Download, Locator, Page } from '@playwright/test';
 
 import { type App, exact, has } from './app';
-import { closeSheet, confirmDeletion, lessonRow, saveSheet } from './flows';
+import { closeSheet, confirmDeletion, lessonRow, openLog, pickOwner, saveSheet } from './flows';
 import { expect, test } from './fixtures';
 import { esc, time } from './format';
-import { choose, expectOn, pickRadio } from './ui';
+import { expectOn, pickRadio } from './ui';
 
 test.beforeEach(async ({ app }) => {
   await app.seedSample();
@@ -15,18 +15,28 @@ test.beforeEach(async ({ app }) => {
  * A session card/block by owner, optional time range and state, in the week grid and the agenda alike.
  * The visible text (owner, time) is the button's name; range, state and overlap note are its description.
  */
-function session(app: App, name: string, o: { from?: string; to?: string; state?: string } = {}): Locator {
-  const range = o.from && o.to ? `${esc(time(o.from, app.lang))} ?[–-] ?${esc(time(o.to, app.lang))}` : '.*';
+function session(app: App, name: string, o: { from?: string; to?: string; state?: string; untimed?: boolean } = {}): Locator {
+  const range = o.from && o.to ? `${esc(time(o.from, app.lang))} ?[–-] ?${esc(time(o.to, app.lang))}` : o.untimed ? '[^,–-]*' : '.*'; // untimed: just a duration, no time range
   return app.page.getByRole('main').getByRole('button', { name: new RegExp(`^${esc(name)}( |$)`), description: new RegExp(`^${range}, ${o.state ? esc(o.state) : '.*'}(, .*)?$`) });
 }
 
 const nextWeek = (app: App) => app.page.getByRole('button', { name: app.t('calendar.nextWeek') }).click();
 const prevWeek = (app: App) => app.page.getByRole('button', { name: app.t('calendar.prevWeek') }).click();
 
-async function openSchedule(app: App) {
-  await app.page.getByRole('main').getByRole('button', { name: exact(app.t('calendar.schedule')) }).click();
-  await expect(app.sheet.getByRole('heading', { name: app.t('calendar.new.title') })).toBeVisible();
+/** The Log button's sheet, with `who` chosen. */
+async function openPlan(app: App, who: string) {
+  await openLog(app);
+  await pickOwner(app, who);
 }
+
+/** Pick a custom date in the log sheet; a future date turns it into a plan (the sheet asks for a time). */
+async function planOn(app: App, date: string) {
+  await app.sheet.getByRole('button', { name: exact(app.t('capture.log.date')) }).click();
+  await app.sheet.getByLabel(app.t('capture.log.date'), { exact: true }).last().fill(date);
+  await expect(app.sheet.getByRole('heading', { name: app.t('capture.log.titlePlan') })).toBeVisible();
+}
+
+const planned = (app: App) => app.sheet.getByRole('button', { name: exact(app.t('capture.log.plan')) });
 
 const when = (app: App) => ({
   time: app.sheet.getByLabel(app.t('calendar.form.startTime'), { exact: true }),
@@ -38,13 +48,13 @@ test('week navigation, today button and the agenda/week switch', async ({ page, 
   await expect(page.getByText(/December 2026|Aralık 2026/)).toBeVisible();
   await expect(session(app, 'Noah Johnson', { state: t('calendar.state.upcoming') })).toBeVisible();
   const todayBtn = page.getByRole('button', { name: exact(t('common.days.today')) });
-  await expect(todayBtn).toBeDisabled(); // already on the current week
+  await expect(todayBtn).toHaveAttribute('aria-pressed', 'true'); // a selected chip while on the current week, never a disabled button
   await nextWeek(app);
-  await expect(todayBtn).toBeEnabled();
+  await expect(todayBtn).toHaveAttribute('aria-pressed', 'false');
   await expect(session(app, 'Noah Johnson', { state: t('calendar.state.upcoming') })).toBeVisible(); // the series continues next Friday
   await expect(session(app, 'Mia Chen', { state: t('calendar.state.upcoming') })).toBeVisible();
   await todayBtn.click();
-  await expect(todayBtn).toBeDisabled();
+  await expect(todayBtn).toHaveAttribute('aria-pressed', 'true');
   await prevWeek(app);
   await expect(session(app, 'Mia Chen', { state: t('calendar.state.done') })).toBeVisible(); // past lessons show as done
   await todayBtn.click();
@@ -60,38 +70,37 @@ test('week navigation, today button and the agenda/week switch', async ({ page, 
   }
 });
 
-test('schedule a one-off session', async ({ page, app, t, lang }) => {
-  await openSchedule(app);
-  const f = when(app);
-  await expect(f.save).toBeDisabled(); // nobody chosen yet
-  await choose(page, t('capture.owner.title'), 'Mia Chen', undefined, app.sheet);
-  await app.sheet.getByRole('button', { name: exact(t('common.days.tomorrow')) }).click();
-  await f.time.fill('12:00');
+test('plan a one-off session from the Log button', async ({ app, t }) => {
+  await openLog(app);
+  await expect(planned(app)).toHaveCount(0); // logging until the date is in the future
+  await pickOwner(app, 'Mia Chen');
+  await planOn(app, '2026-12-05');
+  await expect(planned(app)).toBeEnabled();
+  await expect(app.sheet.getByRole('textbox', { name: t('capture.log.topic') })).toHaveCount(0); // lesson-only fields are gone
+  await app.sheet.getByLabel(t('capture.log.time'), { exact: true }).fill('12:00');
   await app.sheet.getByRole('button', { name: '1h', exact: true }).click();
-  await expect(f.save).toBeEnabled();
-  await saveSheet(app);
+  await planned(app).click();
+  await expect(app.sheet).toHaveCount(0);
   await expect(session(app, 'Mia Chen', { from: '12:00', to: '13:00', state: t('calendar.state.upcoming') })).toBeVisible();
   // It is a one-off: next week has no Mia session at that time.
   await nextWeek(app);
   await expect(session(app, 'Mia Chen', { from: '12:00', to: '13:00' })).toHaveCount(0);
-  expect(lang).toBeTruthy();
 });
 
-test('schedule a weekly series on several weekdays with an end date', async ({ page, app, t, lang }) => {
-  await openSchedule(app);
-  await choose(page, t('capture.owner.title'), 'Zeynep Kaya', undefined, app.sheet);
-  await app.sheet.getByRole('button', { name: exact(t('common.days.tomorrow')) }).click(); // Saturday Dec 5
-  await when(app).time.fill('09:00');
-  await pickRadio(app.sheet.getByRole('radio', { name: exact(t('calendar.form.weekly')) }));
-  const saturday = app.sheet.getByRole('button', { name: exact(new Date(2026, 11, 5).toLocaleDateString(lang === 'en' ? 'en-US' : 'tr-TR', { weekday: 'short' })) });
-  const sunday = app.sheet.getByRole('button', { name: exact(new Date(2026, 11, 6).toLocaleDateString(lang === 'en' ? 'en-US' : 'tr-TR', { weekday: 'short' })) });
-  await expect(saturday).toHaveAttribute('aria-pressed', 'true'); // the date's weekday is preselected
-  await sunday.click();
-  await expect(sunday).toHaveAttribute('aria-pressed', 'true');
+test('plan a weekly series on several weekdays with an end date from the Log button', async ({ app, t, lang }) => {
+  await openPlan(app, 'Zeynep Kaya');
+  await planOn(app, '2026-12-05'); // a Saturday
+  await app.sheet.getByLabel(t('capture.log.time'), { exact: true }).fill('09:00');
+  await app.sheet.getByRole('switch', { name: exact(t('capture.log.repeat')) }).click();
+  const day = (d: number) => app.sheet.getByRole('button', { name: exact(new Date(2026, 11, d).toLocaleDateString(lang === 'en' ? 'en-US' : 'tr-TR', { weekday: 'short' })) });
+  await expect(day(5)).toHaveAttribute('aria-pressed', 'true'); // the date's weekday is preselected
+  await day(6).click();
+  await expect(day(6)).toHaveAttribute('aria-pressed', 'true');
   await app.sheet.getByRole('button', { name: exact(t('calendar.form.endsOn')) }).click(); // end date appears (12 weeks by default)
   await expect(app.sheet.getByLabel(t('calendar.form.endsOn'), { exact: true })).toHaveAttribute('type', 'date');
   await app.sheet.getByLabel(t('calendar.form.endsOn'), { exact: true }).fill('2026-12-13'); // ends after the second weekend
-  await saveSheet(app);
+  await planned(app).click();
+  await expect(app.sheet).toHaveCount(0);
 
   const zeynep = () => session(app, 'Zeynep Kaya', { from: '09:00', to: '10:00', state: t('calendar.state.upcoming') });
   await expect(zeynep()).toHaveCount(2); // Sat Dec 5 + Sun Dec 6
@@ -101,17 +110,35 @@ test('schedule a weekly series on several weekdays with an end date', async ({ p
   await expect(zeynep()).toHaveCount(0); // ended
 });
 
-test('overlapping sessions warn while scheduling and carry a badge afterwards', async ({ page, app, t }) => {
-  await openSchedule(app);
-  await choose(page, t('capture.owner.title'), 'Mia Chen', undefined, app.sheet);
-  await when(app).time.fill('17:15'); // Noah Johnson is 17:00–17:30 today
+test('a weekly lesson logged for today starts its series and completes today\'s session', async ({ app, t }) => {
+  await openPlan(app, 'Zeynep Kaya');
+  await app.sheet.getByRole('button', { name: exact(t('capture.log.time')) }).click();
+  await app.sheet.getByLabel(t('capture.log.time'), { exact: true }).fill('09:00'); // before the frozen 10:00: logged, not planned
+  await app.sheet.getByRole('switch', { name: exact(t('capture.log.repeat')) }).click();
+  await saveSheet(app);
+  await expect(session(app, 'Zeynep Kaya', { from: '09:00', to: '10:00', state: t('calendar.state.done') })).toHaveCount(1); // today's lesson, not a duplicate session
+  await nextWeek(app);
+  await expect(session(app, 'Zeynep Kaya', { from: '09:00', to: '10:00', state: t('calendar.state.upcoming') })).toBeVisible();
+});
+
+test('the Calendar has no separate schedule button', async ({ page, t }) => {
+  await expect(page.getByRole('main').getByRole('button', { name: /^(Schedule|Planla)$/ })).toHaveCount(0);
+  await expect(page.getByRole('main').getByRole('button', { name: t('calendar.export') })).toBeVisible();
+});
+
+test('overlapping sessions warn while planning and carry a badge afterwards', async ({ page, app, t }) => {
+  await openPlan(app, 'Mia Chen');
+  await app.sheet.getByRole('button', { name: exact(t('capture.log.time')) }).click();
+  const start = app.sheet.getByLabel(t('capture.log.time'), { exact: true });
+  await start.fill('17:15'); // later today: a plan. Noah Johnson is 17:00–17:30 today
   const note = app.sheet.getByRole('alert');
   await expect(note).toContainText('Noah Johnson');
   await expect(note).toContainText(time('17:00', app.lang).replace(/\s/g, ' ').slice(0, 4));
-  await when(app).time.fill('19:00');
+  await start.fill('19:00');
   await expect(app.sheet.getByRole('alert')).toHaveCount(0);
-  await when(app).time.fill('17:15');
-  await saveSheet(app); // a warning, never a block
+  await start.fill('17:15');
+  await planned(app).click(); // a warning, never a block
+  await expect(app.sheet).toHaveCount(0);
   const mia = session(app, 'Mia Chen', { from: '17:15', to: '18:15' });
   const noah = session(app, 'Noah Johnson', { from: '17:00', to: '17:30' });
   await expect(mia).toBeVisible();
@@ -267,4 +294,27 @@ test('closing a session sheet with Esc changes nothing', async ({ page, app, t }
   await session(app, 'Noah Johnson', { state: t('calendar.state.upcoming') }).click();
   await closeSheet(app);
   await expect(session(app, 'Noah Johnson', { state: t('calendar.state.upcoming') })).toBeVisible();
+});
+
+test('a lesson logged with the Log button shows in the week and the agenda, and opens for editing', async ({ page, app, t }) => {
+  await openLog(app); // no scheduled session today for Oliver: an ad hoc lesson, no start time
+  await pickOwner(app, 'Oliver');
+  await saveSheet(app);
+  await openLog(app); // Zeynep at 08:30, before the frozen 10:00: logged, not planned
+  await pickOwner(app, 'Zeynep');
+  await app.sheet.getByRole('button', { name: exact(t('capture.log.time')) }).click();
+  const start = app.sheet.getByRole('textbox', { name: t('capture.log.time') }).or(app.sheet.getByLabel(t('capture.log.time'), { exact: true }));
+  await start.first().fill('08:30');
+  await saveSheet(app);
+
+  const done = t('calendar.state.done');
+  const views = app.isPhone ? [null] : ['week', 'agenda'];
+  for (const view of views) {
+    if (view) await pickRadio(page.getByRole('radio', { name: exact(t(`calendar.view.${view}`)) }));
+    await expect(session(app, 'Oliver Smith', { state: done, untimed: true })).toBeVisible();
+    await expect(session(app, 'Zeynep Kaya', { from: '08:30', to: '09:30', state: done })).toBeVisible();
+  }
+  await session(app, 'Oliver Smith', { state: done, untimed: true }).click();
+  await expect(app.sheet.getByRole('heading', { name: t('capture.log.titleEdit') })).toBeVisible();
+  await closeSheet(app);
 });

@@ -7,6 +7,8 @@ npm run build:e2e                          # vite build → dist-e2e (fake VITE_
 npx playwright test                        # all projects
 npx playwright test calendar --project=chromium-phone
 npm run test:e2e                           # build + run
+npm run test:e2e:touch                     # build + the four touch projects (ios/android, portrait/landscape)
+npm run test:e2e:scroll                    # build + desktop scrolling on chromium, firefox and webkit
 npx playwright show-report
 ```
 
@@ -34,8 +36,15 @@ What a user sees when the app does fall back to memory (Safari Private Browsing,
 | `chromium-desktop` | 1280×800 | sidebar, week grid, students split view |
 | `firefox-desktop` | 1280×800 | |
 | `webkit-phone` / `webkit-desktop` | 390×844 / 1280×800 | contexts are **persistent** (see "WebKit and OPFS"): a plain WebKit context has no OPFS |
+| `ios-touch` | `devices['iPhone 15']` (WebKit) | real touch, **animations on**; runs `touch/*.spec.ts` |
+| `android-touch` | `devices['Pixel 7']` (Chromium) | as above; also CDP swipes and safe-area emulation |
+| `ios-landscape` | 932×430, iPhone 15 | `touch/layout.spec.ts` + `touch/shell.spec.ts` |
+| `android-landscape` | `devices['Pixel 7 landscape']` | as above |
+| `scroll-desktop-chromium` / `-firefox` / `-webkit` | 1280×800 (the spec sets its own sizes) | runs `scroll.spec.ts` only |
 
-Defaults for every test: `en-US`, `Europe/Istanbul`, light, **reduced motion**, service workers **blocked** (so `page.route` can mock Google; `pwa.spec.ts` opts in), a fresh browser context (fresh OPFS database; on WebKit a persistent context in a throw-away user-data dir), and `Date` frozen at **Fri 2026-12-04 10:00 +03:00** (`now` option; timers stay real). Override per spec with `test.use({ locale: 'tr-TR' })`, `colorScheme: 'dark'`, `timezoneId`, `now`.
+The functional projects (first five) ignore `touch/**` and `scroll.spec.ts`; each of the new projects runs only its own specs (`testMatch` in `playwright.config.ts`). CI runs every project as its own matrix job; `pages.yml` deploys only after the CI workflow succeeded on `main`.
+
+Defaults for every test: `en-US`, `Europe/Istanbul`, light, **reduced motion** (touch projects: `no-preference`, because double-tap and tap-through bugs only exist while sheets animate), service workers **blocked** (so `page.route` can mock Google; `pwa.spec.ts` opts in), a fresh browser context (fresh OPFS database; on WebKit a persistent context in a throw-away user-data dir), and `Date` frozen at **Fri 2026-12-04 10:00 +03:00** (`now` option; timers stay real). Override per spec with `test.use({ locale: 'tr-TR' })`, `colorScheme: 'dark'`, `timezoneId`, `now`.
 
 Local WebKit on a distro without Ubuntu's libs needs `libicu74`/`libxml2` copied into `~/.cache/ms-playwright/webkit-*/minibrowser-wpe/sys/lib` (CI uses `playwright install --with-deps`).
 
@@ -64,15 +73,20 @@ Fixtures (`fixtures.ts`)
 
 **Automatic gates:** every test fails on any `console.error` or uncaught error/unhandled rejection in any page of the context. Layout shifts are recorded from page start in every page.
 
-`App` (`app.ts`): `open(path)`, `ready()` (DB open, no `aria-busy`), `tab('today'|'calendar'|'students'|'money'|'settings')` / `go(tab)` (works for sidebar, bottom bar and the phone Settings gear), `sheet` (outermost open `<dialog>`), `dialogs` (all, incl. pickers), `expectShell()`, `seedSample()` / `seedEmpty()` (walk onboarding through the UI: local-only, skip optional steps, "Try sample data" / "Start teaching"). Sample data is relative to today, so with the frozen clock it is deterministic (e.g. Today: Noah Johnson 17:00, Up next).
+`App` (`app.ts`): `restore(seed)`, `seedBulk()`, `open(path)`, `ready()` (DB open, no `aria-busy`), `tab('today'|'calendar'|'students'|'money'|'settings')` / `go(tab)` (works for sidebar, bottom bar and the phone Settings gear), `sheet` (outermost open `<dialog>`), `dialogs` (all, incl. pickers), `expectShell()`, `seedSample()` / `seedEmpty()` (walk onboarding through the UI: local-only, skip optional steps, "Try sample data" / "Start teaching"). Sample data is relative to today, so with the frozen clock it is deterministic (e.g. Today: Noah Johnson 17:00, Up next).
 
 Helpers
-- `flows.ts`: `openLog`, `closeSheet` (Esc, waits for exit), `saveSheet`, `pickOwner`, `quickLog`, `lessonRow`, `confirmDeletion` (native `confirm()` **or** in-sheet confirm).
+- `flows.ts`: `openLog`, `closeSheet` (Esc, waits for exit), `saveSheet`, `pickOwner`, `quickLog`, `lessonRow`, `confirmDeletion` (the kit `confirm()` dialog, `role=alertdialog`, **or** an in-sheet confirm).
 - `ui.ts`: `choose(page, label, option, search?, within?)` (kit `Select`), `pickRadio` (segmented/radio tiles: click through the native radio), `expectOn` (pressed/checked).
 - `format.ts`: independent `money/date/time/weekday/month/addDays/esc` for expected strings.
 - `app.ts`: `has(s)` (case-insensitive substring) / `exact(s)` regexes for accessible names.
 - `snapshot.ts`: `snapshot(seed)` / `snapshotJson` build sync/backup files (any tables + settings), `TEACHER` = a small Turkish-named account.
 - `quality.ts`: `expectNoOverflow`, `expectAccessible` (axe, serious/critical only), `expectQuality` (both), `expectStable(page, action)` (layout shift < 0.02; Chromium only, counts shifts right after input too), `shiftTotal`.
+
+- `touch.ts` (touch projects): `tap(loc)` / `tapAt(page, point, loc)` assert via `elementFromPoint` that the touch lands on the target, never `force`; `tapChoice(radio)` (label tile); `doubleTapAt(page, point, gapMs)`; `drag(page, from, to)` (CDP touch swipe, Chromium only, returns `false` elsewhere); `tapLog`, `tapClose`, `route(page)`, `hasSidebar(page)`, `tabBar(page)`, `isTextEntryFocused(page)` (keyboard raised?), `expectTargetSize` (axe `wcag22aa`).
+- `quality.ts` `expectControls(page, label, { scope, minSize, minFont })`: scrolls every control into view and checks it can be hit, is >= `minSize` px (44 on touch) and text inputs are >= `minFont` (16, else iOS zooms). Used by the touch layout sweep and the desktop hit sweep.
+- `scroll.ts` (desktop scrolling): `expectScrollable(page, region)` (the wheel moves only that region, down to its last child, document `scrollTop` 0 and not overflowing), `expectKeyboardScroll(page, region, label, { click })` (`click: false` = PageDown right after navigating, no click), `expectShellStill`, `expectDocumentStill`, `wheelAt`, `scrollState`. Use `toBeInViewport()`, not `toBeVisible()`, for toolbars: a toolbar can be "visible" and scrolled out of the window.
+- `app.seedBulk()` = sample data + `bulkSeed()` (`snapshot.ts`): 60 students (`bs-N`), 8 groups (`bg-N`), 180 lessons (`bs-0` has 60 + its share), 40 payments, restored through Settings. `app.restore(seed)` merges any seed.
 
 Tips: scope locators to `app.sheet` inside dialogs (the page behind is inert but still matches `page.getByRole`); `getByRole` ignores hidden elements; kit radios are visually covered, use `pickRadio`; number fields are `spinbutton`, so prefer `getByLabel(label, { exact: true })`.
 
@@ -97,6 +111,7 @@ Sign-in is a full-page redirect: call `requirePersistence(page)` first (in-memor
 | `people.spec.ts` | VPeople |
 | `money.spec.ts` | VMoney |
 | `settings.spec.ts`, `sync.spec.ts` | VSettings |
+| `touch/*.spec.ts`, `scroll.spec.ts`, `touch.ts`, `scroll.ts` | S5 Regression |
 | infra (`fixtures`, `app`, `flows`, `ui`, `google`, `snapshot`, `quality`, `format`, `i18n`), `onboarding`, `pwa`, `lock`, `memory`, `quality`/`shortcuts` gates, CI | VE2E |
 
 `today-log.spec.ts`, `calendar.spec.ts` and `people.spec.ts` already exist (written by VE2E before the hand-off: today-log and calendar green on all five projects; people green except the avatar-creator test on WebKit); owners extend them. Prefer extending the shared helpers over copying selectors.

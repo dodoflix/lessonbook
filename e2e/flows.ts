@@ -50,10 +50,10 @@ export async function quickLog(app: App, who: string) {
 /** The Today page's "Today" section and recent list use one row per lesson; this finds one by student/group name. */
 export const lessonRow = (app: App, name: string) => app.page.getByRole('button', { name: has(name), description: app.t('capture.today.editA11y', { name }) });
 
-/** Click a destructive trigger and confirm, whether the app asks with a native confirm() or an in-sheet "are you sure". */
+/** Click a destructive trigger and confirm: the kit `confirm()` dialog (role alertdialog) or an in-sheet "are you sure". */
 export async function confirmDeletion(app: App, trigger: Locator, confirmLabel: string) {
-  app.page.once('dialog', (d) => void d.accept());
   await trigger.click();
-  const inPage = app.sheet.getByRole('alert').getByRole('button', { name: exact(confirmLabel) });
-  if (await inPage.waitFor({ state: 'visible', timeout: 1500 }).then(() => true, () => false)) await inPage.click();
+  const kit = app.page.locator('dialog[role="alertdialog"][open]').getByRole('button', { name: exact(confirmLabel) });
+  const inSheet = app.sheet.getByRole('alert').getByRole('button', { name: exact(confirmLabel) });
+  await kit.or(inSheet).click();
 }

@@ -30,6 +30,10 @@ export class FakeGoogle {
   fault: Fault | null = null;
   /** Number of consent redirects served (one per "Connect Google" tap). */
   consents = 0;
+  /** Number of silent (`prompt=none`) renewals served. */
+  silents = 0;
+  /** While set, silent renewals fail like an ended Google session (`login_required`). */
+  refuseSilent = false;
   private seq = 0;
   private clock = 0;
 
@@ -50,11 +54,16 @@ export class FakeGoogle {
 
   async install(context: BrowserContext) {
     await context.route('https://accounts.google.com/**', (route) => {
-      this.consents++;
       const url = new URL(route.request().url());
+      const silent = url.searchParams.get('prompt') === 'none';
+      if (silent) this.silents++;
+      else this.consents++;
       const redirect = url.searchParams.get('redirect_uri') ?? '';
       const state = url.searchParams.get('state') ?? '';
-      const frag = new URLSearchParams({ access_token: `fake-token-${this.consents}`, token_type: 'Bearer', expires_in: '3600', scope: url.searchParams.get('scope') ?? '', state });
+      const frag =
+        silent && this.refuseSilent
+          ? new URLSearchParams({ error: 'login_required', state })
+          : new URLSearchParams({ access_token: `fake-token-${this.consents + this.silents}`, token_type: 'Bearer', expires_in: '3600', scope: url.searchParams.get('scope') ?? '', state });
       // Not a 302: Playwright's WebKit cannot fulfill redirects. A page that bounces straight back behaves the same.
       return route.fulfill({ contentType: 'text/html', body: `<!doctype html><script>location.replace(${JSON.stringify(`${redirect}#${frag}`)})</script>` });
     });

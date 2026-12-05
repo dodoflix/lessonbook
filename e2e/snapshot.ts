@@ -43,3 +43,22 @@ export const TEACHER: Seed = {
   ],
   payments: [{ id: 'p-1', student_id: 's-ece', date: '2026-12-02', amount_cents: 50000, method: 'cash' }],
 };
+
+/**
+ * A busy account for scroll tests: 60 students, 8 groups of 4, 120 lessons on 1-4 December (two or three per hour slot, so week grids stay readable),
+ * one student (`bs-0`) with 60 more lessons in November, and 40 payments. Ids: `bs-N`, `bg-N`.
+ */
+export function bulkSeed(): Seed {
+  const pad = (n: number, w = 2) => String(n).padStart(w, '0');
+  const groups = Array.from({ length: 8 }, (_, g) => g);
+  return {
+    students: Array.from({ length: 60 }, (_, i) => ({ id: `bs-${i}`, name: `Bulk Student ${pad(i)}`, subject: 'Maths', color: i % 8, rate_cents: 3000 })),
+    groups: groups.map((g) => ({ id: `bg-${g}`, name: `Bulk Group ${g}`, subject: 'English', color: g % 8, rate_cents: 2000, billing: 'per_student' })),
+    group_members: groups.flatMap((g) => [0, 1, 2, 3].map((m) => ({ id: `bg-${g}:bs-${g * 4 + m}`, group_id: `bg-${g}`, student_id: `bs-${g * 4 + m}` }))),
+    lessons: [
+      ...Array.from({ length: 60 }, (_, i) => ({ id: `bx-${i}`, date: `2026-11-${pad(1 + (i % 28))}`, start_time: '09:00', duration_min: 60, student_id: 'bs-0', topic: `Long ${i}`, rate_cents: 3000, status: 'done', billable: 1 })),
+      ...Array.from({ length: 120 }, (_, i) => ({ id: `bl-${i}`, date: `2026-12-${pad(1 + (Math.floor(i / 12) % 4))}`, start_time: `${pad(8 + (i % 12))}:00`, duration_min: 60, student_id: `bs-${i % 60}`, topic: `Topic ${i}`, rate_cents: 3000, status: 'done', billable: 1 })),
+    ],
+    payments: Array.from({ length: 40 }, (_, i) => ({ id: `bp-${i}`, student_id: `bs-${i}`, date: '2026-12-02', amount_cents: 3000, method: 'cash' })),
+  };
+}

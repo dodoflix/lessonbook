@@ -2,7 +2,7 @@ import { has, exact } from './app';
 import { expect, requirePersistence, test } from './fixtures';
 import { makeT, type Lang } from './i18n';
 import { snapshotJson, TEACHER } from './snapshot';
-import { choose } from './ui';
+import { choose, expectAutofocus } from './ui';
 
 const LOCALES: [Lang, string][] = [['en', 'en-US'], ['tr', 'tr-TR']];
 
@@ -12,7 +12,7 @@ for (const [lang, locale] of LOCALES) {
 
     test('welcome, language, profile, billing, payday, students, finish', async ({ page, app, t }) => {
       await app.open();
-      const progress = (n: number) => page.getByRole('progressbar', { name: t('onboarding.progress', { step: n, total: 7 }) });
+      const progress = (n: number) => page.getByRole('progressbar', { name: t('onboarding.progress', { step: n, total: 9 }) });
 
       // Welcome: the device language is preselected; no Back / Skip on the first step.
       await expect(page.getByRole('heading', { level: 1, name: t('onboarding.welcome.title') })).toBeVisible();
@@ -49,12 +49,17 @@ for (const [lang, locale] of LOCALES) {
       // You: name, character shuffle.
       await expect(page.getByRole('heading', { level: 1, name: t('onboarding.profile.title') })).toBeVisible();
       const name = page.getByRole('textbox', { name: t('onboarding.profile.name') });
-      await expect(name).toBeFocused();
+      await expectAutofocus(name);
       const portrait = page.getByRole('button', { name: t('onboarding.profile.randomize') }).first();
       const svgBefore = await page.locator('svg').evaluateAll((s) => s.map((e) => e.outerHTML).join());
       await portrait.click();
       await expect.poll(() => page.locator('svg').evaluateAll((s) => s.map((e) => e.outerHTML).join())).not.toBe(svgBefore);
       await name.fill('Ayşe Demir');
+      // Customize opens a full-frame creator over the step; Done returns to it with the name intact.
+      await page.getByRole('button', { name: t('onboarding.profile.customize') }).click();
+      await expect(page.getByRole('heading', { level: 1, name: t('onboarding.profile.customizeTitle') })).toBeVisible();
+      await page.getByRole('button', { name: t('onboarding.profile.done') }).click();
+      await expect(name).toHaveValue('Ayşe Demir');
       await page.getByRole('button', { name: t('onboarding.next') }).click();
 
       // Billing: per hour by default; per lesson reveals lesson-length chips.
@@ -72,6 +77,15 @@ for (const [lang, locale] of LOCALES) {
       await expect(page.getByRole('heading', { level: 1, name: t('onboarding.pay.title') })).toBeVisible();
       await page.getByRole('radio', { name: has(t('onboarding.pay.monthly')) }).check({ force: true });
       await expect(page.getByText(t('onboarding.pay.payday'))).toBeVisible();
+      await page.getByRole('button', { name: t('onboarding.next') }).click();
+
+      // Privacy: no PIN by default; Reminders: lead time and check-in, both optional.
+      await expect(page.getByRole('heading', { level: 1, name: t('onboarding.privacy.title') })).toBeVisible();
+      await expect(progress(6)).toBeVisible();
+      await expect(page.getByRole('radio', { name: has(t('onboarding.privacy.off')) })).toBeChecked();
+      await page.getByRole('button', { name: t('onboarding.next') }).click();
+      await expect(page.getByRole('heading', { level: 1, name: t('onboarding.reminders.title') })).toBeVisible();
+      await expect(progress(7)).toBeVisible();
       await page.getByRole('button', { name: t('onboarding.next') }).click();
 
       // Students: Enter adds, the chip list is live, remove works, the count is plural-aware.
@@ -93,7 +107,7 @@ for (const [lang, locale] of LOCALES) {
 
       // Finish: named title, no skip/back; start lands on the workspace, onboarding is gone for good.
       await expect(page.getByRole('heading', { level: 1, name: t('onboarding.finish.titleNamed', { name: 'Ayşe Demir' }) })).toBeVisible();
-      await expect(progress(7)).toBeVisible();
+      await expect(progress(9)).toBeVisible();
       await page.getByRole('button', { name: t('onboarding.finish.start') }).click();
       await app.expectShell();
       await expect(page).toHaveURL(/\/lessonbook\/$/);
@@ -126,7 +140,7 @@ for (const [lang, locale] of LOCALES) {
       await page.reload();
       await app.ready();
       await expect(page.getByRole('heading', { level: 1, name: t('onboarding.billing.title') })).toBeVisible();
-      await expect(page.getByRole('progressbar', { name: t('onboarding.progress', { step: 4, total: 7 }) })).toBeVisible();
+      await expect(page.getByRole('progressbar', { name: t('onboarding.progress', { step: 4, total: 9 }) })).toBeVisible();
       await page.getByRole('button', { name: exact(t('onboarding.back')) }).click(); // You: the saved name is back
       await expect(page.getByRole('textbox', { name: t('onboarding.profile.name') })).toHaveValue('Mert');
     });

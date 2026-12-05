@@ -5,7 +5,6 @@ import type { Download } from '@playwright/test';
 import { exact } from './app';
 import { lessonRow, openLog, pickOwner, saveSheet } from './flows';
 import { expect, test } from './fixtures';
-import { choose } from './ui';
 
 test.describe('America/New_York, 23:30 on Dec 4 (04:30 UTC on Dec 5)', () => {
   test.use({ timezoneId: 'America/New_York', locale: 'en-US', now: '2026-12-04T23:30:00-05:00' });
@@ -41,11 +40,12 @@ test.describe('America/New_York across the November DST change', () => {
     await expect(noah()).toBeVisible(); // Fri Nov 6 (EST): still 5 PM
     await page.getByRole('button', { name: t('calendar.prevWeek') }).click();
 
-    await page.getByRole('main').getByRole('button', { name: exact(t('calendar.schedule')) }).click();
-    await expect(app.sheet).toBeVisible();
-    await choose(page, t('capture.owner.title'), 'Mia Chen', undefined, app.sheet);
-    await app.sheet.getByLabel(t('calendar.form.startTime'), { exact: true }).fill('01:30');
-    await saveSheet(app);
+    // 01:30 today is still ahead of the frozen 00:30: the Log sheet turns into a plan.
+    await openLog(app);
+    await pickOwner(app, 'Mia Chen');
+    await app.sheet.getByRole('button', { name: exact(t('capture.log.time')) }).click();
+    await app.sheet.getByLabel(t('capture.log.time'), { exact: true }).fill('01:30');
+    await saveSheet(app, t('capture.log.plan'));
     await expect(page.getByRole('main').getByRole('button', { name: /^Mia Chen( |$)/, description: /^1:30 AM ?[–-] ?2:30 AM/ })).toBeVisible();
 
     const [download]: [Download, void] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: t('calendar.export') }).click()]);

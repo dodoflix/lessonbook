@@ -1,11 +1,11 @@
 import type { Locator } from '@playwright/test';
 
-import { type App, exact, has } from './app';
+import { type App, exact, has, templated } from './app';
 import { openLog, saveSheet } from './flows';
 import { expect, requirePersistence, test } from './fixtures';
 import { date, esc, month, money, weekday } from './format';
 import { type Lang, TAGS } from './i18n';
-import { pickRadio } from './ui';
+import { expectAutofocus, pickRadio } from './ui';
 import { expectAccessible, expectNoOverflow } from './quality';
 import { type Seed, snapshotJson } from './snapshot';
 
@@ -62,6 +62,8 @@ async function seed(app: App, data: Seed) {
 
 const dur = (min: number, lang: Lang) => `${Math.floor(min / 60) ? `${Math.floor(min / 60)}${lang === 'tr' ? ' sa' : 'h'}` : ''}${min % 60 ? `${Math.floor(min / 60) ? ' ' : ''}${min % 60}${lang === 'tr' ? ' dk' : 'm'}` : ''}`;
 
+/** Unpaid-row action: visible "Record", accessible name "Record payment from <name>" (word order differs per language). */
+const recordBtn = (app: App) => templated(app, 'money.owes.recordFor');
 const main = (app: App) => app.page.getByRole('main');
 /** The value shown next to a summary label ("Earned", "Received", "Owed", "Time"). */
 const stat = (app: App, key: string): Locator => main(app).getByText(app.t(key), { exact: true }).last().locator('..');
@@ -174,7 +176,7 @@ test.describe('earnings', () => {
     await expect(rows.nth(0)).toContainText(money(13000, 'USD', lang));
     await expect(rows.nth(1)).toContainText('Ali Çelik');
     await expect(rows.nth(1)).toContainText(money(12000, 'USD', lang));
-    await expect(unpaid.getByRole('button', { name: exact(t('money.owes.record')) })).toHaveCount(2);
+    await expect(unpaid.getByRole('button', { name: recordBtn(app) })).toHaveCount(2);
 
     const breakdown = section(app, 'money.breakdown.title').getByRole('link');
     await expect(breakdown).toHaveCount(2);
@@ -213,13 +215,13 @@ test.describe('payments', () => {
   test('record from the unpaid list: amount is prefilled with what is owed; save, edit, delete with a two-tap confirm', async ({ page, app, t, lang }) => {
     const m = (c: number) => money(c, 'USD', lang);
     const unpaid = section(app, 'money.owes.title');
-    await unpaid.getByRole('button', { name: exact(t('money.owes.record')) }).first().click(); // Ece
+    await unpaid.getByRole('button', { name: recordBtn(app) }).first().click(); // Ece
     const sheet = app.sheet;
     await expect(sheet.getByRole('heading', { name: t('money.payment.newTitle') })).toBeVisible();
     await expect(sheet.getByText('Ece Şahin')).toBeVisible();
     const amount = sheet.getByLabel(t('money.payment.amount', { currency: 'USD' }), { exact: true });
     await expect(amount).toHaveValue('130'); // owed, as plain digits
-    await expect(amount).toBeFocused(); // amount first
+    await expectAutofocus(amount); // amount first (not on touch screens)
     // Date: today by default, yesterday one tap away.
     await expect(sheet.getByRole('button', { name: exact(t('common.days.today')) })).toHaveAttribute('aria-pressed', 'true');
     await sheet.getByRole('button', { name: exact(t('common.days.yesterday')) }).click();
@@ -268,7 +270,7 @@ test.describe('payments', () => {
   });
 
   test('a repeated save never records the payment twice (Ctrl+Enter held down)', async ({ page, app, t, lang }) => {
-    await section(app, 'money.owes.title').getByRole('button', { name: exact(t('money.owes.record')) }).nth(1).click(); // Ali, 120.00
+    await section(app, 'money.owes.title').getByRole('button', { name: recordBtn(app) }).nth(1).click(); // Ali, 120.00
     await app.sheet.getByLabel(t('money.payment.amount', { currency: 'USD' }), { exact: true }).fill('10');
     await page.keyboard.press('ControlOrMeta+Enter');
     await page.keyboard.press('ControlOrMeta+Enter');
@@ -278,7 +280,7 @@ test.describe('payments', () => {
   });
 
   test('amount must be a positive number; Save stays off until it is', async ({ app, t }) => {
-    await section(app, 'money.owes.title').getByRole('button', { name: exact(t('money.owes.record')) }).first().click();
+    await section(app, 'money.owes.title').getByRole('button', { name: recordBtn(app) }).first().click();
     const sheet = app.sheet;
     const amount = sheet.getByLabel(t('money.payment.amount', { currency: 'USD' }), { exact: true });
     const save = sheet.getByRole('button', { name: exact(t('common.actions.save')) });
@@ -588,7 +590,7 @@ test.describe('Turkish', () => {
     await expect(main(app).getByRole('heading', { level: 2, name: 'Aralık 2026' })).toBeVisible();
     await expect(section(app, 'money.owes.title').getByRole('link').first()).toContainText('₺130,00');
 
-    await section(app, 'money.owes.title').getByRole('button', { name: exact(t('money.owes.record')) }).first().click();
+    await section(app, 'money.owes.title').getByRole('button', { name: recordBtn(app) }).first().click();
     const amount = app.sheet.getByLabel(t('money.payment.amount', { currency: 'TRY' }), { exact: true });
     await expect(amount).toHaveValue('130');
     await amount.fill('30,50');
@@ -638,7 +640,7 @@ test.describe('layout and quality', () => {
       await expectNoOverflow(page, `earnings ${p}`);
     }
     await expectAccessible(page, 'earnings', 'main'); // the shell's logo link (sidebar) has its own a11y gate
-    await section(app, 'money.owes.title').getByRole('button', { name: exact(t('money.owes.record')) }).first().click();
+    await section(app, 'money.owes.title').getByRole('button', { name: recordBtn(app) }).first().click();
     await expect(app.sheet.getByRole('heading', { name: t('money.payment.newTitle') })).toBeVisible();
     await expectNoOverflow(page, 'payment sheet');
     await expectAccessible(page, 'payment sheet', 'dialog[open]');

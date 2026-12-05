@@ -2,6 +2,10 @@ import { type Locator, type Page, expect } from '@playwright/test';
 
 import type { Lang, T } from './i18n';
 import { esc } from './format';
+import { type Seed, bulkSeed, snapshotJson } from './snapshot';
+
+/** Whole-name match for a translated template with a `{{name}}`-style placeholder ("Record payment from {{name}}", "{{name}} ödemesini kaydet"). */
+export const templated = (app: { t: T }, key: string, v = 'name') => new RegExp(`^${esc(app.t(key, { [v]: '@@' })).replace('@@', '.+')}$`, 'i');
 
 /** Case-insensitive substring match for accessible names, tolerant of extra words (counts, hints). */
 export const has = (s: string) => new RegExp(esc(s), 'i');
@@ -36,8 +40,8 @@ export class App {
   }
 
   async go(name: Parameters<App['tab']>[0]) {
-    // On phones Settings is only reachable from the gear in the Today header.
-    if (name === 'settings' && this.isPhone && !(await this.tab('settings').isVisible())) await this.tab('today').click();
+    // Without a sidebar Settings is the gear in every tab page header; start from Today if this page has none.
+    if (name === 'settings' && !(await this.tab('settings').isVisible())) await this.tab('today').click();
     await this.tab(name).click();
   }
 
@@ -67,7 +71,7 @@ export class App {
     await this.open();
     await page.getByRole('button', { name: has(t('onboarding.next')) }).click(); // welcome
     await page.getByRole('button', { name: has(t('onboarding.sync.localTitle')) }).click(); // keep it local
-    for (let i = 0; i < 4; i++) await page.getByRole('button', { name: exact(t('onboarding.skip')) }).click(); // you, billing, pay, students
+    await page.getByRole('button', { name: exact(t('onboarding.skip')) }).click(); // "Skip setup" jumps to the finish step
     await page.getByRole('button', { name: has(t('onboarding.finish.sample')) }).click();
     await expect(this.tab('today')).toBeVisible();
     await this.ready();
@@ -79,9 +83,26 @@ export class App {
     await this.open();
     await page.getByRole('button', { name: has(t('onboarding.next')) }).click();
     await page.getByRole('button', { name: has(t('onboarding.sync.localTitle')) }).click();
-    for (let i = 0; i < 4; i++) await page.getByRole('button', { name: exact(t('onboarding.skip')) }).click();
+    await page.getByRole('button', { name: exact(t('onboarding.skip')) }).click();
     await page.getByRole('button', { name: has(t('onboarding.finish.start')) }).click();
     await expect(this.tab('today')).toBeVisible();
+    await this.ready();
+  }
+
+  /** Merge `data` into the workspace through Settings → Restore backup; waits for the "Restored N records" message. */
+  async restore(data: Seed) {
+    const { page, t } = this;
+    await this.go('settings');
+    await page.locator('input[type=file]').setInputFiles({ name: 'backup.json', mimeType: 'application/json', buffer: Buffer.from(snapshotJson(data)) });
+    await page.getByRole('button', { name: exact(t('settings.backup.merge')) }).click();
+    await expect(page.getByRole('status').filter({ hasText: new RegExp(esc(t('settings.backup.done', { count: 99 })).replace('99', '\\d+')) })).toBeVisible();
+  }
+
+  /** Sample data plus `bulkSeed()` (60 students, 8 groups, 180 lessons): enough for every list and page to overflow. Lands on Today. */
+  async seedBulk() {
+    await this.seedSample();
+    await this.restore(bulkSeed());
+    await this.go('today');
     await this.ready();
   }
 }

@@ -29,8 +29,25 @@ export const expectOn = async (l: Locator, on = true) => expect.poll(() => isOn(
 /** Today at 10:00 in the test time zone as the page sees it, to assert the frozen clock took effect. */
 export const pageDate = (page: Page) => page.evaluate(() => new Date().toString());
 
-/** Segmented / radio tile: the native radio is visually covered by its tile, so click through it, then check it took. */
+/** Segmented / radio tile: the native radio is visually covered by its tile, so click the tile (waits for it to stop moving), then check it took. */
 export async function pickRadio(radio: Locator) {
-  await radio.click({ force: true });
+  const tile = radio.locator('xpath=ancestor::label[1]');
+  await ((await tile.count()) ? tile : radio).click();
   await expect(radio).toBeChecked();
+}
+
+/** Touch screens (`pointer: coarse`): the app must not pop the keyboard by focusing a field on its own. */
+export const isCoarse = (page: Page) => page.evaluate(() => matchMedia('(pointer: coarse)').matches);
+
+/** A field that takes focus by itself on a mouse device, and deliberately does not on a touch screen. */
+export async function expectAutofocus(field: Locator) {
+  if (await isCoarse(field.page())) await expect(field).not.toBeFocused();
+  else await expect(field).toBeFocused();
+}
+
+/** Keyboard shortcuts (Ctrl/⌘+Enter) need focus inside the sheet; a touch sheet opens without focusing a field, so put it there. */
+export async function focusSheet(sheet: Locator) {
+  await sheet.evaluate((d) => {
+    if (!d.contains(document.activeElement)) (d as HTMLElement).focus();
+  });
 }

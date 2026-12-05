@@ -6,7 +6,7 @@ import { expect, test } from './fixtures';
 import { money } from './format';
 import { choose, expectOn, pickRadio } from './ui';
 
-const list = (app: App) => app.page.getByRole('link').filter({ has: app.page.getByRole('img') }); // person rows are links with an avatar
+const list = (app: App) => app.page.locator('a[href*="/students/"]'); // person rows are links to a detail (the avatar is decorative)
 const person = (app: App, name: string) => app.page.getByRole('link', { name: has(name) }).first();
 const search = (app: App) => app.page.getByRole('searchbox', { name: exact(app.t('common.actions.search')) });
 const addButton = (app: App, kind: 'student' | 'group') => app.page.getByRole('button', { name: exact(app.t(kind === 'student' ? 'people.list.addStudent' : 'people.list.addGroup')) }).first();

@@ -41,15 +41,15 @@ for (const c of COMBOS) {
       await gates(page, 'onboarding sync');
       await page.getByRole('button', { name: has(t('onboarding.sync.localTitle')) }).click();
       await gates(page, 'onboarding you');
-      await page.getByRole('button', { name: exact(t('onboarding.skip')) }).click();
+      await page.getByRole('button', { name: has(t('onboarding.next')) }).click();
       await gates(page, 'onboarding billing');
       await pickRadio(page.getByRole('radio', { name: has(t('onboarding.billing.lesson')) }));
       await expectStable(page, () => pickRadio(page.getByRole('radio', { name: has(t('onboarding.billing.hour')) })), 'billing unit toggle');
       await gates(page, 'onboarding billing (hour)');
-      await page.getByRole('button', { name: exact(t('onboarding.skip')) }).click();
+      await page.getByRole('button', { name: has(t('onboarding.next')) }).click();
       await gates(page, 'onboarding pay');
       await expectStable(page, () => pickRadio(page.getByRole('radio', { name: has(t('onboarding.pay.monthly')) })), 'pay mode toggle');
-      await page.getByRole('button', { name: exact(t('onboarding.skip')) }).click();
+      await page.getByRole('button', { name: has(t('onboarding.next')) }).click();
       await gates(page, 'onboarding students');
       await page.getByRole('button', { name: exact(t('onboarding.skip')) }).click();
       await gates(page, 'onboarding finish');
@@ -135,10 +135,15 @@ for (const c of COMBOS) {
 
       test('calendar sheets', async ({ page, app, t }) => {
         await app.go('calendar');
-        await page.getByRole('main').getByRole('button', { name: exact(t('calendar.schedule')) }).click();
-        await gates(page, 'schedule sheet', 'dialog[open]');
-        await expectStable(page, () => pickRadio(app.sheet.getByRole('radio', { name: exact(t('calendar.form.weekly')) })), 'schedule: weekly');
-        await gates(page, 'schedule sheet (weekly)', 'dialog[open]');
+        // Planning is the Log sheet with a future date: lesson fields give way to a time and a weekly repeat.
+        await openLog(app);
+        await pickOwner(app, 'Mia Chen');
+        await app.sheet.getByRole('button', { name: exact(t('capture.log.date')) }).click();
+        await app.sheet.getByLabel(t('capture.log.date'), { exact: true }).last().fill('2026-12-05');
+        await expect(app.sheet.getByRole('heading', { name: t('capture.log.titlePlan') })).toBeVisible();
+        await gates(page, 'plan sheet', 'dialog[open]');
+        await expectStable(page, () => app.sheet.getByRole('switch', { name: exact(t('capture.log.repeat')) }).click(), 'plan: repeat weekly');
+        await gates(page, 'plan sheet (weekly)', 'dialog[open]');
         await closeSheet(app);
         await page.getByRole('main').getByRole('button', { name: /^Noah Johnson( |$)/ }).first().click();
         await gates(page, 'session sheet', 'dialog[open]');
