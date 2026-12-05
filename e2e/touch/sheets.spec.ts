@@ -1,24 +1,45 @@
 // Touch: sheets (modal routes) never leak taps, never raise the keyboard on open, and never open too short to use.
+import type { Locator } from '@playwright/test';
+
 import { exact, has } from '../app';
 import { pickOwner } from '../flows';
 import { expect, test } from '../fixtures';
 import { settle } from '../quality';
-import { box, centre, closeButton, doubleTapAt, drag, firstStudentId, hitAt, historyLength, installKeyboard, isTextEntryFocused, route, setKeyboard, tap, tapAt, tapLog } from '../touch';
+import { box, centre, closeButton, doubleTapAt, drag, firstStudentId, hitAt, historyIndex, historyLength, installKeyboard, isTextEntryFocused, recordTouches, route, secondTouchLate, setKeyboard, tap, tapAt, tapClose, tapLog } from '../touch';
 
 test.beforeEach(async ({ app }) => {
   await app.seedSample();
 });
 
+/** A second touch later than this after the sheet opened is not a double tap: the sheet's tap-through window is 400 ms. */
+const LATE_TAP_MS = 350;
+
 for (const gap of [0, 60, 250]) {
   test(`double tap on Log lesson (${gap} ms apart) opens one sheet, one history entry, and X closes it`, async ({ page, app, t }) => {
     const link = page.getByRole('link', { name: exact(t('common.logLesson')) }).first();
-    const before = await historyLength(page);
-    const p = await centre(link);
-    expect((await hitAt(page, p, link)).ok).toBe(true);
-    await doubleTapAt(page, p, gap);
+    // The kit ignores a backdrop tap in the first 400 ms after a sheet opens (the tail of a double tap). On a loaded runner the
+    // touches themselves arrive late (a nominal 250 ms gap became 700 ms), and a tap that late is a real dismissal. Repeat the
+    // gesture until the second touch came in time; the assertions below are never relaxed.
+    let before = 0;
+    for (let attempt = 0; ; attempt++) {
+      if (attempt) await app.open('');
+      before = await historyIndex(page);
+      await recordTouches(page);
+      const p = await centre(link);
+      expect((await hitAt(page, p, link)).ok).toBe(true);
+      await doubleTapAt(page, p, gap);
+      if (!(await secondTouchLate(page, LATE_TAP_MS))) break;
+      expect(attempt, 'the runner never delivered the second touch in time').toBeLessThan(8);
+      test.slow(); // each retry costs a page load; the first one gets a longer budget, a run that needs none keeps 45 s
+      // Let a dismissal (exit animation, then history.back) finish, close the sheet if it survived, and start over.
+      await page.waitForTimeout(700);
+      if (await app.dialogs.count()) await tapClose(app);
+      await expect(app.dialogs).toHaveCount(0);
+      await expect.poll(() => route(page)).toBe('/');
+    }
     await expect(app.dialogs).toHaveCount(1);
     await page.waitForTimeout(900); // a late second open or a re-push would show up now
-    expect(await historyLength(page), 'history entries added').toBe(before + 1);
+    expect(await historyIndex(page), 'history entries added').toBe(before + 1);
     await expect(app.dialogs).toHaveCount(1);
     await expect.poll(() => route(page)).toBe('/log');
 
@@ -128,6 +149,10 @@ const SHEETS = (id: string, t: (k: string) => string) =>
     { path: `report/${id}` },
   ] as { path: string; save?: string }[];
 
+/** One name per sheet route, so each tablet check is its own test: a loop over every sheet adds up to more than a loaded runner's 45 s. */
+const SHEET_NAMES = ['log', 'payment', 'student-form', 'group-form', 'avatar', 'report'] as const;
+const sheetOf = (name: (typeof SHEET_NAMES)[number], id: string, t: (k: string) => string) => SHEETS(id, t).find((s) => s.path.split(/[?/]/)[0] === name)!;
+
 test('opening any sheet does not raise the keyboard (no text input is focused)', async ({ page, app, t }) => {
   const id = await firstStudentId(app);
   for (const { path } of SHEETS(id, t)) {
@@ -171,10 +196,11 @@ test.describe('tablet: centred dialogs', () => {
 
   const KEYBOARD = 380;
 
-  test('every sheet opens tall enough, inside the screen, with a centred title; the page behind never scrolls', async ({ page, app, t }) => {
-    const id = await firstStudentId(app);
-    const vp = page.viewportSize()!;
-    for (const { path, save } of SHEETS(id, t)) {
+  for (const name of SHEET_NAMES) {
+    test(`${name}: opens tall enough, inside the screen, with a centred title; the page behind never scrolls`, async ({ page, app, t }) => {
+      const id = await firstStudentId(app);
+      const vp = page.viewportSize()!;
+      const { path, save } = sheetOf(name, id, t);
       await app.open(path);
       await expect(app.sheet, path).toBeVisible();
       await settle(page);
@@ -186,8 +212,8 @@ test.describe('tablet: centred dialogs', () => {
       expect(Math.abs(title.x + title.width / 2 - (b.x + b.width / 2)), `${path}: title centred`).toBeLessThanOrEqual(2);
       if (save) await expect(app.sheet.getByRole('button', { name: exact(save) }), `${path}: primary action`).toBeInViewport({ ratio: 1 });
       expect(await page.evaluate(() => (scrollTo(0, 500), scrollY)), `${path}: document scrolled behind the dialog`).toBe(0);
-    }
-  });
+    });
+  }
 
   test('the PIN and Delete data dialogs are whole, tall enough, and reachable with the keyboard up', async ({ page, app, t }) => {
     await installKeyboard(page);
@@ -230,18 +256,23 @@ test.describe('tablet: centred dialogs', () => {
   });
 
   for (const top of [0, 120]) {
-    test(`with the iOS keyboard up (${KEYBOARD} px${top ? `, Safari panned the page ${top} px` : ''}) the dialog fits the visible part and keeps header and primary action reachable`, async ({ page, app, t }) => {
-      await installKeyboard(page);
-      const id = await firstStudentId(app);
-      const ih = page.viewportSize()!.height;
+    const where = `with the iOS keyboard up (${KEYBOARD} px${top ? `, Safari panned the page ${top} px` : ''})`;
+    // What the keyboard (and the pan) leave: the dialog must sit inside it, at least half the screen or whatever is left.
+    const fits = (ih: number) => {
       const visible = { top, bottom: ih - KEYBOARD };
-      const inside = async (loc: typeof app.sheet, label: string, minShare = 0) => {
+      return async (loc: Locator, label: string, minShare = 0) => {
         const b = await box(loc);
         expect(b.y, `${label}: top`).toBeGreaterThanOrEqual(visible.top - 1);
         expect(b.y + b.height, `${label}: bottom`).toBeLessThanOrEqual(visible.bottom + 1);
         if (minShare) expect(b.height, `${label}: sheet height`).toBeGreaterThanOrEqual(Math.min(ih * 0.5, visible.bottom - visible.top - 24) * minShare - 1);
       };
-      for (const { path, save } of SHEETS(id, t)) {
+    };
+    for (const name of SHEET_NAMES) {
+      test(`${name}: ${where} the dialog fits the visible part and keeps header and primary action reachable`, async ({ page, app, t }) => {
+        await installKeyboard(page);
+        const id = await firstStudentId(app);
+        const inside = fits(page.viewportSize()!.height);
+        const { path, save } = sheetOf(name, id, t);
         await app.open(path);
         await expect(app.sheet, path).toBeVisible();
         await setKeyboard(page, KEYBOARD, top);
@@ -257,8 +288,12 @@ test.describe('tablet: centred dialogs', () => {
         const bb = await box(body);
         expect(last.y + last.height, `${path}: last item bottom after scrolling`).toBeLessThanOrEqual(bb.y + bb.height + 1);
         expect(last.y + last.height, `${path}: last item reachable`).toBeGreaterThan(bb.y);
-      }
-      // A picker opened from a sheet gets the same treatment.
+      });
+    }
+
+    test(`picker: ${where} gets the same treatment`, async ({ page, app, t }) => {
+      await installKeyboard(page);
+      const inside = fits(page.viewportSize()!.height);
       await app.open('log');
       await setKeyboard(page, KEYBOARD, top);
       await tap(app.sheet.getByRole('button', { name: exact(t('capture.owner.search')) }));

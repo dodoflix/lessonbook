@@ -81,12 +81,44 @@ export async function tapChoice(radio: Locator) {
   await tap((await label.count()) ? label : radio);
 }
 
-/** Two touches `gapMs` apart at the same point (an impatient double tap on a launcher or Save). */
+/**
+ * Two touches whose fingers land `gapMs` apart at the same point (an impatient double tap on a launcher or Save). The time the first
+ * `tap()` call took to come back counts against the gap: on a loaded runner it alone can exceed 400 ms, which would turn a 60 ms
+ * double tap into two taps far apart.
+ */
 export async function doubleTapAt(page: Page, p: Point, gapMs = 0) {
+  const t0 = Date.now();
   await page.touchscreen.tap(p.x, p.y);
-  if (gapMs) await page.waitForTimeout(gapMs);
+  if (gapMs) await page.waitForTimeout(Math.max(0, gapMs - (Date.now() - t0)));
   await page.touchscreen.tap(p.x, p.y);
 }
+
+/** Start recording (page time) when a sheet first shows and when each finger comes down, so a test can tell whether its "double tap" really was one. */
+export const recordTouches = (page: Page) =>
+  page.evaluate(() => {
+    type Rec = { downs: number[]; opened: number | null };
+    const w = window as unknown as { __touches?: Rec };
+    if (w.__touches) {
+      w.__touches.downs.length = 0;
+      w.__touches.opened = null;
+      return;
+    }
+    const rec: Rec = (w.__touches = { downs: [], opened: null });
+    addEventListener('pointerdown', (e) => rec.downs.push(e.timeStamp), true);
+    new MutationObserver(() => {
+      if (rec.opened === null && document.querySelector('dialog[open]')) rec.opened = performance.now();
+    }).observe(document.body, { subtree: true, childList: true, attributes: true });
+  });
+
+/**
+ * Was the second touch since `recordTouches` this late after the sheet opened (`ms`)? A loaded runner stretches a nominal 250 ms gap
+ * to 700 ms; a tap that late is a real tap on the backdrop (the kit only ignores the first 400 ms), not the tail of a double tap.
+ */
+export const secondTouchLate = (page: Page, ms: number) =>
+  page.evaluate((limit) => {
+    const r = (window as unknown as { __touches?: { downs: number[]; opened: number | null } }).__touches;
+    return !!r && r.downs.length > 1 && r.opened !== null && r.downs[1] - r.opened > limit;
+  }, ms);
 
 const sessions = new WeakMap<Page, CDPSession>();
 /** Touch swipe through CDP (Chromium only: WebKit has no CDP). Resolves false where unsupported. */
@@ -115,6 +147,12 @@ export const closeButton = (app: App) => app.sheet.getByRole('button', { name: e
 
 /** Entries in the session history (a double tap must add exactly one). */
 export const historyLength = (page: Page) => page.evaluate(() => history.length);
+
+/**
+ * Position in the session history (react-router's `state.idx`). Unlike `history.length` it does not count forward entries left behind
+ * by a `history.back()`: a push after a back replaces them, so the length alone cannot tell whether an open added an entry.
+ */
+export const historyIndex = (page: Page) => page.evaluate(() => (history.state as { idx?: number } | null)?.idx ?? -1);
 
 /** Open the Log sheet by touching the launcher (bottom-bar FAB, or the sidebar button on wide layouts). */
 export async function tapLog(app: App) {

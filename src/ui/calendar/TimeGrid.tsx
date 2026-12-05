@@ -2,6 +2,7 @@ import { type CSSProperties, Fragment, useEffect, useRef } from 'react';
 
 import { Icon } from '../Icon';
 import { identity } from '../identity';
+import { isCoarse } from '../layout';
 import { StickyHeader } from '../StickyHeader';
 import { Text } from '../Text';
 import { layoutLanes } from './lanes';
@@ -37,6 +38,9 @@ export interface TimeGridEvent {
 
 const SNAP = 30; // minutes: a click on an empty spot schedules at the half hour above it
 const MIN_BLOCK = 22; // px
+/** Touch screens: every block is a finger target, so it is at least 44px and an hour is tall enough for a 30-minute lesson to reach it. */
+const TOUCH_BLOCK = 44;
+const TOUCH_HOUR = 96;
 const SUBTITLE_FROM = 40; // px: shorter blocks only fit the title
 
 /**
@@ -49,7 +53,7 @@ export function TimeGrid({
   events,
   startHour,
   endHour,
-  hourHeight = 56,
+  hourHeight: hourHeightProp = 56,
   now,
   showNow = true,
   nowPulse = true,
@@ -62,7 +66,7 @@ export function TimeGrid({
   events: TimeGridEvent[];
   startHour: number;
   endHour: number;
-  /** px per hour. */
+  /** px per hour (at least 96 on touch screens, so a 30-minute block is a 44px target). */
   hourHeight?: number;
   /** The wall clock; its date is the highlighted "today". */
   now?: { date: string; minutes: number };
@@ -76,6 +80,9 @@ export function TimeGrid({
   onAdd?: (day: string, minutes: number) => void;
 }) {
   const scroller = useRef<HTMLDivElement>(null);
+  const touch = isCoarse();
+  const hourHeight = touch ? Math.max(hourHeightProp, TOUCH_HOUR) : hourHeightProp;
+  const minBlock = touch ? TOUCH_BLOCK : MIN_BLOCK;
   const top = (min: number) => ((min - startHour * 60) / 60) * hourHeight;
   const first = days[0]?.date;
   useEffect(() => {
@@ -166,7 +173,7 @@ export function TimeGrid({
                 <span key={nowPulse ? now.minutes : undefined} className={styles.now} data-pulse={nowPulse ? '' : undefined} style={{ top: top(now.minutes) }} />
               ) : null}
               {mine.map((e, i) => {
-                const h = Math.max(((e.endMinutes! - e.startMinutes!) / 60) * hourHeight - 2, MIN_BLOCK);
+                const h = Math.max(((e.endMinutes! - e.startMinutes!) / 60) * hourHeight - 2, minBlock);
                 const { lane, lanes: n } = lanes[i];
                 return (
                   <div key={e.key} className={styles.cell} style={{ top: top(e.startMinutes!) + 1, height: h, left: `${(lane / n) * 100}%`, width: `${100 / n}%` }}>
