@@ -1,6 +1,18 @@
 .row { display: flex; align-items: center; gap: var(--space-md); min-width: 0; }
 .text { flex: 1 1 160px; min-width: 0; display: flex; flex-direction: column; }
-.hint { flex-wrap: wrap; max-width: var(--max-readable); padding: var(--space-md); background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-lg); box-shadow: var(--shadow-card); }
+/* Grid, not wrapping flex: the close button stays top-right; on phones the Install action takes its own row. */
+.hint {
+  display: grid; grid-template-columns: auto minmax(0, 1fr) auto; column-gap: var(--space-md); row-gap: var(--space-sm);
+  max-width: var(--max-readable); padding: var(--space-md); background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-lg); box-shadow: var(--shadow-card);
+}
+.hint > * { grid-row: 1; }
+.hint > :last-child { grid-column: 3; }
+.hint > :nth-child(3):not(:last-child) { grid-row: 2; grid-column: 2 / 4; justify-self: start; }
+@media (min-width: 600px) {
+  .hint { grid-template-columns: auto minmax(0, 1fr) auto auto; }
+  .hint > :nth-child(3):not(:last-child) { grid-row: 1; grid-column: 3; }
+  .hint > :last-child { grid-column: 4; }
+}
 
 .side {
   display: flex; align-items: center; gap: var(--space-md); width: 100%; min-height: 44px; padding: 0 var(--space-lg);

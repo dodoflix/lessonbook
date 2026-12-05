@@ -125,7 +125,7 @@ export function Dialog({
 
   const onKeyDown = (e: KeyboardEvent) => {
     // Ignore keys from a dialog nested inside this one (React bubbles through the component tree).
-    if (e.key === 'Enter' && (e.metaKey || e.ctrlKey) && onSubmit && (e.target as HTMLElement).closest('dialog') === ref.current) {
+    if (e.key === 'Enter' && (e.metaKey || e.ctrlKey) && onSubmit && !done.current && (e.target as HTMLElement).closest('dialog') === ref.current) {
       e.preventDefault();
       onSubmit();
     }

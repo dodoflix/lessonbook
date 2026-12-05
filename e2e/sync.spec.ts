@@ -184,6 +184,7 @@ for (const [lang, locale] of LOCALES) {
     });
 
     test('concurrent edits converge (last writer wins per record) and a delete propagates', async ({ page, app, t, lang, isPhone, google, newDevice }) => {
+      test.slow(); // two devices, ~60 steps, five syncs: on a loaded WebKit CI runner every step takes 0.5-2 s and the run ends at ~47 s, just past the 45 s default
       await app.seedEmpty();
       requirePersistence(page);
       const a: Device = { page, context: page.context(), app };

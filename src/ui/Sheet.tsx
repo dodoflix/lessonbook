@@ -1,4 +1,4 @@
-import { type ReactNode, useId } from 'react';
+import { type ReactNode, useId, useRef } from 'react';
 
 import { useT } from '@/i18n';
 
@@ -26,7 +26,7 @@ export function Sheet({
   title: string;
   onClose: () => void;
   /** Main action in the header, e.g. { label: 'Save', onPress: save }. `hint` says why it is disabled. */
-  primary?: { label: string; onPress: () => void; disabled?: boolean; loading?: boolean; hint?: string };
+  primary?: { label: string; onPress: () => void | Promise<void>; disabled?: boolean; loading?: boolean; hint?: string };
   children: ReactNode;
   width?: number;
   /** Tall minimum height so the sheet's edge never jumps as fields appear (forms that grow); `'phone'` = on phones only (desktop fits the content). */
@@ -36,7 +36,15 @@ export function Sheet({
 }) {
   const t = useT();
   const hintId = useId();
-  const submit = primary && !primary.disabled && !primary.loading ? primary.onPress : undefined;
+  // One save at a time, decided synchronously: the `loading` flag only turns on after the next render, so a second Ctrl+Enter or tap before it
+  // would run the action again, and its closeSheet() after the sheet left would navigate back a second time (past the page the sheet covers).
+  const running = useRef(false);
+  const press = () => {
+    if (!primary || running.current) return;
+    running.current = true;
+    void Promise.resolve(primary.onPress()).finally(() => (running.current = false));
+  };
+  const submit = primary && !primary.disabled && !primary.loading ? press : undefined;
   return (
     <Dialog onClose={onClose} onSubmit={submit} width={width} stable={stable} section={section} label={title}>
       {(close) => (
@@ -47,7 +55,7 @@ export function Sheet({
               {title}
             </Text>
             {primary ? (
-              <Button kind="primary" label={primary.label} onClick={primary.onPress} disabled={primary.disabled} loading={primary.loading} aria-describedby={primary.hint ? hintId : undefined} />
+              <Button kind="primary" label={primary.label} onClick={press} disabled={primary.disabled} loading={primary.loading} aria-describedby={primary.hint ? hintId : undefined} />
             ) : (
               <span className={styles.spacer} />
             )}
