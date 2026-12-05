@@ -6,8 +6,9 @@ on:
   pull_request:
 
 concurrency:
-  group: ci-${{ github.ref }}
-  # Cancel superseded PR runs only: every main commit needs its own result, since Release and Pages wait for it.
+  # PR runs collapse per branch; every main commit gets its own group (a shared group keeps only one pending run,
+  # so a queued main commit would be dropped), since Release and Pages wait for each commit's result.
+  group: ci-${{ github.event_name == 'pull_request' && github.ref || github.sha }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
