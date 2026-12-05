@@ -82,8 +82,10 @@ test('clothes contrast with skin, hair and background', () => {
 test('with an identity colour the background and clothes follow it', () => {
   const bgOf = (identity: number) => Array.from({ length: 200 }, (_, i) => randomAvatar(stream(i + 9), identity).bg);
   // identity 3 is the olive hue, identity 2 the pink one: their backgrounds differ
-  expect(new Set(bgOf(3).filter((b) => b !== bgOf(2)[0])).size).toBeGreaterThan(0);
-  expect(bgOf(3).filter((b) => [1, 11].includes(b)).length).toBeGreaterThan(bgOf(2).filter((b) => [1, 11].includes(b)).length);
+  const olive = bgOf(3);
+  const pink = bgOf(2);
+  expect(new Set(olive.filter((b) => b !== pink[0])).size).toBeGreaterThan(0);
+  expect(olive.filter((b) => [1, 11].includes(b)).length).toBeGreaterThan(pink.filter((b) => [1, 11].includes(b)).length);
 });
 
 test('shuffling a tab changes only its fields', () => {
