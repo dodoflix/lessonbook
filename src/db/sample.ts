@@ -1,4 +1,4 @@
-import { addDays, isoWeekday, startOfWeek, today } from '@/domain/dates';
+import { addDays, isoWeekday, today } from '@/domain/dates';
 import { type Account, lessonCharges } from '@/domain/charges';
 import { t } from '@/i18n';
 
@@ -105,7 +105,7 @@ export async function loadSampleData(): Promise<void> {
       for (const m of g.members) await save('group_members', { id: `${id}:${studentIds[m]}`, group_id: id, student_id: studentIds[m] });
     }
 
-    const slotsStart = startOfWeek(from);
+    const slotsStart = from; // no earlier: a session before the first lesson would show as unlogged history
     for (const w of WEEK) {
       await save('slots', {
         id: sampleId('slot', WEEK.indexOf(w)),
@@ -121,7 +121,7 @@ export async function loadSampleData(): Promise<void> {
 
     // Lessons: every slot occurrence in the last five weeks.
     const billed = new Map<string, { account: Account; cents: number }>();
-    const owner = new Map<string, { account: Account; subject: string; lessons: { id: string; date: string; hasHomework: boolean }[] }>();
+    const owner = new Map<string, { account: Account; subject: string; lessons: { id: string; date: string; hasHomework: boolean; taught: boolean }[] }>();
     let n = 0;
     for (let d = from; d < now; d = addDays(d, 1)) {
       for (const w of WEEK.filter((x) => x.weekday === isoWeekday(d))) {
@@ -158,7 +158,7 @@ export async function loadSampleData(): Promise<void> {
           const r = rnd();
           await save('lessons', { id: prev.id, homework_status: r < 0.6 ? 'done' : r < 0.85 ? 'partial' : 'missed' });
         }
-        entry.lessons.push({ id, date: d, hasHomework: !!lesson.homework });
+        entry.lessons.push({ id, date: d, hasHomework: !!lesson.homework, taught: status === 'done' });
 
         const attendance: { student_id: string; status: AttendanceStatus }[] = [];
         if (w.group !== undefined) {
@@ -180,7 +180,7 @@ export async function loadSampleData(): Promise<void> {
       }
     }
 
-    // Syllabus: six topics each, the first ones covered by the lessons held so far.
+    // Syllabus: six topics each; topic i is covered by the i-th lesson when that one was held (a cancelled or missed slot teaches nothing).
     for (const { account, subject, lessons } of owner.values()) {
       const topics = list(`settings.sample.topics.${subject}`);
       for (let i = 0; i < topics.length; i++) {
@@ -191,8 +191,8 @@ export async function loadSampleData(): Promise<void> {
           group_id: account.groupId ?? null,
           title: topics[i],
           position: (i + 1) * 1000,
-          covered_on: l ? l.date : null,
-          lesson_id: l ? l.id : null,
+          covered_on: l?.taught ? l.date : null,
+          lesson_id: l?.taught ? l.id : null,
         });
       }
     }
@@ -205,7 +205,8 @@ export async function loadSampleData(): Promise<void> {
       const b = billed.get(keys[i]);
       if (!b) continue;
       const share = i < studentIds.length ? paidShare[i] : 0.5;
-      const total = Math.round((b.cents * share) / 100) * 100;
+      // Paid up means exactly the bill (rounding to whole currency units could overpay by 50 cents and show "credit"); partial payers pay a round amount, never more than billed.
+      const total = share >= 1 ? b.cents : Math.min(b.cents, Math.round((b.cents * share) / 100) * 100);
       if (!total) continue;
       const half = Math.round(total / 2 / 100) * 100;
       for (const [k, cents, day] of [[0, half, -24], [1, total - half, -9]] as const) {

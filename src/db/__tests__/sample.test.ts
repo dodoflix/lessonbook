@@ -2,37 +2,8 @@ import { query, save } from '../db';
 import { hasSampleData, loadSampleData, removeSampleData } from '../sample';
 import { TABLES } from '../schema';
 
-// vi.mock is hoisted above static imports, hence the dynamic ones.
-// An in-memory SQLite with the real migrations behind the same save/remove/query contract as db.ts.
-vi.mock('../db', async () => {
-  const { DatabaseSync } = await import('node:sqlite');
-  const { COLUMNS, MIGRATIONS } = await import('../schema');
-  const sql = new DatabaseSync(':memory:');
-  for (const m of MIGRATIONS) sql.exec(m);
-  type P = string | number | null;
-  const all = async (q: string, p: P[] = []) => sql.prepare(q).all(...p);
-  let n = 0;
-  const stamp = () => String(++n).padStart(13, '0');
-  return {
-    query: all,
-    first: async (q: string, p: P[] = []) => (await all(q, p))[0] ?? null,
-    useFirst: vi.fn(),
-    transaction: async (fn: () => Promise<void>) => fn(),
-    remove: async (table: string, id: string) => void sql.prepare(`UPDATE ${table} SET deleted = 1, updated_at = ? WHERE id = ?`).run(stamp(), id),
-    save: async (table: keyof typeof COLUMNS, row: Record<string, P> & { id?: string }) => {
-      const id = row.id ?? `uuid-${++n}`;
-      const cols = (COLUMNS[table] as readonly string[]).filter((c) => row[c] !== undefined);
-      const values = cols.map((c) => row[c]);
-      if (row.id) {
-        const set = [...cols, 'updated_at', 'deleted'].map((c) => `${c} = ?`).join(', ');
-        if (sql.prepare(`UPDATE ${table} SET ${set} WHERE id = ?`).run(...values, stamp(), 0, id).changes) return id;
-      }
-      const names = ['id', ...cols, 'updated_at', 'deleted'];
-      sql.prepare(`INSERT INTO ${table} (${names.join(', ')}) VALUES (${names.map(() => '?').join(', ')})`).run(id, ...values, stamp(), 0);
-      return id;
-    },
-  };
-});
+// vi.mock is hoisted above static imports, hence the dynamic import; the real migrations run behind the same save/remove/query contract as db.ts.
+vi.mock('../db', async () => (await import('./memoryDb')).dbMock);
 
 const live = async (table: string) => (await query<{ id: string }>(`SELECT id FROM ${table} WHERE deleted = 0`)).map((r) => r.id);
 const liveCount = async () => (await Promise.all(TABLES.filter((t) => t !== 'settings').map(live))).flat().length;

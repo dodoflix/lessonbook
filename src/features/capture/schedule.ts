@@ -2,6 +2,7 @@ import type { AttendanceStatus, Lesson } from '@/db/schema';
 import { addDays, fromISODate, isoWeekday, toISODate, today } from '@/domain/dates';
 import type { Occurrence } from '@/features/calendar/occurrences';
 import type { Charge } from '@/domain/charges';
+import { lessonsIn } from '@/domain/money';
 
 /** True for a real calendar date written 'YYYY-MM-DD'. */
 export function isValidDate(s: string): boolean {
@@ -53,7 +54,7 @@ export function weekSummary(lessons: Lesson[], charges: Record<string, Charge[]>
   let cents = 0;
   for (const l of lessons) {
     if (l.status === 'done') {
-      count++;
+      count += lessonsIn(l);
       minutes += l.duration_min;
     }
     for (const c of charges[l.id] ?? []) cents += c.cents;

@@ -1,5 +1,6 @@
 /** Progress report: one structured model rendered as in-app preview, plain text and print HTML. */
 import type { AttendanceStatus, HomeworkStatus, LessonStatus } from '@/db/schema';
+import { lessonsIn } from '@/domain/money';
 import type { t as translate } from '@/i18n';
 
 import { reportHtml, type ReportModel } from '@/ui/print/reportHtml';
@@ -18,7 +19,7 @@ export interface ReportInput {
   teacher: string;
   period: Period;
   note: string;
-  lessons: { date: string; topic: string; status: LessonStatus; att: AttendanceStatus | null; homework_status: HomeworkStatus | null }[];
+  lessons: { date: string; topic: string; status: LessonStatus; att: AttendanceStatus | null; homework_status: HomeworkStatus | null; lesson_count: number | null }[];
   assessments: { date: string; title: string; score: number; max_score: number }[];
   syllabus: { title: string; covered_on: string | null }[]; // in order
 }
@@ -31,11 +32,12 @@ export function buildReport(r: ReportInput, { t, date, month }: ReportCtx): Repo
   const pct = (ratio: number) => t('people.percent', { value: Math.round(ratio * 100) });
   const lessons = r.lessons.filter((l) => inPeriod(l.date, r.period)).sort((a, b) => a.date.localeCompare(b.date));
   const att = lessons.map(effectiveAttendance);
-  const stats = attendanceStats(att);
+  const weights = lessons.map(lessonsIn);
+  const stats = attendanceStats(att, weights);
   const hw = homeworkRate(lessons.map((l) => l.homework_status));
 
   // Excused-only lessons have no attendance rate but did happen (and are listed below): count them instead of denying them.
-  const held = att.filter(Boolean).length;
+  const held = att.reduce((n, a, i) => (a ? n + weights[i] : n), 0);
   const summary = stats.total
     ? [t('people.report.attended', { count: stats.total, attended: stats.attended, total: stats.total, pct: pct(stats.rate!) })]
     : [t(held ? 'people.report.held' : 'people.report.noLessons', { count: held })];

@@ -2,6 +2,7 @@ import { save } from '@/db/db';
 import type { HomeworkStatus } from '@/db/schema';
 import { useSettings } from '@/db/settings';
 import { useFormat } from '@/domain/format';
+import { lessonsIn } from '@/domain/money';
 import { useUpcoming } from '@/features/calendar/occurrences';
 import { useAccountBalance } from '@/features/money/balance';
 import { useT } from '@/i18n';
@@ -32,13 +33,15 @@ export function StudentDetail({ id }: { id: string }) {
   if (student === undefined || !lessons || !next || !syllabus || !assessments) return <Screen section="students"><Loading /></Screen>;
   if (student === null) return <Screen section="students"><NotFound /></Screen>;
 
-  const att = attendanceStats(lessons.map(effectiveAttendance));
+  const weights = lessons.map(lessonsIn);
+  const attendance = lessons.map(effectiveAttendance);
+  const att = attendanceStats(attendance, weights);
   const hw = homeworkRate(lessons.map((l) => l.homework_status));
-  const last = lessons.find((l) => l.status === 'done');
+  const last = lessons.find((l, i) => l.status === 'done' && (attendance[i] === 'present' || attendance[i] === 'late')); // a group lesson they missed did not leave them anywhere
   const stats = [
     att.rate !== null ? t('people.stats.attendance', { pct: t('people.percent', { value: Math.round(att.rate * 100) }) }) : null,
     hw !== null ? t('people.stats.homework', { pct: t('people.percent', { value: Math.round(hw * 100) }) }) : null,
-    lessons.length ? t('people.stats.lessons', { count: lessons.length }) : null,
+    lessons.length ? t('people.stats.lessons', { count: att.attended }) : null,
   ].filter(Boolean);
   const contacts = [
     { label: student.guardian_name || t('people.guardian'), value: student.guardian_contact },

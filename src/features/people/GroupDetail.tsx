@@ -4,7 +4,7 @@ import { remove, save, useQuery } from '@/db/db';
 import type { Student } from '@/db/schema';
 import { useSettings } from '@/db/settings';
 import { useFormat } from '@/domain/format';
-import { resolveRate } from '@/domain/money';
+import { lessonsIn, resolveRate } from '@/domain/money';
 import { useUpcoming } from '@/features/calendar/occurrences';
 import { useAccountBalance } from '@/features/money/balance';
 import { useT } from '@/i18n';
@@ -17,7 +17,7 @@ import { useGroup, useGroupAttendance, useGroupLessons, useGroupMembers, useSyll
 import { BalanceLine, NotFound } from './DetailBits';
 import { LessonsSection } from './LessonsSection';
 import { useLifecycle } from './lifecycle';
-import { attendanceStats } from './logic';
+import { attendanceStats, effectiveAttendance } from './logic';
 import { ScheduleSection } from './ScheduleSection';
 import { SyllabusSection } from './SyllabusSection';
 
@@ -84,7 +84,8 @@ export function GroupDetail({ id }: { id: string }) {
         <Capped items={members} limit={8}>
           {(shown) =>
             shown.map((m) => {
-              const s = attendanceStats(attendance.filter((a) => a.student_id === m.id).map((a) => a.status));
+              const mine = attendance.filter((a) => a.student_id === m.id);
+              const s = attendanceStats(mine.map(effectiveAttendance), mine.map(lessonsIn));
               return (
                 <Row key={m.id} gap="none">
                   <Fill>

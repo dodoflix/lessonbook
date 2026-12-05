@@ -14,6 +14,9 @@ export function lessonAmountCents(l: { rate_cents: number; duration_min: number;
   return l.lesson_count === null ? amountCents(l.rate_cents, l.duration_min) : l.rate_cents * l.lesson_count;
 }
 
+/** How many lessons a row stands for: its `lesson_count`, 1 for an hourly lesson. Every displayed lesson tally sums this, never counts rows. */
+export const lessonsIn = (l: { lesson_count: number | null }) => l.lesson_count ?? 1;
+
 /** Lessons that fit `durationMin` (at least 1); used to prefill the count from a scheduled session's length. */
 export const lessonCountFor = (durationMin: number, lessonMinutes: number) => Math.max(1, Math.round(durationMin / lessonMinutes));
 

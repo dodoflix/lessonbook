@@ -60,8 +60,8 @@ describe('weekSummary', () => {
     ls.map((l) => [l.id, lessonCharges(l, { billing: l.group_id === 'g' ? 'per_student' : 'group', attendance: l.group_id === 'g' ? attendance : undefined })]),
   );
 
-  it('skips cancelled, charges billable no-shows, counts taught lessons', () => {
-    expect(weekSummary(ls, charges)).toEqual({ count: 4, minutes: 90 + 60 + 80 + 60, cents: 6000 + 4000 + 4500 + 5000 + 2000 });
+  it('skips cancelled, charges billable no-shows, counts taught lessons by lesson_count', () => {
+    expect(weekSummary(ls, charges)).toEqual({ count: 1 + 1 + 2 + 1, minutes: 90 + 60 + 80 + 60, cents: 6000 + 4000 + 4500 + 5000 + 2000 });
   });
 
   it('totals exactly what Earnings summarize() bills for the same lessons', () => {

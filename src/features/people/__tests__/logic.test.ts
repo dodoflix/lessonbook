@@ -11,6 +11,9 @@ describe('attendance', () => {
     expect(attendanceStats(['present', 'late', 'absent', 'excused', null])).toEqual({ attended: 2, total: 3, rate: 2 / 3 });
     expect(attendanceStats([]).rate).toBeNull();
   });
+  it('weights each lesson by the lessons it stands for', () => {
+    expect(attendanceStats(['present', 'absent', 'excused'], [2, 1, 5])).toEqual({ attended: 2, total: 3, rate: 2 / 3 });
+  });
 });
 
 describe('homework & syllabus', () => {

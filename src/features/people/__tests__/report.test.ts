@@ -12,10 +12,10 @@ const input: ReportInput = {
   period: periodRange('month', '2026-03-20'),
   note: 'Great effort.',
   lessons: [
-    { date: '2026-03-10', topic: 'Fractions', status: 'done', att: null, homework_status: 'done' },
-    { date: '2026-03-03', topic: 'Decimals', status: 'done', att: null, homework_status: 'missed' },
-    { date: '2026-03-17', topic: 'Ratios', status: 'no_show', att: null, homework_status: null },
-    { date: '2026-02-24', topic: 'Old', status: 'done', att: null, homework_status: null },
+    { date: '2026-03-10', topic: 'Fractions', status: 'done', att: null, homework_status: 'done', lesson_count: null },
+    { date: '2026-03-03', topic: 'Decimals', status: 'done', att: null, homework_status: 'missed', lesson_count: null },
+    { date: '2026-03-17', topic: 'Ratios', status: 'no_show', att: null, homework_status: null, lesson_count: null },
+    { date: '2026-02-24', topic: 'Old', status: 'done', att: null, homework_status: null, lesson_count: null },
   ],
   assessments: [{ date: '2026-03-12', title: 'Quiz', score: 18, max_score: 20 }],
   syllabus: [
@@ -59,11 +59,15 @@ describe('buildReport', () => {
 describe('buildReport summary without an attendance rate', () => {
   const only = (lessons: ReportInput['lessons']) => buildReport({ ...input, lessons, assessments: [], syllabus: [], note: '' }, ctx).sections;
   it('counts excused lessons instead of claiming there are none, matching "What we covered"', () => {
-    const sections = only([{ date: '2026-03-10', topic: 'Fractions', status: 'done', att: 'excused', homework_status: null }]);
+    const sections = only([{ date: '2026-03-10', topic: 'Fractions', status: 'done', att: 'excused', homework_status: null, lesson_count: null }]);
     expect(sections[0].lines).toEqual(['1 lesson in this period.']);
     expect(sections[1].lines).toHaveLength(1);
   });
   it('still says nothing was recorded when every lesson was cancelled', () => {
-    expect(only([{ date: '2026-03-10', topic: '', status: 'cancelled', att: null, homework_status: null }])[0].lines).toEqual(['No lessons recorded in this period.']);
+    expect(only([{ date: '2026-03-10', topic: '', status: 'cancelled', att: null, homework_status: null, lesson_count: null }])[0].lines).toEqual(['No lessons recorded in this period.']);
+  });
+  it('counts a two-lesson block as two lessons', () => {
+    expect(only([{ date: '2026-03-10', topic: 'Fractions', status: 'done', att: 'excused', homework_status: null, lesson_count: 2 }])[0].lines).toEqual(['2 lessons in this period.']);
+    expect(only([{ date: '2026-03-10', topic: 'Fractions', status: 'done', att: null, homework_status: null, lesson_count: 2 }])[0].lines).toEqual(['Attended 2 of 2 lessons (100%).']);
   });
 });

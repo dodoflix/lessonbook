@@ -3,7 +3,7 @@ import { useSyncExternalStore } from 'react';
 
 import { query, remove, run, save, subscribe, transaction, useFirst, useQuery } from '@/db/db';
 import { now } from '@/db/hlc';
-import type { Assessment, AttendanceStatus, Group, Lesson, Slot, Student, SyllabusItem, TableName } from '@/db/schema';
+import type { Assessment, AttendanceStatus, Group, Lesson, LessonStatus, Slot, Student, SyllabusItem, TableName } from '@/db/schema';
 import { today } from '@/domain/dates';
 import { endSeriesFrom } from '@/features/calendar/actions';
 import { compareNames } from '@/i18n/search';
@@ -84,9 +84,10 @@ function watchFaces(fn: () => void) {
 /** A group's members as avatar faces (name order), for `<OwnerAvatar>`; empty until loaded. */
 export const useGroupFaces = (groupId: string) => useSyncExternalStore(watchFaces, () => faces)?.get(groupId) ?? NO_FACES;
 
+/** Attendance rows of a group's lessons, each with its lesson's status and `lesson_count`, so member stats read like the student's own page. */
 export const useGroupAttendance = (groupId: string) =>
-  useQuery<{ student_id: string; status: AttendanceStatus }>(
-    `SELECT a.student_id, a.status FROM attendance a JOIN lessons l ON l.id = a.lesson_id AND l.deleted = 0
+  useQuery<{ student_id: string; att: AttendanceStatus; status: LessonStatus; lesson_count: number | null }>(
+    `SELECT a.student_id, a.status AS att, l.status, l.lesson_count FROM attendance a JOIN lessons l ON l.id = a.lesson_id AND l.deleted = 0
      WHERE l.group_id = ? AND l.status != 'cancelled' AND a.deleted = 0`,
     [groupId],
   );

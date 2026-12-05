@@ -1,5 +1,5 @@
 import type { Attendance, GroupBilling, Lesson, Payment } from "@/db/schema";
-import { lessonAmountCents } from "./money";
+import { lessonAmountCents, lessonsIn } from "./money";
 
 /** A billing account: a student or a group (school, centre) that pays. */
 export type Account =
@@ -84,7 +84,7 @@ export interface Summary {
  * Only 'done' lessons count as taught time; billed no-shows add money but not hours.
  */
 export function summarize(
-  lessons: Pick<Lesson, "id" | "date" | "duration_min" | "status">[],
+  lessons: Pick<Lesson, "id" | "date" | "duration_min" | "status" | "lesson_count">[],
   charges: Record<string, Charge[]>,
   payments: Pick<
     Payment,
@@ -126,7 +126,7 @@ export function summarize(
     const taught = inside && l.status === "done";
     if (taught) {
       s.minutes += l.duration_min;
-      s.lessons++;
+      s.lessons += lessonsIn(l);
     }
     for (const { cents, ...account } of charges[l.id] ?? []) {
       const a = get(account as Account);
@@ -136,7 +136,7 @@ export function summarize(
       s.billedCents += cents;
       if (taught) {
         a.minutes += l.duration_min;
-        a.lessons++;
+        a.lessons += lessonsIn(l);
       }
     }
   }

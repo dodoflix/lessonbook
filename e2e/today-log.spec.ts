@@ -45,6 +45,12 @@ test('previous homework is shown and can be marked; topic suggestions follow the
   await expect(app.sheet.getByRole('button', { name: 'Linear equations' })).toBeVisible();
   await topic.fill('Graphs of lines');
   await saveSheet(app);
+  // 5/6: the topic the cancelled lesson of 9 Nov skipped is still open, so the syllabus is not complete yet.
+  await expect(page.getByRole('status').filter({ hasText: t('ui.celebrate.syllabus.title') })).toHaveCount(0);
+  await openLog(app);
+  await pickOwner(app, 'Mia');
+  await app.sheet.getByRole('button', { name: 'Percentages' }).click(); // the next uncovered topic
+  await saveSheet(app);
   // 6/6 topics: the syllabus is complete.
   await expect(page.getByRole('status').filter({ hasText: t('ui.celebrate.syllabus.title') })).toBeVisible();
 

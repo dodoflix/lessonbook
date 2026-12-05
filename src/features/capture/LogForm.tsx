@@ -100,10 +100,12 @@ export function LogForm({ init, lesson, eventKey }: { init: Draft; lesson?: Less
     `SELECT topic FROM lessons WHERE deleted = 0 AND ${col} = ? AND topic <> '' GROUP BY topic ORDER BY MAX(date) DESC LIMIT 12`,
     [oid],
   );
+  // An existing lesson keeps its own attendees (members who joined later were never billed for it); a new one takes the current active members.
   const people = useQuery<Pick<Student, 'id' | 'name' | 'color' | 'avatar'>>(
     `SELECT id, name, color, avatar FROM students WHERE deleted = 0 AND (
-       (archived = 0 AND id IN (SELECT student_id FROM group_members WHERE group_id = ? AND deleted = 0))
-       OR id IN (SELECT student_id FROM attendance WHERE lesson_id = ? AND deleted = 0)) ORDER BY name`,
+       (archived = 0 AND id IN (SELECT student_id FROM group_members WHERE group_id = ?1 AND deleted = 0)
+         AND NOT EXISTS (SELECT 1 FROM attendance WHERE lesson_id = ?2 AND deleted = 0))
+       OR id IN (SELECT student_id FROM attendance WHERE lesson_id = ?2 AND deleted = 0)) ORDER BY name`,
     [group ? oid : '', lessonId],
   );
   const attRows = useQuery<Attendance>('SELECT * FROM attendance WHERE lesson_id = ? AND deleted = 0', [lessonId]);
@@ -114,7 +116,8 @@ export function LogForm({ init, lesson, eventKey }: { init: Draft; lesson?: Less
 
   const byLesson = lesson ? lesson.lesson_count !== null : settings.billingUnit === 'lesson'; // an old hourly lesson stays hourly
   const count = d.count ?? (d.duration ? lessonCountFor(d.duration, settings.lessonMinutes) : 1);
-  const dur = byLesson ? count * settings.lessonMinutes : (d.duration ?? settings.lessonMinutes);
+  // Editing an unchanged count keeps the stored minutes (the lesson length setting may have changed since).
+  const dur = byLesson ? (lesson && count === lesson.lesson_count ? lesson.duration_min : count * settings.lessonMinutes) : (d.duration ?? settings.lessonMinutes);
   const chips = durationChips(settings.durations, settings.lessonMinutes);
   const kind = saveKind({ editing: !!lesson || !!eventKey, date: d.date, time: d.time, repeat: repeat.on }, { date: t0, time: nowTime() });
   const planning = kind === 'event' || kind === 'series';
@@ -186,7 +189,7 @@ export function LogForm({ init, lesson, eventKey }: { init: Draft; lesson?: Less
           else if (item.lesson_id === id) await save('syllabus_items', { id: item.id, covered_on: null, lesson_id: null });
         }
       });
-      if (!lesson && !planning && d.status === 'done') void celebrationFor(owner.name, { col, id: oid }, !!covered).then(celebrate);
+      if (!lesson && !planning && d.status === 'done') void celebrationFor(owner.name, { col, id: oid }, !!covered, byLesson ? count : 1).then(celebrate);
       closeSheet();
     } catch (e) {
       setError(t('capture.log.saveError', { error: String(e) }));

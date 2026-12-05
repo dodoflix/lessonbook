@@ -11,7 +11,7 @@ import { Agenda, AgendaDay, Button, Chip, DayStrip, EmptyState, Fill, IconButton
 
 import { restoreOccurrence } from './actions';
 import { openComplete, openItem, openLogAt } from './open';
-import { findConflicts, isAdHoc, loadCalendar, type Occurrence } from './occurrences';
+import { findConflicts, isAdHoc, loadCalendar, type Occurrence, occurrenceState } from './occurrences';
 import { exportIcs } from './share';
 import { OccurrenceCard } from './ui';
 import { useNow } from './useNow';
@@ -115,7 +115,7 @@ export function CalendarScreen() {
             selected={anchor}
             onSelect={(d) => go(d)}
             days={days.map((d) => {
-              const mine = items.filter((o) => o.date === d && o.status === 'scheduled');
+              const mine = items.filter((o) => o.date === d && occurrenceState(o, now.date, now.time) !== 'cancelled'); // a session cancelled by its logged lesson is as gone as a cancelled one
               return {
                 date: d,
                 weekday: f.weekday(isoWeekday(d), 'short'),

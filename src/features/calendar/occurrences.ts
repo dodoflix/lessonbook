@@ -130,9 +130,10 @@ export function findConflicts(occs: Occurrence[]): Set<string> {
 /** 'upcoming' | 'now' (in progress) | 'checkin' (over, not logged) | 'done' | 'no_show' | 'cancelled'. */
 export type OccurrenceState = 'upcoming' | 'now' | 'checkin' | 'done' | 'no_show' | 'cancelled';
 
+/** A logged lesson is what happened (and what was billed), so its status wins even over a cancellation recorded on another device. */
 export function occurrenceState(o: Occurrence, nowDate: string, nowTime: string): OccurrenceState {
-  if (o.status === 'cancelled' || o.lesson?.status === 'cancelled') return 'cancelled';
-  if (o.lesson) return o.lesson.status === 'no_show' ? 'no_show' : 'done';
+  if (o.lesson) return o.lesson.status === 'cancelled' ? 'cancelled' : o.lesson.status === 'no_show' ? 'no_show' : 'done';
+  if (o.status === 'cancelled') return 'cancelled';
   if (o.date !== nowDate) return o.date < nowDate ? 'checkin' : 'upcoming';
   if (!o.startTime) return 'now';
   const now = minutes(nowTime);

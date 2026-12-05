@@ -53,10 +53,12 @@ export function relativeDay(s: string): string {
   return d.toLocaleDateString(localeTag(), opts);
 }
 
-/** Locale time from 'HH:MM', e.g. "4:30 PM" or "16:30". */
+/** Locale time from 'HH:MM', e.g. "4:30 PM" or, on a 24-hour clock, "09:30" (Turkish readers expect the leading zero). */
 export function formatTime(hhmm: string): string {
   const [h, m] = hhmm.split(':').map(Number);
-  return new Date(2000, 0, 1, h, m).toLocaleTimeString(localeTag(), { hour: 'numeric', minute: '2-digit' });
+  const tag = localeTag();
+  const clock24 = /^h2/.test(new Intl.DateTimeFormat(tag, { hour: 'numeric' }).resolvedOptions().hourCycle ?? ''); // h23 / h24; unknown (older engines) keeps the locale's own style
+  return new Date(2000, 0, 1, h, m).toLocaleTimeString(tag, { hour: clock24 ? '2-digit' : 'numeric', minute: '2-digit' });
 }
 
 /** Long weekday name for ISO weekday 1..7. */

@@ -23,7 +23,7 @@ export async function loadPlanInput(now: number): Promise<PlanInput> {
       `SELECT owner, topic FROM (
          SELECT COALESCE(student_id, group_id) AS owner, topic,
                 ROW_NUMBER() OVER (PARTITION BY COALESCE(student_id, group_id) ORDER BY date DESC, COALESCE(start_time, '') DESC, created_at DESC) AS rn
-         FROM lessons WHERE deleted = 0 AND topic <> '') WHERE rn = 1`,
+         FROM lessons WHERE deleted = 0 AND status = 'done' AND topic <> '') WHERE rn = 1`, // taught lessons only, like Today's "Last: …"
     ),
   ]);
   const nameOf = new Map(names.map((n) => [n.id, n.name]));

@@ -55,4 +55,32 @@ describe('an archived student', () => {
     expect(isPayable(archived, 0)).toBe(false);
     expect(isPayable(student, 0)).toBe(true);
   });
+
+  it('a per-student group never pays itself (its students do), unless it still holds a balance from billing as a whole', () => {
+    expect(isPayable({ archived: 0, billing: 'per_student' }, 0)).toBe(false);
+    expect(isPayable({ archived: 0, billing: 'group' }, 0)).toBe(true);
+    expect(isPayable({ archived: 0, billing: 'per_student' }, 3000)).toBe(true);
+    expect(isPayable({ archived: 1, billing: 'group' }, 0)).toBe(false);
+  });
+});
+
+describe('a two-lesson lesson', () => {
+  const twice: Ledger = {
+    ...ledger,
+    lessons: [{ ...base, id: 'l2', date: '2026-02-03', start_time: null, duration_min: 90, student_id: 's1', group_id: null, topic: '', notes: '', homework: '', homework_status: null, status: 'done', billable: 1, rate_cents: 4000, created_at: '', event_key: null, lesson_count: 2 }],
+    charges: { l2: [{ studentId: 's1', cents: 8000 }] },
+    payments: [],
+  };
+
+  it('shows 2 lessons in the earnings totals, matching the 2 × rate it bills', () => {
+    const s = allTime(twice);
+    expect(s.billedCents).toBe(8000);
+    expect(s.lessons).toBe(2);
+    expect(s.accounts[0].lessons).toBe(2);
+  });
+
+  it('exports the count to the CSV and the statement', () => {
+    expect(lessonsCsv(twice, range)).toContain(',90,2,40.00,80.00,');
+    expect(statementHtml(twice, { studentId: 's1' }, range, { teacherName: '', currency: 'USD' })).toContain('2 lessons');
+  });
 });

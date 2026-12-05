@@ -80,7 +80,7 @@ Helpers
 - `ui.ts`: `choose(page, label, option, search?, within?)` (kit `Select`), `pickRadio` (segmented/radio tiles: click through the native radio), `expectOn` (pressed/checked).
 - `format.ts`: independent `money/date/time/weekday/month/addDays/esc` for expected strings.
 - `app.ts`: `has(s)` (case-insensitive substring) / `exact(s)` regexes for accessible names.
-- `snapshot.ts`: `snapshot(seed)` / `snapshotJson` build sync/backup files (any tables + settings), `TEACHER` = a small Turkish-named account.
+- `snapshot.ts`: `snapshot(seed)` / `snapshotJson` build sync/backup files (any tables + settings), `TEACHER` = a small Turkish-named account. `integritySeed(lang)` + `FIGURES` = the hand-computed account behind `data-integrity.spec.ts` (block lessons, per-student and whole-group billing, a no-show, an archived student, a moved and a cancelled session…); its comment shows the arithmetic, and `src/features/money/__tests__/integrityFixture.test.ts` checks the figures against the engine, so change both together.
 - `quality.ts`: `expectNoOverflow`, `expectAccessible` (axe, serious/critical only), `expectQuality` (both), `expectStable(page, action)` (layout shift < 0.02; Chromium only, counts shifts right after input too), `shiftTotal`.
 
 - `touch.ts` (touch projects): `tap(loc)` / `tapAt(page, point, loc)` assert via `elementFromPoint` that the touch lands on the target, never `force`; `tapChoice(radio)` (label tile); `doubleTapAt(page, point, gapMs)`; `drag(page, from, to)` (CDP touch swipe, Chromium only, returns `false` elsewhere); `tapLog`, `tapClose`, `route(page)`, `hasSidebar(page)`, `tabBar(page)`, `isTextEntryFocused(page)` (keyboard raised?), `expectTargetSize` (axe `wcag22aa`).

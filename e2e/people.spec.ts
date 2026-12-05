@@ -280,23 +280,23 @@ test.describe('students and groups', () => {
   test('syllabus: add, tick, reorder, remove', async ({ page, app, t }) => {
     await openStudent(app, 'Mia Chen');
     const main = detail(app);
-    await expect(main.getByText('5/6')).toBeVisible();
+    await expect(main.getByText('4/6')).toBeVisible(); // five topics were scheduled by Mia's lessons, but the cancelled one of 9 Nov taught none
     const topic = main.getByRole('textbox', { name: exact(t('people.syllabus.add')) });
     const add = main.getByRole('button', { name: exact(t('people.syllabus.addLabel')) });
     await expect(add).toBeDisabled();
     await topic.fill('Quadratics');
     await topic.press('Enter');
     await expect(main.getByRole('button', { name: has('Quadratics') })).toBeVisible();
-    await expect(main.getByText('5/7')).toBeVisible();
+    await expect(main.getByText('4/7')).toBeVisible();
     // Tick: covered today.
     const quad = main.getByRole('button', { name: has('Quadratics') });
     await expect(quad).toHaveAttribute('aria-pressed', 'false');
     await quad.click();
     await expect(quad).toHaveAttribute('aria-pressed', 'true');
-    await expect(main.getByText('6/7')).toBeVisible();
+    await expect(main.getByText('5/7')).toBeVisible();
     await expect(quad).toContainText('Dec 4, 2026'.replace('Dec 4, 2026', ''));
     await quad.click();
-    await expect(main.getByText('5/7')).toBeVisible();
+    await expect(main.getByText('4/7')).toBeVisible();
     // Edit mode: reorder and remove.
     await main.getByRole('heading', { name: t('people.syllabus.title') }).locator('xpath=ancestor::section[1]').getByRole('button', { name: exact(t('common.actions.edit')) }).click();
     const up = main.getByRole('button', { name: t('people.syllabus.moveUp') });
@@ -309,7 +309,7 @@ test.describe('students and groups', () => {
       .toBe(true);
     await confirmDeletion(app, main.getByRole('button', { name: t('people.syllabus.remove', { title: 'Quadratics' }) }), t('common.actions.delete'));
     await expect(main.getByRole('button', { name: has('Quadratics') })).toHaveCount(0);
-    await expect(main.getByText('5/6')).toBeVisible();
+    await expect(main.getByText('4/6')).toBeVisible();
   });
 
   test('scores: add, edit, delete with percentage and trend', async ({ page, app, t }) => {
@@ -373,7 +373,7 @@ test.describe('progress report', () => {
     const doc = app.sheet.getByRole('heading', { level: 3, name: t('people.report.title', { name: 'Mia Chen' }) });
     await expect(doc).toBeVisible();
     await expectOn(app.sheet.getByRole('button', { name: exact(t('people.report.thisMonth')) }));
-    await expect(app.sheet.getByText(t('people.report.syllabusLine', { covered: 5, total: 6, pct: t('people.percent', { value: 83 }) }))).toBeVisible();
+    await expect(app.sheet.getByText(t('people.report.syllabusLine', { covered: 4, total: 6, pct: t('people.percent', { value: 67 }) }))).toBeVisible();
     await app.sheet.getByRole('button', { name: exact(t('people.report.all')) }).click();
     await expect(app.sheet.getByText(/Fractions and decimals/).first()).toBeVisible();
     await expect(app.sheet.getByRole('button', { name: exact(t('common.actions.share')) })).toHaveCount(await page.evaluate(() => (typeof navigator.share === 'function' ? 1 : 0)));

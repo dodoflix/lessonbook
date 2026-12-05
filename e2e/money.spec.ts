@@ -439,10 +439,10 @@ test.describe('lesson-based billing', () => {
     await period(app, 'week');
     await expect(stat(app, 'money.summary.earned')).toContainText(m(19100));
     await expect(stat(app, 'money.summary.hours')).toContainText(dur(150 + 80, lang));
-    await expect(stat(app, 'money.summary.hours')).toContainText(t('money.summary.lessons', { count: 3 }));
+    await expect(stat(app, 'money.summary.hours')).toContainText(t('money.summary.lessons', { count: 4 })); // two hourly lessons + the logged 2
     const can = section(app, 'money.breakdown.title').getByRole('link').filter({ hasText: 'Can Öz' });
     await expect(can).toContainText(m(5100));
-    await expect(can).toContainText(`${t('money.summary.lessons', { count: 1 })} · ${dur(80, lang)}`);
+    await expect(can).toContainText(`${t('money.summary.lessons', { count: 2 })} · ${dur(80, lang)}`); // entered 2, shown 2
     await expect(section(app, 'money.owes.title').getByRole('link').filter({ hasText: 'Can Öz' })).toContainText(m(5100));
 
     // The export keeps the count next to the minutes.

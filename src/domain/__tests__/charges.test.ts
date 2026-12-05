@@ -151,20 +151,22 @@ describe("lesson-based charges", () => {
 
 describe("summarize", () => {
   const lessons = [
-    { id: "l0", date: "2026-02-27", duration_min: 60, status: "done" as const },
-    { id: "l1", date: "2026-03-02", duration_min: 60, status: "done" as const },
-    { id: "l2", date: "2026-03-09", duration_min: 45, status: "done" as const },
+    { id: "l0", date: "2026-02-27", duration_min: 60, status: "done" as const, lesson_count: null },
+    { id: "l1", date: "2026-03-02", duration_min: 60, status: "done" as const, lesson_count: null },
+    { id: "l2", date: "2026-03-09", duration_min: 45, status: "done" as const, lesson_count: null },
     {
       id: "l3",
       date: "2026-03-10",
       duration_min: 60,
       status: "no_show" as const,
+      lesson_count: null,
     },
     {
       id: "l4",
       date: "2026-03-11",
       duration_min: 60,
       status: "cancelled" as const,
+      lesson_count: null,
     },
   ];
   const charges: Record<string, Charge[]> = {
@@ -240,5 +242,27 @@ describe("summarize", () => {
     expect(withPayday.receivedCents).toBe(5000 + 9000);
     expect(withPayday.accounts).toHaveLength(2);
     expect(withPayday.outstandingCents).toBe(6000);
+  });
+
+  it("sums lesson_count (default 1) instead of counting rows, only for taught lessons", () => {
+    const range = { from: "2026-03-01", to: "2026-03-31" };
+    const rows = [
+      { id: "a", date: "2026-03-02", duration_min: 80, status: "done" as const, lesson_count: 2 },
+      { id: "b", date: "2026-03-03", duration_min: 60, status: "done" as const, lesson_count: null },
+      { id: "c", date: "2026-03-04", duration_min: 120, status: "done" as const, lesson_count: 3 }, // group billing
+      { id: "d", date: "2026-03-05", duration_min: 40, status: "no_show" as const, lesson_count: 2 }, // billed, not taught
+      { id: "e", date: "2026-03-06", duration_min: 40, status: "cancelled" as const, lesson_count: 2 },
+      { id: "f", date: "2026-04-02", duration_min: 40, status: "done" as const, lesson_count: 4 }, // outside range
+    ];
+    const ch: Record<string, Charge[]> = {
+      a: [{ studentId: "s1", cents: 5000 }],
+      b: [{ studentId: "s1", cents: 4000 }],
+      c: [{ groupId: "g1", cents: 6000 }],
+      d: [{ studentId: "s1", cents: 5000 }],
+    };
+    const r = summarize(rows, ch, [], range);
+    expect(r.lessons).toBe(2 + 1 + 3);
+    expect(r.accounts.find((a) => a.account.studentId === "s1")!.lessons).toBe(2 + 1);
+    expect(r.accounts.find((a) => a.account.groupId === "g1")!.lessons).toBe(3);
   });
 });

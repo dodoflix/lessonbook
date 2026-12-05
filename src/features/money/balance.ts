@@ -1,6 +1,6 @@
 import { useMemo } from "react";
 
-import type { Attendance, Group, Lesson, Payment, Student } from "@/db/schema";
+import type { Attendance, Group, GroupBilling, Lesson, Payment, Student } from "@/db/schema";
 import { query, useQuery } from "@/db/db";
 import { useSettings } from "@/db/settings";
 import { t } from "@/i18n";
@@ -47,7 +47,7 @@ const SQL = {
   groups: "SELECT * FROM groups WHERE deleted = 0",
 };
 
-function buildLedger(
+export function buildLedger(
   lessons: Lesson[],
   attendance: Pick<Attendance, "lesson_id" | "student_id" | "status">[],
   members: { group_id: string; student_id: string }[],
@@ -168,5 +168,5 @@ export function useBalances(): Balance[] | undefined {
   );
 }
 
-/** Offered in the payment picker: every active account, and an archived one only while it still has a balance to settle (owed or in credit). */
-export const isPayable = (row: { archived: 0 | 1 }, balanceCents: number) => !row.archived || balanceCents !== 0;
+/** Offered in the payment picker: every active account, and an archived one only while it still has a balance to settle (owed or in credit). A per-student group never pays itself (its students do), unless it still holds a balance from billing as a whole. */
+export const isPayable = (row: { archived: 0 | 1; billing?: GroupBilling }, balanceCents: number) => balanceCents !== 0 || (!row.archived && row.billing !== "per_student");

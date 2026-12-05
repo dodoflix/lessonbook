@@ -3,16 +3,18 @@ import type { AttendanceStatus, HomeworkStatus, LessonStatus } from '@/db/schema
 import { addDays, endOfMonth, startOfMonth } from '@/domain/dates';
 import { localeTag } from '@/i18n';
 
-/** What the student did in a lesson: their attendance row (group lessons) or the lesson status itself. */
+/** What the student did in a lesson: their attendance row (group lessons) or the lesson status itself. A no-show means nobody came, whatever the rows (kept for billing) say; an explicit excuse stays an excuse. */
 export function effectiveAttendance(l: { status: LessonStatus; att?: AttendanceStatus | null }): AttendanceStatus | null {
   if (l.status === 'cancelled') return null;
-  return l.att ?? (l.status === 'no_show' ? 'absent' : 'present');
+  if (l.status === 'no_show') return l.att === 'excused' ? 'excused' : 'absent';
+  return l.att ?? 'present';
 }
 
-/** Attended = present or late; excused and cancelled lessons do not count against the student. */
-export function attendanceStats(statuses: (AttendanceStatus | null)[]) {
-  const attended = statuses.filter((s) => s === 'present' || s === 'late').length;
-  const total = attended + statuses.filter((s) => s === 'absent').length;
+/** Attended = present or late; excused and cancelled lessons do not count against the student. `weights[i]` = lessons row i stands for (default 1). */
+export function attendanceStats(statuses: (AttendanceStatus | null)[], weights?: number[]) {
+  const sum = (match: (s: AttendanceStatus | null) => boolean) => statuses.reduce((n, s, i) => (match(s) ? n + (weights?.[i] ?? 1) : n), 0);
+  const attended = sum((s) => s === 'present' || s === 'late');
+  const total = attended + sum((s) => s === 'absent');
   return { attended, total, rate: total ? attended / total : null };
 }
 
