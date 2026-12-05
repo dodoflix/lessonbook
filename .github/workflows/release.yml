@@ -1,10 +1,14 @@
 name: Release
 
-# Every push to main: release-please maintains the release PR; merging it tags vX.Y.Z and updates the changelog.
-# The web app deploys from pages.yml on every push to main.
+# Runs only after CI (typecheck, unit tests, every e2e project) passed on a push to main: release-please
+# maintains the release PR, and merging it tags vX.Y.Z only once that merge commit is green.
+# The web app deploys from pages.yml under the same gate.
 on:
-  push:
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
     branches: [main]
+  workflow_dispatch:
 
 permissions:
   contents: write
@@ -16,9 +20,11 @@ concurrency:
 
 jobs:
   release-please:
+    if: ${{ github.event_name == 'workflow_dispatch' || (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push') }}
     runs-on: ubuntu-latest
     steps:
       - uses: googleapis/release-please-action@v5
         with:
           config-file: release-please-config.json
           manifest-file: .release-please-manifest.json
+          target-branch: main
