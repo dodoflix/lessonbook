@@ -116,7 +116,8 @@ export interface ControlOptions {
  * Soft assertions: one run lists every offender.
  */
 export async function expectControls(page: Page, label: string, { scope = 'body', minSize = 0, minFont = 0 }: ControlOptions = {}) {
-  // A sheet slides in: sweep it only once its box has stopped moving.
+  // A sheet slides in: sweep it only once its entrance animation has ended and its box has stopped moving. The box alone is not enough:
+  // on a loaded runner WebKit can go two polls without painting a frame, and a sheet still parked below the screen looks "still".
   await page.waitForFunction(
     () => {
       const d = document.querySelector('dialog[open]');
@@ -124,7 +125,7 @@ export async function expectControls(page: Page, label: string, { scope = 'body'
       const w = window as unknown as { __dlgBox?: string };
       const still = w.__dlgBox === key;
       w.__dlgBox = key;
-      return still;
+      return still && (!d || d.getAnimations().every((a) => a.effect?.getComputedTiming().iterations === Infinity));
     },
     null,
     { polling: 120 },

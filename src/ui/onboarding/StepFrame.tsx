@@ -100,7 +100,7 @@ export function StepFrame({ progress, action, actionHidden, back, primary, stepK
           <div className={styles.main} inert={covered}>
             <header className={styles.header}>
               {progress}
-              <div className={styles.action} data-hidden={actionHidden ? '' : undefined}>
+              <div className={styles.action} data-hidden={actionHidden ? '' : undefined} aria-hidden={actionHidden || undefined} inert={actionHidden || undefined}>
                 {action}
               </div>
             </header>

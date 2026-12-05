@@ -9,9 +9,10 @@
 .aside { display: none; }
 
 .header { display: flex; align-items: center; justify-content: space-between; gap: var(--space-md); min-height: 64px; padding: var(--space-sm) var(--space-lg); }
-/* Always laid out (just invisible when not offered): the progress bar keeps its width from step to step. */
+/* Always laid out (just invisible when not offered): the progress bar keeps its width from step to step. Hidden with opacity + aria-hidden + inert, never visibility:
+   a visibility flip leaves WebKit's accessibility tree (and axe) briefly seeing a visible, nameless button. */
 .action { display: flex; }
-.action[data-hidden] { visibility: hidden; }
+.action[data-hidden] { opacity: 0; pointer-events: none; }
 
 .scroll { --scroll-bg: var(--bg); flex: 1; min-height: 0; overflow-x: hidden; overflow-y: auto; overscroll-behavior: contain; display: flex; flex-direction: column; --scroll-pt: var(--space-md); --scroll-px: var(--space-lg); padding: var(--scroll-pt) var(--scroll-px) var(--space-xl); }
 .step { flex: none; width: 100%; max-width: 480px; margin-inline: auto; }
