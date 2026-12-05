@@ -40,10 +40,50 @@
   },
   "export": {
     "title": "Dışa aktar",
-    "lessonsCsv": "Dersler (CSV)",
-    "paymentsCsv": "Ödemeler (CSV)",
-    "lessonsFile": "dersler",
-    "paymentsFile": "odemeler"
+    "action": "Kazancı dışa aktar",
+    "what": {
+      "label": "Ne",
+      "lessons": "Dersler",
+      "payments": "Ödemeler",
+      "summary": "Özet",
+      "all": "Hepsi"
+    },
+    "period": {
+      "label": "Dönem",
+      "current": "Bu dönem",
+      "custom": "Özel",
+      "all": "Tüm zamanlar",
+      "from": "Başlangıç",
+      "to": "Bitiş"
+    },
+    "format": {
+      "label": "Biçim",
+      "xlsx": "Excel",
+      "csv": "CSV",
+      "pdf": "PDF",
+      "json": "JSON"
+    },
+    "delimiter": {
+      "label": "CSV ayracı",
+      "comma": "Virgül ,",
+      "semicolon": "Noktalı virgül ;"
+    },
+    "note": {
+      "xlsx": "Her veri kümesi için bir sayfa içeren .xlsx dosyası. Excel, Numbers, Google E-Tablolar ve LibreOffice'te açılır.",
+      "csv": "Her e-tabloda açılan düz metin. “Hepsi” her veri kümesi için bir CSV içeren .zip verir. Türkçe Excel noktalı virgül (ve ondalık virgül) bekler.",
+      "pdf": "Yazdırma penceresini açar: PDF olarak kaydet'i seçin.",
+      "json": "Başka yazılımlar için: tutarlar kuruş olarak ve metin olarak, tarihler YYYY-MM-DD."
+    },
+    "file": {
+      "lessons": "dersler",
+      "payments": "odemeler",
+      "summary": "ozet",
+      "all": "hepsi"
+    },
+    "docTitle": "Kazanç raporu",
+    "total": "Toplam",
+    "empty": "Bu dönemde kayıt yok",
+    "submit": "Dışa aktar"
   },
   "status": {
     "done": "Yapıldı",
@@ -69,7 +109,13 @@
     "from": "Ödeyen",
     "method": "Yöntem",
     "note": "Not",
-    "lessons": "Ders sayısı"
+    "lessons": "Ders sayısı",
+    "kind": "Tür",
+    "student": "Öğrenci",
+    "group": "Grup",
+    "billed": "Ücretlendirilen",
+    "received": "Tahsil edilen",
+    "balance": "Bakiye (tüm zamanlar)"
   },
   "statement": {
     "action": "{{name}} hesap özeti",
@@ -118,7 +164,17 @@
     "perAccount": "Öğrenci başına",
     "payday": "Aylık maaş günü",
     "day": "Maaş günü",
-    "lastDay": "Son gün"
+    "lastDay": "Son gün",
+    "change": "Değiştir",
+    "unitTitle": "Ücret birimi değişsin mi?",
+    "unitToLesson": "Geçmiş dersler fiyatını korur. Bundan sonra dersler sayıyla kaydedilir ve belirlediğin her ücret (varsayılan, öğrenci başına, grup başına) ders başı fiyat olarak okunur.",
+    "unitToHour": "Geçmiş dersler fiyatını korur. Bundan sonra dersler süreyle kaydedilir ve belirlediğin her ücret (varsayılan, öğrenci başına, grup başına) saat başı fiyat olarak okunur.",
+    "payTitle": "Ödeme şekli değişsin mi?",
+    "payToPayday": "Ders fiyatları değişmez. Maaş günleri bugünden itibaren kaydedilir, bu açıkken öğrenci ve grup bakiyeleri gizlenir; geri dönersen yeniden görünür.",
+    "payToAccount": "Ders fiyatları değişmez. Otomatik maaş günleri kaldırılır (tutarını düzenlediğin maaş günleri kalır) ve öğrenci ile grup bakiyeleri yeniden görünür.",
+    "payDay": "Ders fiyatları değişmez. Otomatik maaş günleri yeni güne göre yeniden hesaplanır; Kazanç ve ekstreler dersleri yeni ödeme dönemine göre gruplar. Tutarını düzenlediğin maaş günleri olduğu gibi kalır.",
+    "currencyTitle": "Para birimi değişsin mi?",
+    "currencyBody": "Tutarlar çevrilmez: mevcut her fiyat, bakiye ve ödeme sayısını korur ve bundan sonra {{currency}} olarak gösterilir."
   },
   "payday": {
     "title": "Maaş günü",

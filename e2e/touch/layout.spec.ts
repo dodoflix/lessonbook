@@ -1,4 +1,6 @@
 // Touch: layout sweeps per route (hit, size, font), focus never hides under the tab bar, landscape nav, safe areas, spacing.
+import type { Page } from '@playwright/test';
+
 import { exact } from '../app';
 import { expect, test } from '../fixtures';
 import { expectControls, expectNoOverflow, settle } from '../quality';
@@ -8,6 +10,9 @@ test.beforeEach(async ({ app }) => {
   await app.seedSample();
 });
 
+// The week grid (sidebar layouts, i.e. iPad) sizes an event by its duration: a 30-minute lesson is 24px tall, the WCAG 2.2 minimum (checked by axe below).
+const minTarget = async (page: Page, path: string) => (path === 'calendar' && (await hasSidebar(page)) ? 24 : 44);
+
 test('every page: controls are hit-testable, at least 44px, inputs at least 16px, nothing overflows sideways', async ({ page, app }) => {
   const id = await firstStudentId(app);
   for (const path of ['', 'calendar', 'students', `students/${id}`, 'money', 'settings', 'log']) {
@@ -15,7 +20,7 @@ test('every page: controls are hit-testable, at least 44px, inputs at least 16px
     await settle(page);
     const scope = path === 'log' ? 'dialog[open]' : 'body';
     await expectNoOverflow(page, path || 'today');
-    await expectControls(page, path || 'today', { scope, minSize: 44, minFont: 16 });
+    await expectControls(page, path || 'today', { scope, minSize: await minTarget(page, path), minFont: 16 });
     await expectTargetSize(page, path || 'today', scope === 'body' ? undefined : scope);
   }
 });
@@ -78,7 +83,7 @@ test.describe('landscape phone', () => {
     for (const path of ['', 'calendar', 'students', 'money', 'settings']) {
       await app.open(path);
       await settle(page);
-      await expectControls(page, `landscape ${path || 'today'}`, { minSize: 44, minFont: 16 });
+      await expectControls(page, `landscape ${path || 'today'}`, { minSize: await minTarget(page, path), minFont: 16 });
     }
   });
 });
@@ -136,4 +141,25 @@ test('phone: the Students/Groups switcher has air above and below (never a 0px g
   expect(gaps.below, 'gap below the switcher').not.toBeNull();
   expect(gaps.above!, 'gap above the switcher').toBeGreaterThanOrEqual(4);
   expect(gaps.below!, 'gap below the switcher').toBeGreaterThanOrEqual(4);
+});
+
+// iPad Split View / Slide Over: the window is 320-678 wide (bottom sheet) or >= 768 (centred card); either way the sheet is whole and usable.
+test('tablet: sheets fit every Split View width', async ({ page, app, t, isPhone }) => {
+  test.skip(isPhone, 'tablet widths only');
+  const { height } = page.viewportSize()!;
+  for (const width of [320, 507, 678, 768, 1024]) {
+    await page.setViewportSize({ width, height });
+    for (const path of ['student-form', 'log']) {
+      await app.open(path);
+      await expect(app.sheet, `${width} ${path}`).toBeVisible();
+      await settle(page);
+      const b = await box(app.sheet);
+      expect(b.x, `${width} ${path}: left`).toBeGreaterThanOrEqual(0);
+      expect(b.x + b.width, `${width} ${path}: right`).toBeLessThanOrEqual(width);
+      expect(b.y, `${width} ${path}: top`).toBeGreaterThanOrEqual(0);
+      expect(b.y + b.height, `${width} ${path}: bottom`).toBeLessThanOrEqual(height);
+      await expect(app.sheet.getByRole('button', { name: exact(t('common.actions.save')) }), `${width} ${path}: Save`).toBeInViewport({ ratio: 1 });
+      await expectNoOverflow(page, `${width} ${path}`);
+    }
+  }
 });

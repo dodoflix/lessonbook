@@ -73,6 +73,7 @@ export function StudentDetail({ id }: { id: string }) {
         }
         secondary={
           <>
+            <ActionTile icon="download" label={t('money.export.title')} onClick={() => openModal(`/export?studentId=${id}`)} />
             {life.archived ? <ActionTile icon="rotate-ccw" label={t('people.actions.restore')} onClick={() => void life.restore()} /> : <ActionTile icon="archive" label={t('people.actions.archive')} onClick={() => void life.archive()} />}
             <ActionTile danger icon="trash-2" label={t('common.actions.delete')} disabled={!life.canDelete} hint={life.canDelete ? undefined : life.blockedReason} onClick={async () => (await life.remove()) && navigate('/students', { replace: true })} />
           </>

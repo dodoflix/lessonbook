@@ -7,7 +7,7 @@ npm run build:e2e                          # vite build → dist-e2e (fake VITE_
 npx playwright test                        # all projects
 npx playwright test calendar --project=chromium-phone
 npm run test:e2e                           # build + run
-npm run test:e2e:touch                     # build + the four touch projects (ios/android, portrait/landscape)
+npm run test:e2e:touch                     # build + the six touch projects (ios/android/ipad, portrait/landscape)
 npm run test:e2e:scroll                    # build + desktop scrolling on chromium, firefox and webkit
 npx playwright show-report
 ```
@@ -40,6 +40,7 @@ What a user sees when the app does fall back to memory (Safari Private Browsing,
 | `android-touch` | `devices['Pixel 7']` (Chromium) | as above; also CDP swipes and safe-area emulation |
 | `ios-landscape` | 932×430, iPhone 15 | `touch/layout.spec.ts` + `touch/shell.spec.ts` |
 | `android-landscape` | `devices['Pixel 7 landscape']` | as above |
+| `ipad-touch` / `ipad-landscape` | `devices['iPad Pro 11']` (834×1194) / landscape (WebKit) | `touch/sheets.spec.ts` + `touch/layout.spec.ts`: centred dialogs on a touch tablet, iOS keyboard emulated via `installKeyboard` / `setKeyboard` (`touch.ts`) |
 | `scroll-desktop-chromium` / `-firefox` / `-webkit` | 1280×800 (the spec sets its own sizes) | runs `scroll.spec.ts` only |
 
 The functional projects (first five) ignore `touch/**` and `scroll.spec.ts`; each of the new projects runs only its own specs (`testMatch` in `playwright.config.ts`). CI runs every project as its own matrix job; `pages.yml` deploys only after the CI workflow succeeded on `main`.
@@ -83,7 +84,7 @@ Helpers
 - `snapshot.ts`: `snapshot(seed)` / `snapshotJson` build sync/backup files (any tables + settings), `TEACHER` = a small Turkish-named account. `integritySeed(lang)` + `FIGURES` = the hand-computed account behind `data-integrity.spec.ts` (block lessons, per-student and whole-group billing, a no-show, an archived student, a moved and a cancelled session…); its comment shows the arithmetic, and `src/features/money/__tests__/integrityFixture.test.ts` checks the figures against the engine, so change both together.
 - `quality.ts`: `expectNoOverflow`, `expectAccessible` (axe, serious/critical only), `expectQuality` (both), `expectStable(page, action)` (layout shift < 0.02; Chromium only, counts shifts right after input too), `shiftTotal`.
 
-- `touch.ts` (touch projects): `tap(loc)` / `tapAt(page, point, loc)` assert via `elementFromPoint` that the touch lands on the target, never `force`; `tapChoice(radio)` (label tile); `doubleTapAt(page, point, gapMs)`; `drag(page, from, to)` (CDP touch swipe, Chromium only, returns `false` elsewhere); `tapLog`, `tapClose`, `route(page)`, `hasSidebar(page)`, `tabBar(page)`, `isTextEntryFocused(page)` (keyboard raised?), `expectTargetSize` (axe `wcag22aa`).
+- `touch.ts` (touch projects): `tap(loc)` / `tapAt(page, point, loc)` assert via `elementFromPoint` that the touch lands on the target, never `force`; `tapChoice(radio)` (label tile); `doubleTapAt(page, point, gapMs)`; `drag(page, from, to)` (CDP touch swipe, Chromium only, returns `false` elsewhere); `tapLog`, `tapClose`, `route(page)`, `hasSidebar(page)`, `tabBar(page)`, `isTextEntryFocused(page)` (keyboard raised?), `installKeyboard(page)` + `setKeyboard(page, kb, top)` (iOS keyboard: shrinks/pans `visualViewport` only; a Playwright viewport resize is the Android behaviour), `expectTargetSize` (axe `wcag22aa`).
 - `quality.ts` `expectControls(page, label, { scope, minSize, minFont })`: scrolls every control into view and checks it can be hit, is >= `minSize` px (44 on touch) and text inputs are >= `minFont` (16, else iOS zooms). Used by the touch layout sweep and the desktop hit sweep.
 - `scroll.ts` (desktop scrolling): `expectScrollable(page, region)` (the wheel moves only that region, down to its last child, document `scrollTop` 0 and not overflowing), `expectKeyboardScroll(page, region, label, { click })` (`click: false` = PageDown right after navigating, no click), `expectShellStill`, `expectDocumentStill`, `wheelAt`, `scrollState`. Use `toBeInViewport()`, not `toBeVisible()`, for toolbars: a toolbar can be "visible" and scrolled out of the window.
 - `app.seedBulk()` = sample data + `bulkSeed()` (`snapshot.ts`): 60 students (`bs-N`), 8 groups (`bg-N`), 180 lessons (`bs-0` has 60 + its share), 40 payments, restored through Settings. `app.restore(seed)` merges any seed.

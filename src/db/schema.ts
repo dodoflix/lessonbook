@@ -84,6 +84,12 @@ export interface Lesson extends Synced {
    * (charge = rate_cents × lesson_count). null = hourly: `rate_cents` is per hour.
    */
   lesson_count: number | null;
+  /**
+   * Group lessons: the group's billing mode when the lesson was logged (snapshot like `rate_cents`, so switching a
+   * group's mode never re-prices history). null = individual lesson, or a row synced from an app version that predates
+   * the column; readers then fall back to the group's current mode.
+   */
+  billing: GroupBilling | null;
 }
 
 /** id = `${lesson_id}:${student_id}` */
@@ -180,7 +186,7 @@ export const COLUMNS: { [T in TableName]: readonly Exclude<keyof Rows[T], keyof 
   students: ['name', 'subject', 'color', 'rate_cents', 'guardian_name', 'guardian_contact', 'contact', 'notes', 'archived', 'created_at', 'avatar'],
   groups: ['name', 'subject', 'color', 'rate_cents', 'billing', 'notes', 'archived', 'created_at'],
   group_members: ['group_id', 'student_id'],
-  lessons: ['date', 'start_time', 'duration_min', 'student_id', 'group_id', 'topic', 'notes', 'homework', 'homework_status', 'status', 'billable', 'rate_cents', 'created_at', 'event_key', 'lesson_count'],
+  lessons: ['date', 'start_time', 'duration_min', 'student_id', 'group_id', 'topic', 'notes', 'homework', 'homework_status', 'status', 'billable', 'rate_cents', 'created_at', 'event_key', 'lesson_count', 'billing'],
   attendance: ['lesson_id', 'student_id', 'status'],
   syllabus_items: ['student_id', 'group_id', 'title', 'position', 'covered_on', 'lesson_id', 'created_at'],
   assessments: ['student_id', 'date', 'title', 'score', 'max_score', 'notes'],
@@ -236,4 +242,9 @@ export const MIGRATIONS: string[] = [
   CREATE INDEX lessons_event ON lessons(event_key);
   `,
   `ALTER TABLE lessons ADD COLUMN lesson_count INTEGER;`,
+  // Backfill from the group's current mode: the best truth left for lessons logged before the snapshot existed.
+  `
+  ALTER TABLE lessons ADD COLUMN billing TEXT;
+  UPDATE lessons SET billing = (SELECT g.billing FROM groups g WHERE g.id = lessons.group_id) WHERE group_id IS NOT NULL;
+  `,
 ];

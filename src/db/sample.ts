@@ -150,6 +150,7 @@ export async function loadSampleData(): Promise<void> {
           billable: status === 'cancelled' ? (0 as const) : (1 as const),
           rate_cents: rate,
           lesson_count: null, // sample rates are hourly
+          billing: w.group !== undefined ? GROUPS[w.group].billing : null,
         };
         // Homework set last time gets its verdict at this lesson.
         const prev = entry.lessons.at(-1);
@@ -171,7 +172,7 @@ export async function loadSampleData(): Promise<void> {
             await save('attendance', { id: `${id}:${studentIds[m]}`, lesson_id: id, student_id: studentIds[m], status: s });
           }
         }
-        for (const c of lessonCharges({ ...lesson, rate_cents: rate }, { billing: w.group !== undefined ? GROUPS[w.group].billing : undefined, attendance })) {
+        for (const c of lessonCharges({ ...lesson, rate_cents: rate }, { attendance })) {
           const k = c.studentId ?? c.groupId!;
           const cur = billed.get(k) ?? { account: c.studentId ? { studentId: c.studentId } : { groupId: c.groupId! }, cents: 0 };
           cur.cents += c.cents;

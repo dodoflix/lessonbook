@@ -138,6 +138,25 @@ export async function firstStudentId(app: App) {
   return id;
 }
 
+/**
+ * iOS/iPadOS keyboard emulation. Safari leaves the layout viewport alone and only shrinks (and may pan) `visualViewport`; a
+ * Playwright viewport resize is the Android behaviour. Call before navigating (init script), then `setKeyboard(page, 380)`.
+ * `top` = how far Safari panned the visual viewport to reveal a field. The app reads `visualViewport` only through height,
+ * offsetTop, scale and its resize/scroll events, which is all this fake provides.
+ */
+export const installKeyboard = (page: Page) =>
+  page.addInitScript(`(() => {
+    const t = new EventTarget();
+    const st = { h: window.innerHeight, top: 0 };
+    const vv = { get width() { return window.innerWidth; }, get height() { return st.h; }, get offsetTop() { return st.top; }, offsetLeft: 0, pageTop: 0, pageLeft: 0, scale: 1,
+      addEventListener: (...a) => t.addEventListener(...a), removeEventListener: (...a) => t.removeEventListener(...a) };
+    Object.defineProperty(window, 'visualViewport', { get: () => vv, configurable: true });
+    window.__keyboard = (kb, top) => { st.h = window.innerHeight - kb - top; st.top = top; t.dispatchEvent(new Event('resize')); t.dispatchEvent(new Event('scroll')); };
+  })();`);
+
+/** Raise the emulated keyboard (`kb` px tall; 0 = down) with the visual viewport panned `top` px. */
+export const setKeyboard = (page: Page, kb: number, top = 0) => page.evaluate(([k, t]) => (window as unknown as { __keyboard(kb: number, top: number): void }).__keyboard(k, t), [kb, top]);
+
 /** Focus lands in a text-entry control: on a phone that raises the keyboard. */
 export const isTextEntryFocused = (page: Page) =>
   page.evaluate(() => {

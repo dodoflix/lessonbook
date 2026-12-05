@@ -1,5 +1,4 @@
-/** Pure builders for CSV exports and the printable statement. No platform imports so they are testable. */
-import type { Lesson } from "@/db/schema";
+/** Pure builders for CSV text and the printable statement. No platform imports so they are testable. */
 import { type Account, type Range, accountKey } from "@/domain/charges";
 import { formatDuration, formatMoney } from "@/domain/money";
 import { PAYDAY_AUTO } from "@/domain/payday";
@@ -15,88 +14,17 @@ export const METHODS = ["cash", "transfer", "card", "other"] as const;
 export const methodLabel = (m: string) =>
   m === "payday" || m === PAYDAY_AUTO ? t("money.payday.title") : (METHODS as readonly string[]).includes(m) ? t(`money.methods.${m}`) : m;
 
-/** RFC 4180 quoting; text starting with = + - @ gets a leading apostrophe so spreadsheets don't run it as a formula. */
-export function toCsv(rows: Cell[][]): string {
+/** RFC 4180 quoting with the chosen delimiter; text starting with = + - @ gets a leading apostrophe so spreadsheets don't run it as a formula (a plain number, even a negative one, is not text). */
+export function toCsv(rows: Cell[][], delimiter = ","): string {
   const cell = (v: Cell) => {
     if (typeof v === "number") return String(v);
-    const s = /^[=+\-@\t\r]/.test(v) ? `'${v}` : v;
-    return /[",\r\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
+    const s = /^[=+\-@\t\r]/.test(v) && !/^-?\d+(?:[.,]\d+)?$/.test(v) ? `'${v}` : v;
+    return s.includes(delimiter) || /["\r\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
   };
-  return rows.map((r) => r.map(cell).join(",")).join("\r\n") + "\r\n";
+  return rows.map((r) => r.map(cell).join(delimiter)).join("\r\n") + "\r\n";
 }
 
-const inRange = (date: string, r: Range) => date >= r.from && date <= r.to;
-const money = (cents: number) => (cents / 100).toFixed(2);
-const lessonName = (ledger: Ledger, l: Lesson) =>
-  l.student_id
-    ? (ledger.students.get(l.student_id)?.name ?? "")
-    : (ledger.groups.get(l.group_id ?? "")?.name ?? "");
-const payerName = (ledger: Ledger, p: Ledger["payments"][number]) =>
-  p.student_id || p.group_id
-    ? accountInfo(
-        ledger,
-        p.student_id ? { studentId: p.student_id } : { groupId: p.group_id! },
-      ).name
-    : t("money.payday.title");
-
-export function lessonsCsv(ledger: Ledger, range: Range): string {
-  const rows: Cell[][] = [
-    [
-      t("money.csv.date"),
-      t("money.csv.time"),
-      t("money.csv.who"),
-      t("money.csv.topic"),
-      t("money.csv.duration"),
-      t("money.csv.lessons"),
-      t("money.csv.rate"),
-      t("money.csv.amount"),
-      t("money.csv.status"),
-    ],
-  ];
-  for (const l of ledger.lessons.filter((x) => inRange(x.date, range))) {
-    const amount = ledger.charges[l.id].reduce((sum, c) => sum + c.cents, 0);
-    const status = t(`money.status.${l.status}`);
-    rows.push([
-      l.date,
-      l.start_time ?? "",
-      lessonName(ledger, l),
-      l.topic,
-      l.duration_min,
-      l.lesson_count ?? "",
-      money(l.rate_cents),
-      money(amount),
-      l.billable || l.status === "cancelled"
-        ? status
-        : t("money.csv.notBilled", { status }),
-    ]);
-  }
-  return toCsv(rows);
-}
-
-export function paymentsCsv(ledger: Ledger, range: Range): string {
-  const rows: Cell[][] = [
-    [
-      t("money.csv.date"),
-      t("money.csv.from"),
-      t("money.csv.amount"),
-      t("money.csv.method"),
-      t("money.csv.note"),
-    ],
-  ];
-  for (const p of [...ledger.payments]
-    .reverse()
-    .filter((x) => inRange(x.date, range)))
-    rows.push([
-      p.date,
-      payerName(ledger, p),
-      money(p.amount_cents),
-      methodLabel(p.method),
-      p.note,
-    ]);
-  return toCsv(rows);
-}
-
-const esc = (s: string) =>
+export const esc = (s: string) =>
   s.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 const day = formatDate;
 

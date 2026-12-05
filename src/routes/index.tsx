@@ -2,6 +2,7 @@ import { Route } from 'react-router';
 
 import { Avatar } from './avatar';
 import { Calendar } from './calendar';
+import { Export } from './export';
 import { GroupDetail } from './group-detail';
 import { GroupForm } from './group-form';
 import { Log } from './log';
@@ -39,5 +40,6 @@ export const modalRoutes = (
     <Route path="group-form" element={<GroupForm />} />
     <Route path="avatar" element={<Avatar />} />
     <Route path="report/:id" element={<Report />} />
+    <Route path="export" element={<Export />} />
   </>
 );

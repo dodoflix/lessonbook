@@ -137,8 +137,8 @@ export function integritySeed(lang: 'en' | 'tr'): Seed {
       lesson('l-ece-nov30', { date: '2026-11-30', start_time: '16:00', student_id: 's-ece', rate_cents: 5000, topic: 'Limit', event_key: 'sl-ece:2026-11-30', homework: 'Ödev 1', homework_status: 'missed' }),
       lesson('l-ali-dec1', { date: '2026-12-01', start_time: '17:00', duration_min: 90, student_id: 's-ali', rate_cents: 6000, topic: 'Kuvvet' }),
       lesson('l-ece-block', { date: '2026-12-02', start_time: '16:00', duration_min: 80, student_id: 's-ece', rate_cents: 2500, lesson_count: 2, topic: 'Türev' }),
-      lesson('l-9a-dec2', { date: '2026-12-02', start_time: '18:00', group_id: 'g-9a', rate_cents: 2000, topic: 'Üçgenler' }),
-      lesson('l-ielts-dec3', { date: '2026-12-03', start_time: '18:30', duration_min: 90, group_id: 'g-ielts', rate_cents: 8000, topic: 'Essay' }),
+      lesson('l-9a-dec2', { date: '2026-12-02', start_time: '18:00', group_id: 'g-9a', billing: 'per_student', rate_cents: 2000, topic: 'Üçgenler' }),
+      lesson('l-ielts-dec3', { date: '2026-12-03', start_time: '18:30', duration_min: 90, group_id: 'g-ielts', billing: 'group', rate_cents: 8000, topic: 'Essay' }),
       lesson('l-can-noshow', { date: '2026-12-03', start_time: '15:00', student_id: 's-can', rate_cents: 4000, status: 'no_show' }),
       lesson('l-ali-cancel', { date: '2026-12-03', start_time: '17:00', student_id: 's-ali', rate_cents: 6000, status: 'cancelled', billable: 0 }),
       lesson('l-ece-today', { date: '2026-12-04', student_id: 's-ece', rate_cents: 5000, topic: 'İntegral' }), // untimed

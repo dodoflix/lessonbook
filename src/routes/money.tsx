@@ -8,8 +8,7 @@ import { isPaydayId, openPeriod } from '@/domain/payday';
 import { accountInfo, useLedger } from '@/features/money/balance';
 import { paydayDates } from '@/features/money/payday';
 import { buckets, type Period, periodLabel, rangeOf, shift } from '@/features/money/periods';
-import { lessonsCsv, methodLabel, paymentsCsv, statementHtml } from '@/features/money/report';
-import { shareCsv } from '@/features/money/share';
+import { methodLabel, statementHtml } from '@/features/money/report';
 import { useLeaving } from '@/features/money/useLeaving';
 import { LockButton, LockedState } from '@/features/privacy/Lock';
 import { useEarningsLock } from '@/features/privacy/lock';
@@ -39,7 +38,7 @@ export function Money() {
     </>
   );
 
-  // Locked: nothing below renders, so totals, the chart, statements and CSV exports all stay out of reach.
+  // Locked: nothing below renders, so totals, the chart, statements and exports all stay out of reach.
   if (locked) {
     return (
       <Screen title={t('common.tabs.earnings')} section="money" actions={actions}>
@@ -253,8 +252,7 @@ export function Money() {
 
       <Section title={t('money.export.title')} icon="download" tint="money">
         <Row wrap>
-          <Button icon="download" label={t('money.export.lessonsCsv')} onClick={() => shareCsv(`${t('money.export.lessonsFile')}-${range.from}_${range.to}.csv`, lessonsCsv(ledger, range))} />
-          <Button icon="download" label={t('money.export.paymentsCsv')} onClick={() => shareCsv(`${t('money.export.paymentsFile')}-${range.from}_${range.to}.csv`, paymentsCsv(ledger, range))} />
+          <Button icon="download" label={t('money.export.action')} onClick={() => openModal(`/export?from=${range.from}&to=${range.to}`)} />
         </Row>
       </Section>
     </Screen>

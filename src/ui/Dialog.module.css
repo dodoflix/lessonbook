@@ -1,11 +1,14 @@
 /*
  * Shared modal chrome for Sheet and Picker: a native <dialog> opened with showModal() (focus trap, inert
- * background, Esc and top-layer for free). Phone: bottom sheet with a grab handle (swipe down closes), lifted by
- * the on-screen keyboard (--kb, set from visualViewport). >= 768px: centered card.
+ * background, Esc and top-layer for free). Phone: bottom sheet with a grab handle (swipe down closes). >= 768px: centered card.
+ * iOS/iPadOS ignore interactive-widget and only shrink/pan the *visual* viewport, so Dialog.tsx publishes the part the keyboard covers
+ * (--kb) and how far the visual viewport is panned (--vv-top); the dialog's box is fitted between those two insets.
  */
+/* Safari scrolls the document itself when a field in a dialog gets focus; nothing behind a modal may move. */
+:global(html):has(.dialog[open]) { overflow: hidden; }
 .dialog {
-  --avail: calc(94dvh - var(--kb, 0px));
-  padding: 0; border: 0; margin: auto 0 var(--kb, 0px);
+  --avail: calc(94dvh - var(--kb, 0px) - var(--vv-top, 0px));
+  padding: 0; border: 0; margin: auto 0 var(--kb, 0px); inset-block-start: var(--vv-top, 0px);
   width: 100%; max-width: none; max-height: var(--avail);
   /* Never looks clipped: at least half the viewport (or whatever the keyboard leaves). */
   min-height: min(50dvh, var(--avail));
@@ -27,11 +30,17 @@
 [data-grab] { touch-action: none; }
 
 @media (min-width: 768px) {
-  .dialog { --avail: calc(88dvh - var(--kb, 0px)); margin: auto; translate: 0 calc(var(--kb, 0px) / -2); width: calc(100% - 32px); max-width: var(--sheet-w, 560px); min-height: 0; border-radius: var(--radius-xl); }
+  /* With the keyboard up, use what it leaves (24px air) instead of 88dvh minus the keyboard. */
+  .dialog { --avail: min(88dvh, calc(100dvh - var(--kb, 0px) - var(--vv-top, 0px) - 24px)); margin: auto; inset-block-end: var(--kb, 0px); width: calc(100% - 32px); max-width: var(--sheet-w, 560px); min-height: 0; border-radius: var(--radius-xl); }
   .dialog[open] { animation: pop var(--dur-3) var(--ease); }
   .dialog.closing { animation: pop-out var(--dur-2) var(--ease-in) forwards; }
   .stable { min-height: min(var(--avail), 800px); } /* .tall is phone-only: on desktop it takes the content's height */
   .handle { display: none; }
+}
+/* Touch tablets (iPad): a centred card, but as tall as a phone sheet so it is never a short strip and never jumps as content changes. */
+@media (min-width: 768px) and (pointer: coarse) {
+  .dialog { min-height: min(50dvh, var(--avail)); }
+  .stable, .tall { min-height: min(var(--avail), 900px); } /* Add details on the student form needs ~850px */
 }
 .compact { min-height: 0; }
 

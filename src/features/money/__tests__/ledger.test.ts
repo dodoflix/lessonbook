@@ -4,14 +4,18 @@
  * bars, Today's week chip, the CSV exports and the printable statement must all tell the same story.
  */
 import type { Attendance, Group, GroupBilling, Lesson, LessonStatus, Payment, Student } from '@/db/schema';
-import { accountKey, earnedIn, summarize } from '@/domain/charges';
+import { type Account, accountKey, earnedIn, summarize } from '@/domain/charges';
 import { addDays, endOfMonth, startOfMonth, startOfWeek } from '@/domain/dates';
 import { formatMoney } from '@/domain/money';
 import { weekSummary } from '@/features/capture/schedule';
 
 import { allTime, buildLedger, type Ledger } from '../balance';
 import { buckets, type Period, rangeOf, shift } from '../periods';
-import { lessonsCsv, paymentsCsv, statementHtml } from '../report';
+import { csvText, jsonText } from '../export/files';
+import { buildExport } from '../export/tables';
+import { xlsx } from '../export/xlsx';
+import { statementHtml } from '../report';
+import { readXlsx } from './unzip';
 
 const base = { updated_at: '', deleted: 0 as const };
 
@@ -51,6 +55,7 @@ function world(seed: number) {
       student_id: isGroup ? null : owner, group_id: isGroup ? owner : null, topic: '', notes: '', homework: '', homework_status: null,
       status, billable: r() < 0.85 ? 1 : 0, rate_cents: pick([0, 1999, 2500, 3333, 4000, 6050]), created_at: '', event_key: null,
       lesson_count: r() < 0.4 ? pick([1, 2, 3, 5]) : null,
+      billing: isGroup ? pick<GroupBilling | null>([null, 'group', 'per_student']) : null, // own mode, often not the group's current one; null = synced from an older app
     };
     lessons.push(l);
     if (owner === 'gp' && r() < 0.8) for (const m of members.filter((x) => x.group_id === 'gp')) attendance.push({ lesson_id: l.id, student_id: m.student_id, status: pick(['present', 'present', 'late', 'absent', 'excused'] as const) });
@@ -76,7 +81,7 @@ function expectedCharges(w: W, l: Lesson): Map<string, number> {
   const cents = l.lesson_count !== null ? l.rate_cents * l.lesson_count : Math.round((l.rate_cents * l.duration_min) / 60);
   if (l.student_id) return out.set(`s:${l.student_id}`, cents);
   const g = w.groups.find((x) => x.id === l.group_id)!;
-  if (g.billing === 'group') return out.set(`g:${g.id}`, cents);
+  if ((l.billing ?? g.billing) === 'group') return out.set(`g:${g.id}`, cents);
   const rows = w.attendance.filter((a) => a.lesson_id === l.id);
   const who = rows.length ? rows.filter((a) => a.status === 'present' || a.status === 'late').map((a) => a.student_id) : w.members.filter((m) => m.group_id === g.id).map((m) => m.student_id);
   for (const s of who) out.set(`s:${s}`, cents);
@@ -149,18 +154,56 @@ describe.each(SEEDS)('random ledger #%i', (seed) => {
       expect(week).toEqual({ count: s.lessons, minutes: s.minutes, cents: s.billedCents });
     });
 
-    it('the lessons CSV lists the range’s lessons and its amounts add up to Earnings', () => {
-      const rows = lessonsCsv(ledger, range).trim().split('\r\n').slice(1);
-      expect(rows).toHaveLength(inRange.length);
-      const cents = sum(rows.map((r) => Math.round(Number(r.split(',')[7]) * 100)));
-      expect(cents).toBe(earned);
+    it('every export format lists the range’s lessons and payments, and their amounts add up to Earnings and Received', () => {
+      const exp = buildExport(ledger, { what: 'all', range, balances: true });
+      const [lessonsTable, paymentsTable, summaryTable] = exp.tables;
+      const expected = w.payments.filter((p) => inside(p.date, range));
+      expect(lessonsTable.rows).toHaveLength(inRange.length);
+      expect(paymentsTable.rows).toHaveLength(expected.length);
+      const cents = (rows: (string | number | null)[][], at: number) => sum(rows.map((r) => Number(r[at])));
+      const received = sum(expected.map((p) => p.amount_cents));
+      expect(cents(lessonsTable.rows, 7)).toBe(earned);
+      expect(cents(paymentsTable.rows, 2)).toBe(received);
+      expect(cents(summaryTable.rows, 4)).toBe(earned); // billed per student and group
+      expect(cents(summaryTable.rows, 5)).toBe(sum(expected.filter((p) => p.student_id || p.group_id).map((p) => p.amount_cents))); // a payday payment is nobody's
+      expect(exp.figures).toMatchObject({ billedCents: earned, receivedCents: received, lessons: lessonTally });
+
+      // CSV in both flavours: the amount column parsed back (a comma-decimal file reads the same after swapping the mark).
+      const csv = (table: typeof lessonsTable, d: ',' | ';', at: number) => csvText(table, d).trim().split('\r\n').slice(1).map((r) => Math.round(Number(r.split(d)[at].replace(',', '.')) * 100));
+      for (const d of [',', ';'] as const) {
+        expect(csv(lessonsTable, d, 7).length).toBe(inRange.length);
+        expect(sum(csv(lessonsTable, d, 7))).toBe(earned);
+        expect(sum(csv(paymentsTable, d, 2))).toBe(received);
+      }
+
+      // JSON: cents are the same integers.
+      const json = JSON.parse(jsonText(exp, { currency: 'USD', delimiter: ',', period: range, exportedAt: '', stem: '' }));
+      expect(sum(json.lessons.map((l: { amountCents: number }) => l.amountCents))).toBe(earned);
+      expect(sum(json.payments.map((p: { amountCents: number }) => p.amountCents))).toBe(received);
+
+      // Excel: numbers in units, so the cells add up to the same totals.
+      const [sheetL, sheetP] = readXlsx(xlsx(exp.tables, 'USD'));
+      const units = (rows: (string | number | null)[][], at: number) => Math.round(sum(rows.slice(1).map((r) => Number(r[at]))) * 100);
+      expect(sheetL.rows).toHaveLength(inRange.length + 1);
+      expect(units(sheetL.rows, 7)).toBe(earned);
+      expect(units(sheetP.rows, 2)).toBe(received);
     });
 
-    it('the payments CSV lists the range’s payments and adds up to Received', () => {
-      const rows = paymentsCsv(ledger, range).trim().split('\r\n').slice(1);
-      const expected = w.payments.filter((p) => inside(p.date, range));
-      expect(rows).toHaveLength(expected.length);
-      expect(sum(rows.map((r) => Math.round(Number(r.split(',')[2]) * 100)))).toBe(sum(expected.map((p) => p.amount_cents)));
+    it('one student’s or group’s export adds up to their own lessons, payments and balance', () => {
+      const accounts = summarize(ledger.lessons, ledger.charges, ledger.payments, range).accounts;
+      const owners: Account[] = [...w.students.map((s) => ({ studentId: s.id })), ...w.groups.map((g) => ({ groupId: g.id }))];
+      for (const owner of owners) {
+        const key = accountKey(owner);
+        const a = accounts.find((x) => accountKey(x.account) === key);
+        const [lessonsTable, paymentsTable, summaryTable] = buildExport(ledger, { what: 'all', range, owner, balances: true }).tables;
+        // A student is charged their share of every lesson; a group's lessons are everything those lessons earned.
+        const billed = sum(inRange.filter((l) => (owner.groupId ? l.group_id === owner.groupId : true)).map((l) => (owner.groupId ? sum([...expectedCharges(w, l).values()]) : (expectedCharges(w, l).get(key) ?? 0))));
+        expect(sum(lessonsTable.rows.map((r) => Number(r[7]))), `${key} lessons`).toBe(billed);
+        if (owner.studentId) expect(billed, key).toBe(a?.billedCents ?? 0);
+        expect(sum(paymentsTable.rows.map((r) => Number(r[2]))), `${key} payments`).toBe(a?.receivedCents ?? 0);
+        // The balance belongs to an account: a group billed per student has none.
+        expect(summaryTable.rows.map((r) => [r[4], r[5], r[6]]), key).toEqual([[billed, a?.receivedCents ?? 0, a ? a.balanceCents : owner.groupId ? null : 0]]);
+      }
     });
 
     if (period) {

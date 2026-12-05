@@ -1,7 +1,7 @@
 // Touch: the kit controls, tapped at their label, thumb, edge and hit-area limits.
 import { exact, has } from '../app';
 import { expect, test } from '../fixtures';
-import { pickOwner } from '../flows';
+import { confirmChange, pickOwner } from '../flows';
 import { expectOn } from '../ui';
 import { box, centre, hitAt, tap, tapAt, tapLog } from '../touch';
 
@@ -76,6 +76,7 @@ test('Select: opens a picker, a tapped option sticks and is the one highlighted 
   const picked = options.nth(2);
   const text = (await picked.innerText()).split('\n')[0];
   await tap(picked);
+  await confirmChange(app); // the Settings picker is the currency, which asks before relabelling amounts
   await expect(app.dialogs).toHaveCount(0);
   await expect(trigger).toContainText(text);
   await tap(trigger);

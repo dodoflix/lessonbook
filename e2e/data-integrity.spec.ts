@@ -9,7 +9,8 @@ import { readFileSync } from 'node:fs';
 import type { Locator } from '@playwright/test';
 
 import { App, exact, has } from './app';
-import { openLog, saveSheet } from './flows';
+import { exportFile, openExport } from './exports';
+import { closeSheet, confirmChange, openLog, saveSheet } from './flows';
 import { expect, test } from './fixtures';
 import { addDays, date, esc, money, parseCsv, time, weekday } from './format';
 import { type Lang, TAGS } from './i18n';
@@ -325,14 +326,14 @@ for (const locale of ['en-US', 'tr-TR'] as const) {
       });
       await app.go('money');
       const m = (c: number) => money(c, cur(lang), lang);
-      const download = async (button: string) => {
-        const [file] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: exact(button) }).click()]);
-        return readFileSync(await file.path(), 'utf8');
+      const download = async (what: 'lessons' | 'payments') => {
+        await openExport(app);
+        return (await exportFile(app, { what, format: 'csv', delimiter: 'comma' })).text;
       };
       const cents = (s: string) => Math.round(Number(s) * 100);
 
       // Lessons: every December lesson with its own amount; the column adds up to the Earned figure.
-      const lessons = parseCsv(await download(t('money.export.lessonsCsv'))).slice(1).map((r) => r.slice(0, 9));
+      const lessons = parseCsv(await download('lessons')).slice(1).map((r) => r.slice(0, 9));
       const done = t('money.status.done');
       expect(lessons).toEqual([
         ['2026-12-01', '17:00', 'Ali Çelik', 'Kuvvet', '90', '', '60.00', '90.00', done],
@@ -347,7 +348,7 @@ for (const locale of ['en-US', 'tr-TR'] as const) {
       expect(lessons.reduce((s, r) => s + cents(r[7]), 0)).toBe(FIGURES.december.earned);
 
       // Payments: same five rows as the list, adding up to Received.
-      const pays = parseCsv(await download(t('money.export.paymentsCsv'))).slice(1).map((r) => r.slice(0, 5)).sort((a, b) => `${a[0]}${a[1]}`.localeCompare(`${b[0]}${b[1]}`));
+      const pays = parseCsv(await download('payments')).slice(1).map((r) => r.slice(0, 5)).sort((a, b) => `${a[0]}${a[1]}`.localeCompare(`${b[0]}${b[1]}`));
       expect(pays).toEqual([
         ['2026-12-01', 'Elif Demir', '10.00', t('money.methods.cash'), ''],
         ['2026-12-02', 'Ece Şahin', '20.00', t('money.methods.cash'), ''],
@@ -462,6 +463,54 @@ for (const locale of ['en-US', 'tr-TR'] as const) {
       const owing = section(app, 'money.owes.title').getByRole('link');
       await expect(owing.filter({ hasText: 'Can Öz' })).toContainText(m(11417)); // unchanged
       await expect(stat(app, 'money.summary.earned')).toContainText(m(FIGURES.december.earned));
+    });
+
+    test('Switching a group to per-student billing leaves every past balance alone and bills only the lessons logged afterwards', async ({ app, t, lang, page }) => {
+      const m = (c: number) => money(c, cur(lang), lang);
+      const owing = () => section(app, 'money.owes.title').getByRole('link');
+      const expectOwed = async (rows: Record<string, number>, earned: number) => {
+        await app.go('money');
+        await section(app, 'money.owes.title').getByRole('button', { name: has(t('ui.more', { count: 6 })) }).click();
+        for (const [name, cents] of Object.entries(rows)) await expect(owing().filter({ hasText: name })).toContainText(m(cents));
+        await expect(stat(app, 'money.summary.earned')).toContainText(m(earned));
+      };
+      const openIelts = async () => {
+        await app.go('students');
+        await pickRadio(page.getByRole('radio', { name: exact(t('people.list.groups')) }));
+        await page.getByRole('link', { name: has('IELTS Akşam') }).first().click();
+        await expect(page.getByRole('heading', { level: 1, name: 'IELTS Akşam' })).toBeVisible();
+      };
+
+      await openIelts();
+      await page.getByRole('button', { name: exact(t('common.actions.edit')) }).first().click();
+      await app.sheet.getByRole('button', { name: exact(t('people.form.more')) }).click();
+      await expect(app.sheet.getByText(t('people.form.billingChange'))).toHaveCount(0);
+      await pickRadio(app.sheet.getByRole('radio', { name: exact(t('people.form.billingEach')) }));
+      await expect(app.sheet.getByText(t('people.form.billingChange'))).toBeVisible(); // the notice appears with the choice
+      await app.sheet.getByRole('button', { name: exact(t('common.actions.save')) }).click();
+      await expect(page.locator('dialog[role="alertdialog"][open]').getByText(t('people.form.billingChange'))).toBeVisible();
+      await confirmChange(app, t('people.form.billingChangeConfirm'));
+      await expect(app.sheet).toHaveCount(0);
+      // The group still owes for what it was billed as a whole; nobody else was re-priced.
+      await expect(main(app).last().getByText(t('people.balance.line', { billed: m(12000), paid: m(5000) }))).toBeVisible();
+      await expectOwed({ 'IELTS Akşam': 7000, 'Ali Çelik': 9000, 'Can Öz': 11417 }, FIGURES.december.earned);
+
+      // Opening the old lesson still shows it billed to the group as a whole.
+      await app.go('students');
+      await pickRadio(page.getByRole('radio', { name: exact(t('people.list.students')) }));
+      await page.getByRole('link', { name: has('Can Öz') }).first().click();
+      await main(app).last().getByRole('button', { name: has('Essay') }).click();
+      await expect(app.sheet.getByRole('button', { name: has(t('capture.log.summary', { duration: dur(90, lang), rate: m(8000), total: m(12000) })) })).toBeVisible();
+      await closeSheet(app);
+
+      // A lesson logged now is billed per student: Ali and Can pay 80.00 each, the group nothing more.
+      await openLog(app);
+      await app.sheet.getByRole('button', { name: exact(t('capture.owner.search')) }).click();
+      await page.locator('dialog[open]').last().getByRole('combobox').fill('IELTS');
+      await page.locator('dialog[open]').last().getByRole('option', { name: has('IELTS Akşam') }).first().click();
+      await expect(app.sheet.getByRole('button', { name: has(t('capture.log.summaryPerStudent', { count: 2, duration: dur(60, lang), rate: m(8000), total: m(16000) })) })).toBeVisible();
+      await saveSheet(app);
+      await expectOwed({ 'IELTS Akşam': 7000, 'Ali Çelik': 17000, 'Can Öz': 19417 }, FIGURES.december.earned + 16000);
     });
 
     test('Backup: a second device restoring the exported file reads exactly the same numbers', async ({ app, t, lang, page, newDevice }) => {

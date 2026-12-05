@@ -3,7 +3,7 @@ import { exact, has } from '../app';
 import { pickOwner } from '../flows';
 import { expect, test } from '../fixtures';
 import { settle } from '../quality';
-import { box, centre, closeButton, doubleTapAt, drag, firstStudentId, hitAt, historyLength, isTextEntryFocused, route, tap, tapAt, tapLog } from '../touch';
+import { box, centre, closeButton, doubleTapAt, drag, firstStudentId, hitAt, historyLength, installKeyboard, isTextEntryFocused, route, setKeyboard, tap, tapAt, tapLog } from '../touch';
 
 test.beforeEach(async ({ app }) => {
   await app.seedSample();
@@ -161,4 +161,110 @@ test.describe('with the keyboard up (viewport shrunk to 420 px)', () => {
       expect(b.y + b.height, `${path}: sheet bottom`).toBeLessThanOrEqual(420 + 1);
     }
   });
+});
+
+// iPad: >= 768 wide gets a centred card, but the pointer is coarse and the keyboard is iOS's (visual viewport only).
+test.describe('tablet: centred dialogs', () => {
+  test.beforeEach(({ isPhone }) => {
+    test.skip(isPhone, 'tablet widths only');
+  });
+
+  const KEYBOARD = 380;
+
+  test('every sheet opens tall enough, inside the screen, with a centred title; the page behind never scrolls', async ({ page, app, t }) => {
+    const id = await firstStudentId(app);
+    const vp = page.viewportSize()!;
+    for (const { path, save } of SHEETS(id, t)) {
+      await app.open(path);
+      await expect(app.sheet, path).toBeVisible();
+      await settle(page);
+      const b = await box(app.sheet);
+      expect(b.y, `${path}: top`).toBeGreaterThanOrEqual(0);
+      expect(b.y + b.height, `${path}: bottom`).toBeLessThanOrEqual(vp.height);
+      expect(b.height, `${path}: not a short strip`).toBeGreaterThanOrEqual(vp.height * 0.5 - 1);
+      const title = await box(app.sheet.locator('header > :nth-child(2)'));
+      expect(Math.abs(title.x + title.width / 2 - (b.x + b.width / 2)), `${path}: title centred`).toBeLessThanOrEqual(2);
+      if (save) await expect(app.sheet.getByRole('button', { name: exact(save) }), `${path}: primary action`).toBeInViewport({ ratio: 1 });
+      expect(await page.evaluate(() => (scrollTo(0, 500), scrollY)), `${path}: document scrolled behind the dialog`).toBe(0);
+    }
+  });
+
+  test('the PIN and Delete data dialogs are whole, tall enough, and reachable with the keyboard up', async ({ page, app, t }) => {
+    await installKeyboard(page);
+    await app.open('settings');
+    const { height: ih } = page.viewportSize()!;
+    const check = async (label: string, kb: number) => {
+      await expect(app.sheet, label).toBeVisible();
+      await setKeyboard(page, kb);
+      await settle(page);
+      const b = await box(app.sheet);
+      expect(b.y, `${label}: top`).toBeGreaterThanOrEqual(0);
+      expect(b.y + b.height, `${label}: bottom`).toBeLessThanOrEqual(ih - kb + 1);
+      expect(b.height, `${label}: sheet height`).toBeGreaterThanOrEqual(Math.min(ih * 0.5, ih - kb - 24) - 1);
+      await expect(closeButton(app), `${label}: close`).toBeInViewport({ ratio: 1 });
+    };
+    await page.getByRole('switch', { name: has(t('privacy.toggle')) }).scrollIntoViewIfNeeded();
+    await tap(page.getByRole('switch', { name: has(t('privacy.toggle')) }));
+    await check('PIN', 0);
+    await check('PIN with keyboard', 380);
+    await tap(closeButton(app));
+    await expect(app.dialogs).toHaveCount(0);
+    await setKeyboard(page, 0);
+    const erase = page.getByRole('button', { name: exact(t('settings.erase.open')) });
+    await erase.scrollIntoViewIfNeeded();
+    await tap(erase);
+    await check('Delete data', 0);
+    await tap(app.sheet.getByRole('button', { name: exact(t('settings.erase.device.choose')) }));
+    await check('Delete data, confirm step with keyboard', 380);
+  });
+
+  test('a form that grows (Add details) keeps its card edges still', async ({ page, app, t }) => {
+    await app.open('student-form');
+    await settle(page);
+    const before = await box(app.sheet);
+    await tap(app.sheet.getByRole('button', { name: has(t('people.form.more')) }));
+    await page.waitForTimeout(400);
+    const after = await box(app.sheet);
+    expect(after.y, 'top edge jumped').toBeCloseTo(before.y, 0);
+    expect(after.height, 'height changed').toBeCloseTo(before.height, 0);
+  });
+
+  for (const top of [0, 120]) {
+    test(`with the iOS keyboard up (${KEYBOARD} px${top ? `, Safari panned the page ${top} px` : ''}) the dialog fits the visible part and keeps header and primary action reachable`, async ({ page, app, t }) => {
+      await installKeyboard(page);
+      const id = await firstStudentId(app);
+      const ih = page.viewportSize()!.height;
+      const visible = { top, bottom: ih - KEYBOARD };
+      const inside = async (loc: typeof app.sheet, label: string, minShare = 0) => {
+        const b = await box(loc);
+        expect(b.y, `${label}: top`).toBeGreaterThanOrEqual(visible.top - 1);
+        expect(b.y + b.height, `${label}: bottom`).toBeLessThanOrEqual(visible.bottom + 1);
+        if (minShare) expect(b.height, `${label}: sheet height`).toBeGreaterThanOrEqual(Math.min(ih * 0.5, visible.bottom - visible.top - 24) * minShare - 1);
+      };
+      for (const { path, save } of SHEETS(id, t)) {
+        await app.open(path);
+        await expect(app.sheet, path).toBeVisible();
+        await setKeyboard(page, KEYBOARD, top);
+        await settle(page);
+        await inside(app.sheet, path, 1);
+        await inside(app.sheet.locator('header'), `${path}: header`);
+        await inside(closeButton(app), `${path}: close`);
+        if (save) await inside(app.sheet.getByRole('button', { name: exact(save) }), `${path}: primary action`);
+        // The body scrolls inside the card (its last child can be reached) instead of the card running under the keyboard.
+        const body = app.sheet.locator(':scope > [class*="_body_"]');
+        await body.evaluate((e) => (e.scrollTop = e.scrollHeight));
+        const last = await box(body.locator(':scope > *').last());
+        const bb = await box(body);
+        expect(last.y + last.height, `${path}: last item bottom after scrolling`).toBeLessThanOrEqual(bb.y + bb.height + 1);
+        expect(last.y + last.height, `${path}: last item reachable`).toBeGreaterThan(bb.y);
+      }
+      // A picker opened from a sheet gets the same treatment.
+      await app.open('log');
+      await setKeyboard(page, KEYBOARD, top);
+      await tap(app.sheet.getByRole('button', { name: exact(t('capture.owner.search')) }));
+      await expect(app.dialogs).toHaveCount(2);
+      await settle(page);
+      await inside(app.dialogs.last(), 'picker', 1);
+    });
+  }
 });

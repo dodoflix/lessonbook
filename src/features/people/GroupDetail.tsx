@@ -41,6 +41,8 @@ export function GroupDetail({ id }: { id: string }) {
   if (group === null) return <Screen section="students"><NotFound /></Screen>;
 
   const rateCents = resolveRate(null, group, defaultRateCents);
+  // Switching to per-student billing leaves earlier whole-group lessons on the group's own account, which stays visible and payable while it has history.
+  const groupAccount = group.billing === 'group' || !!(balance && (balance.billedCents || balance.paidCents));
   const billing = group.billing === 'group' ? t('people.group.billingGroup') : t('people.group.billingEach');
   const memberIds = members.map((m) => m.id);
   // Membership decides who is charged for the group's lessons, so with lessons on record taking someone out asks first.
@@ -56,17 +58,18 @@ export function GroupDetail({ id }: { id: string }) {
         avatar={<OwnerAvatar name={group.name} seed={group.id} color={group.color} size={72} group />}
         title={group.name}
         subtitle={[group.subject, group.archived ? t('people.archived') : ''].filter(Boolean).join(' · ')}
-        balance={group.billing === 'group' ? <BalanceLine balance={balance} /> : null}
+        balance={groupAccount ? <BalanceLine balance={balance} /> : null}
         summary={rateCents > 0 ? `${billing} · ${t('people.group.rate', { rate: f.money(rateCents, currency) })}` : billing}
         actions={
           <>
             <ActionTile primary icon="plus" label={t('common.logLesson')} onClick={() => openModal(`/log?groupId=${id}`)} />
-            {group.billing === 'group' && payMode !== 'payday' ? <ActionTile icon="credit-card" label={t('people.actions.payment')} onClick={() => openModal(`/payment?groupId=${id}`)} /> : null}
+            {groupAccount && payMode !== 'payday' ? <ActionTile icon="credit-card" label={t('people.actions.payment')} onClick={() => openModal(`/payment?groupId=${id}`)} /> : null}
             <ActionTile icon="edit-2" label={t('common.actions.edit')} onClick={() => openModal(`/group-form?id=${id}`)} />
           </>
         }
         secondary={
           <>
+            <ActionTile icon="download" label={t('money.export.title')} onClick={() => openModal(`/export?groupId=${id}`)} />
             {life.archived ? <ActionTile icon="rotate-ccw" label={t('people.actions.restore')} onClick={() => void life.restore()} /> : <ActionTile icon="archive" label={t('people.actions.archive')} onClick={() => void life.archive()} />}
             <ActionTile danger icon="trash-2" label={t('common.actions.delete')} disabled={!life.canDelete} hint={life.canDelete ? undefined : life.blockedReason} onClick={async () => (await life.remove()) && navigate('/students', { replace: true })} />
           </>

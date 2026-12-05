@@ -45,7 +45,7 @@ export function Dialog({
   onSubmit?: () => void;
   /** Card width in px on wide screens. */
   width?: number;
-  /** Minimum height so the card's edge never jumps as content changes; `'phone'` applies it on phones only. */
+  /** Minimum height so the card's edge never jumps as content changes; `'phone'` applies it on phones and touch tablets only (a mouse-driven desktop fits the content). */
   stable?: boolean | 'phone';
   /** Short content (a confirmation): no minimum height. */
   compact?: boolean;
@@ -73,9 +73,14 @@ export function Dialog({
     (isCoarse() ? d : (d.querySelector<HTMLElement>('[data-autofocus]') ?? d)).focus();
     const list = open;
     list.push(entry.current);
-    // iOS ignores interactive-widget: lift the sheet by what the keyboard covers (--kb) instead of letting it sit underneath.
+    // iOS ignores interactive-widget: fit the sheet into the visual viewport (what the keyboard covers, --kb, and how far Safari panned it, --vv-top).
     const vv = window.visualViewport;
-    const lift = () => vv && d.style.setProperty('--kb', `${vv.scale > 1.01 ? 0 : keyboardInset(window.innerHeight, vv)}px`);
+    const lift = () => {
+      if (!vv) return;
+      const zoomed = vv.scale > 1.01;
+      d.style.setProperty('--kb', `${zoomed ? 0 : keyboardInset(window.innerHeight, vv)}px`);
+      d.style.setProperty('--vv-top', `${zoomed ? 0 : Math.max(0, Math.round(vv.offsetTop))}px`);
+    };
     vv?.addEventListener('resize', lift);
     vv?.addEventListener('scroll', lift);
     lift();

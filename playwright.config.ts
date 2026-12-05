@@ -12,6 +12,7 @@ const touch = { reducedMotion: 'no-preference' } as const;
 const functional = { testIgnore: ['touch/**', 'scroll.spec.ts'] };
 const touchSpecs = { testMatch: 'touch/*.spec.ts' };
 const landscapeSpecs = { testMatch: ['touch/layout.spec.ts', 'touch/shell.spec.ts'] };
+const ipadSpecs = { testMatch: ['touch/sheets.spec.ts', 'touch/layout.spec.ts'] };
 const scrollSpecs = { testMatch: 'scroll.spec.ts' };
 
 // The suite runs against the production build under /lessonbook/ (`npm run build:e2e`), exactly as Pages serves it.
@@ -50,6 +51,9 @@ export default defineConfig({
     { name: 'android-touch', use: { ...devices['Pixel 7'], ...touch }, ...touchSpecs },
     { name: 'ios-landscape', use: { ...devices['iPhone 15 landscape'], viewport: { width: 932, height: 430 }, ...touch }, ...landscapeSpecs },
     { name: 'android-landscape', use: { ...devices['Pixel 7 landscape'], ...touch }, ...landscapeSpecs },
+    // iPad Safari: touch tablets get the wide layout (centred dialogs) but still a coarse pointer and an on-screen keyboard.
+    { name: 'ipad-touch', use: { ...devices['iPad Pro 11'], ...touch }, ...ipadSpecs },
+    { name: 'ipad-landscape', use: { ...devices['iPad Pro 11 landscape'], ...touch }, ...ipadSpecs },
     // Desktop scrolling on every engine; the spec sets its own window sizes.
     { name: 'scroll-desktop-chromium', use: { ...devices['Desktop Chrome'], ...desktop }, ...scrollSpecs },
     { name: 'scroll-desktop-firefox', use: { ...devices['Desktop Firefox'], ...desktop }, ...scrollSpecs },

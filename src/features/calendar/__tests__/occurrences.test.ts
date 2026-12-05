@@ -8,7 +8,7 @@ const slot = (o: Partial<Slot>): Slot => ({ ...base, id: 's', weekday: 2, start_
 const event = (o: Partial<CalendarEvent>): CalendarEvent => ({ ...base, id: 'e', slot_id: null, date: '2026-12-01', start_time: '10:00', duration_min: 30, student_id: 'a', group_id: null, status: 'scheduled', note: '', ...o });
 const lesson = (o: Partial<Lesson>): Lesson => ({
   ...base, id: 'l', date: '2026-12-01', start_time: null, duration_min: 60, student_id: 'a', group_id: null, topic: '', notes: '', homework: '',
-  homework_status: null, status: 'done', billable: 1, rate_cents: 4000, created_at: '', event_key: null, lesson_count: null, ...o,
+  homework_status: null, status: 'done', billable: 1, rate_cents: 4000, created_at: '', event_key: null, lesson_count: null, billing: null, ...o,
 });
 const dates = (xs: { date: string }[]) => xs.map((x) => x.date);
 

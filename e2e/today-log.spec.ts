@@ -1,5 +1,5 @@
 import { exact, has } from './app';
-import { closeSheet, confirmDeletion, lessonRow, openLog, pickOwner, quickLog, saveSheet } from './flows';
+import { closeSheet, confirmDeletion, lessonRow, openLog, pickBilling, pickOwner, quickLog, saveSheet } from './flows';
 import { expect, test } from './fixtures';
 import { esc, money } from './format';
 import { expectOn, focusSheet, pickRadio } from './ui';
@@ -126,7 +126,7 @@ test('hourly mode: duration chips, custom minutes, price preview, notes and home
 
 test('billing by lesson: count chips replace minutes and the price follows the count', async ({ page, app, t, lang }) => {
   await app.go('settings');
-  await pickRadio(page.getByRole('radio', { name: exact(t('money.billing.lesson')) }));
+  await pickBilling(app, page.getByRole('radio', { name: exact(t('money.billing.lesson')) }));
   await page.getByLabel(t('money.billing.length'), { exact: true }).fill('45');
   await page.getByLabel(t('money.billing.length'), { exact: true }).blur();
 

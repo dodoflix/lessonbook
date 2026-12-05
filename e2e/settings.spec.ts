@@ -7,7 +7,8 @@ import { expect, requirePersistence, test } from './fixtures';
 import { amount, money } from './format';
 import { type Lang, makeT } from './i18n';
 import { snapshotJson, TEACHER } from './snapshot';
-import { choose, pickRadio } from './ui';
+import { confirmChange } from './flows';
+import { pickRadio } from './ui';
 
 const LOCALES: [Lang, string][] = [['en', 'en-US'], ['tr', 'tr-TR']];
 const NAME = { en: 'English', tr: 'Türkçe' } as const;
@@ -25,6 +26,15 @@ const offerInstall = (page: Page) =>
 const prompted = (page: Page) => page.evaluate(() => Reflect.get(window, '__prompted'));
 
 const heading = (page: Page, text: string) => page.getByRole('heading', { level: 1, name: text });
+/** Pick a currency by search; with sample data on screen the change asks first (`same` = already selected, so it does not). */
+async function chooseCurrency(page: Page, app: App, code: string, search: string, same = false) {
+  await currencyTrigger(page, app).click();
+  const picker = page.locator('dialog[open]').last();
+  await picker.getByRole('combobox').fill(search);
+  await picker.getByRole('option', { name: has(code) }).first().click();
+  if (same) await expect(page.locator('dialog[open]')).toHaveCount(0);
+  else await confirmChange(app, app.t('money.billing.change'));
+}
 const currencyTrigger = (page: Page, app: App) => page.getByRole('button', { name: has(app.t('onboarding.profile.currency')) }).first();
 
 for (const [lang, locale] of LOCALES) {
@@ -90,18 +100,18 @@ for (const [lang, locale] of LOCALES) {
       await expect(trigger).toContainText(lang === 'en' ? 'USD' : 'TRY');
 
       // Turkish and English names both find the code, whatever the UI language is.
-      await choose(page, has(t('onboarding.profile.currency')), 'GBP', 'sterlin');
+      await chooseCurrency(page, app, 'GBP', 'sterlin');
       await expect(trigger).toContainText('GBP');
-      await choose(page, has(t('onboarding.profile.currency')), 'CHF', 'swiss');
+      await chooseCurrency(page, app, 'CHF', 'swiss');
       await expect(trigger).toContainText('CHF');
-      await choose(page, has(t('onboarding.profile.currency')), 'CHF', 'frang');
-      await choose(page, has(t('onboarding.profile.currency')), 'USD', 'dolar');
+      await chooseCurrency(page, app, 'CHF', 'frang', true);
+      await chooseCurrency(page, app, 'USD', 'dolar');
       await expect(trigger).toContainText('USD');
-      await choose(page, has(t('onboarding.profile.currency')), 'EUR', 'Euro');
+      await chooseCurrency(page, app, 'EUR', 'Euro');
       await expect(trigger).toContainText('EUR');
 
       // Diacritics are folded: "lirasi" finds the Turkish lira.
-      await choose(page, has(t('onboarding.profile.currency')), 'TRY', 'lirasi');
+      await chooseCurrency(page, app, 'TRY', 'lirasi');
       await expect(trigger).toContainText('TRY');
       await expect(trigger).toContainText(/lira/i);
 

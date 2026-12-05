@@ -24,8 +24,14 @@ const HUES = {
   students: { ink: '#8a2b60', wash: '#fef1f6' },
 };
 
-/** Document-specific rules. `report`: a parent-facing progress report (lead summary, bullet lists, note, signature line). `statement`: an account statement (key figure, line tables, totals). */
+/** Document-specific rules. `report`: a parent-facing progress report (lead summary, bullet lists, note, signature line). `statement`: an account statement (key figure, line tables, totals). `export`: an earnings export (key figure, figures box, wide data tables with a total row). */
 const VARIANTS = {
+  export: `.key{text-align:right;padding:8pt 12pt;border-radius:8pt;background:var(--wash)}
+.key span{display:block;font-size:8.5pt;font-weight:600;color:var(--muted)}.key strong{font:700 19pt/1.2 Nunito,system-ui,sans-serif;color:var(--ink);white-space:nowrap}
+section{margin-bottom:20pt}.empty{color:var(--muted)}
+.sum{break-inside:avoid;margin:0 0 20pt auto;width:min(100%,92mm)}.sum td{padding:4pt 0}
+.data{font-size:8.5pt;line-height:1.4}.data th,.data td{padding-right:5pt}.data th:last-child,.data td:last-child{padding-right:0}.data .d{white-space:nowrap}
+.data .total td{padding-top:6pt;border-bottom:0;border-top:1.25pt solid var(--ink);font-weight:700;color:var(--ink)}`,
   report: `.by{font-weight:700;font-size:10pt;color:var(--ink);text-align:right}
 section{margin-bottom:16pt}
 ul{margin:0;padding:0;list-style:none}li{position:relative;padding:4pt 0 4pt 14pt;border-bottom:.5pt solid var(--rule);break-inside:avoid}

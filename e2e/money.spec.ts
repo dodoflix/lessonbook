@@ -1,7 +1,8 @@
 import type { Locator } from '@playwright/test';
 
 import { type App, exact, has, templated } from './app';
-import { openLog, saveSheet } from './flows';
+import { exportFile, openExport } from './exports';
+import { clickRadio, confirmChange, openLog, pickBilling, saveSheet } from './flows';
 import { expect, requirePersistence, test } from './fixtures';
 import { date, esc, month, money, weekday } from './format';
 import { type Lang, TAGS } from './i18n';
@@ -98,12 +99,11 @@ function parseCsv(text: string): string[][] {
   return rows;
 }
 
-async function download(app: App, button: string) {
-  const [file] = await Promise.all([app.page.waitForEvent('download'), app.page.getByRole('button', { name: exact(button) }).click()]);
-  const stream = await file.createReadStream();
-  const chunks: Buffer[] = [];
-  for await (const c of stream) chunks.push(Buffer.from(c));
-  return { name: file.suggestedFilename(), text: Buffer.concat(chunks).toString('utf8') };
+/** Earnings → Export → CSV (comma-separated, whatever the language) of one dataset for the period on screen. */
+async function download(app: App, what: 'lessons' | 'payments') {
+  await openExport(app);
+  const f = await exportFile(app, { what, format: 'csv', delimiter: 'comma' });
+  return { name: f.name, text: f.text };
 }
 
 test.describe('earnings', () => {
@@ -348,8 +348,8 @@ test.describe('exports', () => {
   });
 
   test('the lessons CSV holds the period’s lessons with amounts; it follows prev/next', async ({ app, t, lang }) => {
-    const { name, text } = await download(app, t('money.export.lessonsCsv'));
-    expect(name).toBe(`${t('money.export.lessonsFile')}-2026-12-01_2026-12-31.csv`);
+    const { name, text } = await download(app, 'lessons');
+    expect(name).toBe(`lessonbook-${t('money.export.file.lessons')}-2026-12-01_2026-12-31.csv`);
     expect(text.startsWith('\uFEFF')).toBe(true); // BOM: spreadsheets read UTF-8
     const rows = parseCsv(text);
     expect(rows[0]).toEqual(['date', 'time', 'who', 'topic', 'duration', 'lessons', 'rate', 'amount', 'status'].map((k) => t(`money.csv.${k}`)));
@@ -360,26 +360,26 @@ test.describe('exports', () => {
     ]);
 
     await step(app, 'month', 'prev').click();
-    const nov = await download(app, t('money.export.lessonsCsv'));
-    expect(nov.name).toBe(`${t('money.export.lessonsFile')}-2026-11-01_2026-11-30.csv`);
+    const nov = await download(app, 'lessons');
+    expect(nov.name).toBe(`lessonbook-${t('money.export.file.lessons')}-2026-11-01_2026-11-30.csv`);
     expect(parseCsv(nov.text).slice(1).map((r) => [r[0], r[2], r[7]])).toEqual([
       ['2026-11-10', 'Ali Çelik', '30.00'],
       ['2026-11-24', 'Ece Şahin', '50.00'],
     ]);
 
     await period(app, 'week');
-    const week = await download(app, t('money.export.lessonsCsv'));
-    expect(week.name).toBe(`${t('money.export.lessonsFile')}-2026-11-30_2026-12-06.csv`);
+    const week = await download(app, 'lessons');
+    expect(week.name).toBe(`lessonbook-${t('money.export.file.lessons')}-2026-11-30_2026-12-06.csv`);
     expect(parseCsv(week.text)).toHaveLength(4);
   });
 
   test('the payments CSV quotes awkward notes and lists payer, method and amount', async ({ app, t }) => {
-    const { name, text } = await download(app, t('money.export.paymentsCsv'));
-    expect(name).toBe(`${t('money.export.paymentsFile')}-2026-12-01_2026-12-31.csv`);
+    const { name, text } = await download(app, 'payments');
+    expect(name).toBe(`lessonbook-${t('money.export.file.payments')}-2026-12-01_2026-12-31.csv`);
     expect(text).toContain('"He said ""thanks"", twice"'); // RFC 4180 quoting on the wire
     expect(parseCsv(text)).toEqual([['date', 'from', 'amount', 'method', 'note'].map((k) => t(`money.csv.${k}`)), ['2026-12-02', 'Ece Şahin', '20.00', t('money.methods.cash'), 'He said "thanks", twice']]);
     await step(app, 'month', 'prev').click();
-    expect(parseCsv((await download(app, t('money.export.paymentsCsv'))).text)).toHaveLength(1); // header only
+    expect(parseCsv((await download(app, 'payments')).text)).toHaveLength(1); // header only
   });
 
   test('a statement builds a printable frame: brought-forward balance, lessons, payments, what is due', async ({ page, app, t, lang }) => {
@@ -406,11 +406,45 @@ test.describe('lesson-based billing', () => {
     await seed(app, ledger(lang));
   });
 
+  test('switching Charge by, the pay schedule or the currency says what changes, asks first, and never alters a past amount', async ({ page, app, t, lang }) => {
+    const m = (c: number) => money(c, 'USD', lang);
+    const dialog = page.locator('dialog[role="alertdialog"][open]');
+    const radio = (key: string) => page.getByRole('radio', { name: exact(t(key)) });
+    const expectAmounts = async () => {
+      await app.go('money');
+      await expect(stat(app, 'money.summary.earned')).toContainText(m(14000)); // December: Ece 50.00 + Ali 90.00
+      const rows = section(app, 'money.owes.title').getByRole('link');
+      await expect(rows.filter({ hasText: 'Ece Şahin' })).toContainText(m(13000));
+      await expect(rows.filter({ hasText: 'Ali Çelik' })).toContainText(m(12000));
+    };
+    await app.go('settings');
+
+    // Declining leaves the setting where it was.
+    await clickRadio(radio('money.billing.lesson'));
+    await expect(dialog.getByText(t('money.billing.unitToLesson'))).toBeVisible();
+    await dialog.getByRole('button', { name: exact(t('common.actions.cancel')) }).click();
+    await expect(radio('money.billing.hour')).toBeChecked();
+
+    await pickBilling(app, radio('money.billing.lesson'));
+    await expect(radio('money.billing.lesson')).toBeChecked();
+    await expectAmounts();
+
+    await app.go('settings');
+    await clickRadio(radio('money.billing.payday'));
+    await expect(dialog.getByText(t('money.billing.payToPayday'))).toBeVisible();
+    await confirmChange(app);
+    await page.getByRole('button', { name: exact('15') }).click();
+    await expect(dialog.getByText(t('money.billing.payDay'))).toBeVisible();
+    await confirmChange(app);
+    await app.go('money');
+    await expect(stat(app, 'money.summary.earned')).toContainText(m(14000));
+  });
+
   test('Charge by Lesson with 40-minute lessons: the log sheet counts lessons, earnings bill rate × count', async ({ page, app, t, lang }) => {
     const m = (c: number) => money(c, 'USD', lang);
     await app.go('settings');
     // Switch to per-lesson billing, 40-minute lessons, 25.00 per lesson by default.
-    await pickRadio(page.getByRole('radio', { name: exact(t('money.billing.lesson')) }));
+    await pickBilling(app, page.getByRole('radio', { name: exact(t('money.billing.lesson')) }));
     await page.getByLabel(t('money.billing.length'), { exact: true }).fill('40');
     const rate = page.getByLabel(t('money.rate.perLesson'), { exact: true });
     await rate.fill(lang === 'tr' ? '25,50' : '25.50');
@@ -446,7 +480,7 @@ test.describe('lesson-based billing', () => {
     await expect(section(app, 'money.owes.title').getByRole('link').filter({ hasText: 'Can Öz' })).toContainText(m(5100));
 
     // The export keeps the count next to the minutes.
-    const csv = parseCsv((await download(app, t('money.export.lessonsCsv'))).text);
+    const csv = parseCsv((await download(app, 'lessons')).text);
     const row = csv.find((r) => r[2] === 'Can Öz')!;
     expect(row.slice(4, 8)).toEqual(['80', '2', '25.50', '51.00']);
 
@@ -463,8 +497,11 @@ test.describe('payday mode', () => {
   async function payMonthly(app: App, day: string | RegExp) {
     const { page, t } = app;
     await app.go('settings');
-    if (!(await page.getByRole('radio', { name: exact(t('money.billing.payday')) }).isChecked())) await pickRadio(page.getByRole('radio', { name: exact(t('money.billing.payday')) }));
+    if (!(await page.getByRole('radio', { name: exact(t('money.billing.payday')) }).isChecked())) {
+      await pickBilling(app, page.getByRole('radio', { name: exact(t('money.billing.payday')) }));
+    }
     await page.getByRole('button', { name: day }).click();
+    await confirmChange(app);
   }
   const paydays = (app: App) => section(app, 'money.payday.list').getByRole('button');
   const long = (iso: string, lang: Lang) => new Date(`${iso}T12:00:00`).toLocaleDateString(TAGS[lang], { day: 'numeric', month: 'long', year: 'numeric' });
@@ -565,7 +602,7 @@ test.describe('payday mode', () => {
   test('Per student again restores the unpaid list and hides paydays', async ({ page, app, t, lang }) => {
     await payMonthly(app, exact('15'));
     await app.go('settings');
-    await pickRadio(page.getByRole('radio', { name: exact(t('money.billing.perAccount')) }));
+    await pickBilling(app, page.getByRole('radio', { name: exact(t('money.billing.perAccount')) }));
     await app.go('money');
     await expect(section(app, 'money.payday.list')).toHaveCount(0);
     await expect(main(app).getByText(t('money.payday.next', { date: date('2026-12-15', lang) }))).toHaveCount(0);
@@ -612,8 +649,8 @@ test.describe('Turkish', () => {
   });
 
   test('the CSV has Turkish headers and machine-readable numbers', async ({ app, t }) => {
-    const csv = await download(app, t('money.export.lessonsCsv'));
-    expect(csv.name).toBe(`${t('money.export.lessonsFile')}-2026-12-01_2026-12-31.csv`);
+    const csv = await download(app, 'lessons');
+    expect(csv.name).toBe(`lessonbook-${t('money.export.file.lessons')}-2026-12-01_2026-12-31.csv`);
     const rows = parseCsv(csv.text);
     expect(rows[0][0]).toBe(t('money.csv.date'));
     expect(rows[1].slice(6, 8)).toEqual(['50.00', '50.00']); // dot decimals, no currency symbol: spreadsheets parse them in any locale

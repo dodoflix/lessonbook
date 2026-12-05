@@ -40,10 +40,50 @@
   },
   "export": {
     "title": "Export",
-    "lessonsCsv": "Lessons (CSV)",
-    "paymentsCsv": "Payments (CSV)",
-    "lessonsFile": "lessons",
-    "paymentsFile": "payments"
+    "action": "Export earnings",
+    "what": {
+      "label": "What",
+      "lessons": "Lessons",
+      "payments": "Payments",
+      "summary": "Summary",
+      "all": "Everything"
+    },
+    "period": {
+      "label": "Period",
+      "current": "This period",
+      "custom": "Custom",
+      "all": "All time",
+      "from": "From",
+      "to": "To"
+    },
+    "format": {
+      "label": "Format",
+      "xlsx": "Excel",
+      "csv": "CSV",
+      "pdf": "PDF",
+      "json": "JSON"
+    },
+    "delimiter": {
+      "label": "CSV separator",
+      "comma": "Comma ,",
+      "semicolon": "Semicolon ;"
+    },
+    "note": {
+      "xlsx": "An .xlsx workbook with a sheet for each dataset. Opens in Excel, Numbers, Google Sheets and LibreOffice.",
+      "csv": "Plain text for any spreadsheet. Everything gives a .zip with one CSV for each dataset. Turkish Excel expects the semicolon (and a decimal comma).",
+      "pdf": "Opens the print dialog: choose Save as PDF.",
+      "json": "For other software: amounts in cents and as text, dates as YYYY-MM-DD."
+    },
+    "file": {
+      "lessons": "lessons",
+      "payments": "payments",
+      "summary": "summary",
+      "all": "all"
+    },
+    "docTitle": "Earnings report",
+    "total": "Total",
+    "empty": "Nothing in this period",
+    "submit": "Export"
   },
   "status": {
     "done": "Done",
@@ -69,7 +109,13 @@
     "from": "From",
     "method": "Method",
     "note": "Note",
-    "lessons": "Lessons"
+    "lessons": "Lessons",
+    "kind": "Type",
+    "student": "Student",
+    "group": "Group",
+    "billed": "Billed",
+    "received": "Received",
+    "balance": "Balance (all time)"
   },
   "statement": {
     "action": "Statement for {{name}}",
@@ -118,7 +164,17 @@
     "perAccount": "Per student",
     "payday": "Monthly payday",
     "day": "Payday",
-    "lastDay": "Last day"
+    "lastDay": "Last day",
+    "change": "Change",
+    "unitTitle": "Change how you charge?",
+    "unitToLesson": "Past lessons keep their price. From now on lessons are logged by count, and every rate you set (default, per student, per group) is read as a price per lesson.",
+    "unitToHour": "Past lessons keep their price. From now on lessons are logged by duration, and every rate you set (default, per student, per group) is read as a price per hour.",
+    "payTitle": "Change how you get paid?",
+    "payToPayday": "Lesson prices don't change. Paydays are recorded from today on, balances per student and group are hidden while this is on, and they come back if you switch back.",
+    "payToAccount": "Lesson prices don't change. Automatic paydays are removed (paydays whose amount you edited stay) and balances per student and group show again.",
+    "payDay": "Lesson prices don't change. Automatic paydays are recalculated for the new day, so Earnings and statements group lessons by the new pay period; paydays whose amount you edited stay as they are.",
+    "currencyTitle": "Change currency?",
+    "currencyBody": "Amounts are not converted: every existing price, balance and payment keeps its number and is shown in {{currency}} from now on."
   },
   "payday": {
     "title": "Payday",

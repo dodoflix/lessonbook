@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { useNavigate } from 'react-router';
 
 import { loadSampleData, removeSampleData, useHasSampleData } from '@/db/sample';
-import { setSetting, useSettings } from '@/db/settings';
+import { exportIcs } from '@/features/calendar/share';
 import { EraseEntry } from '@/features/erase/EraseEntry';
 import { WipedNotice } from '@/features/erase/Wiped';
 import { BillingSettings } from '@/features/money/BillingSettings';
@@ -13,14 +13,13 @@ import { ReminderSettings } from '@/features/reminders';
 import { AboutSection } from '@/features/settings/AboutSection';
 import { ProfileSection } from '@/features/settings/ProfileSection';
 import { useT } from '@/i18n';
+import { openModal } from '@/nav';
 import { InstallRow } from '@/pwa/Install';
 import { BackupSection, SyncSection } from '@/sync/SyncSettings';
-import { CurrencySelect } from '@/ui/currency';
 import { Button, Card, confirm, IconButton, Screen, Section, Stack, useLayout } from '@/ui/kit';
 
 export function Settings() {
   const t = useT();
-  const s = useSettings();
   const { wide } = useLayout();
   const navigate = useNavigate();
   const hasSample = useHasSampleData();
@@ -55,7 +54,6 @@ export function Settings() {
         <Card>
           <Stack gap="lg">
             <LockGate>
-              <CurrencySelect value={s.currency} onChange={(code) => void setSetting('currency', code)} />
               <BillingSettings />
             </LockGate>
           </Stack>
@@ -71,6 +69,8 @@ export function Settings() {
         extra={
           <>
             <Button icon={hasSample ? 'trash-2' : 'package'} kind={hasSample ? 'danger' : undefined} label={hasSample ? t('settings.sample.remove') : t('settings.sample.load')} loading={sampleBusy || hasSample === undefined} onClick={() => void toggleSample()} />
+            <Button icon="download" label={t('money.export.action')} onClick={() => openModal('/export')} />
+            <Button icon="calendar" label={t('calendar.export')} onClick={() => void exportIcs()} />
             <EraseEntry />
           </>
         }

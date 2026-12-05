@@ -24,5 +24,5 @@ export function useLayout() {
 /** Pointer devices only: touch screens leave :hover stuck after a tap. */
 export const canHover = () => matchMedia('(hover: hover)').matches;
 
-/** Touch-first device: focusing a text field opens the on-screen keyboard, so never do it unprompted. */
-export const isCoarse = () => matchMedia('(pointer: coarse)').matches;
+/** Touch-first device: focusing a text field opens the on-screen keyboard, so never do it unprompted. iPadOS Safari may present a Mac user agent; it is the Mac with a touch screen. */
+export const isCoarse = () => matchMedia('(pointer: coarse)').matches || (navigator.maxTouchPoints > 1 && /Macintosh/.test(navigator.userAgent));

@@ -154,7 +154,7 @@ function Body({ state: { tab, setTab, search, setSearch, archived, setArchived }
                       <PersonRow
                         key={g.id}
                         index={i}
-                        account={g.billing === 'group' ? { groupId: g.id } : undefined}
+                        account={{ groupId: g.id }} // a per-student group still owes under its older whole-group lessons
                         title={g.name}
                         avatar={<OwnerAvatar name="" seed={g.id} color={g.color} group />}
                         subtitle={[t('people.list.members', { count: g.members }), isSampleId(g.id) ? t('people.sample') : '', g.archived ? t('people.archived') : ''].filter(Boolean).join(' · ')}

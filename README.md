@@ -18,7 +18,7 @@ npm install && npm run dev
 
 Your data lives in this browser on this device, and there is no Lessonbook server. Clearing the browser's site data deletes it, so export a backup, or connect your own Google Drive in Settings to keep devices in sync. On iPhone and iPad, connect Google in Safari rather than in the home-screen app.
 
-Also: sample data to try it with, weekly timetable and `.ics` export, class reminders, a customisable character for you and each student, earnings and parent reports to print or save as PDF, an optional PIN that hides amounts, light and dark themes, and English and Turkish.
+Also: sample data to try it with, weekly timetable and `.ics` export, class reminders, a customisable character for you and each student, earnings exports (Excel, CSV, PDF, JSON) and parent reports to print or save as PDF, an optional PIN that hides amounts, light and dark themes, and English and Turkish.
 
 - [Using Lessonbook](docs/usage.md)
 - [How it works](docs/architecture.md) and [sync](docs/sync.md)

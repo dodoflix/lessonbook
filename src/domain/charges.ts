@@ -8,7 +8,7 @@ export type Account =
 export type Charge = Account & { cents: number };
 
 export interface ChargeContext {
-  /** Billing mode of the lesson's group (ignored for student lessons). */
+  /** Current billing mode of the lesson's group (ignored for student lessons); only used when the lesson has no `billing` snapshot of its own. */
   billing?: GroupBilling;
   /** Attendance rows recorded for this lesson. */
   attendance?: Pick<Attendance, "student_id" | "status">[];
@@ -25,7 +25,8 @@ type ChargeableLesson = Pick<
   | "status"
   | "billable"
   | "rate_cents"
->;
+> &
+  Partial<Pick<Lesson, "billing">>;
 
 /** Who owes what for one lesson. Cancelled and unbillable lessons (billable = 0, incl. unbilled no-shows) charge nothing. */
 export function lessonCharges(
@@ -36,7 +37,8 @@ export function lessonCharges(
   const cents = lessonAmountCents(lesson);
   if (lesson.student_id) return [{ studentId: lesson.student_id, cents }];
   if (!lesson.group_id) return [];
-  if (ctx.billing !== "per_student")
+  // The lesson's own mode wins; the group's current mode only covers rows synced from an app version that lacks the column.
+  if ((lesson.billing ?? ctx.billing) !== "per_student")
     return [{ groupId: lesson.group_id, cents }];
   const attendance = ctx.attendance ?? [];
   const students = attendance.length

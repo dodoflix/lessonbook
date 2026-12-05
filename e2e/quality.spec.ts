@@ -4,7 +4,7 @@
 import type { Page } from '@playwright/test';
 
 import { type App, exact, has } from './app';
-import { closeSheet, openLog, pickOwner } from './flows';
+import { closeSheet, openLog, pickBilling, pickOwner } from './flows';
 import { expect, test } from './fixtures';
 import { expectAccessible, expectNoOverflow, expectStable, settle, shiftTotal, supportsShifts } from './quality';
 import { pickRadio } from './ui';
@@ -84,8 +84,8 @@ for (const c of COMBOS) {
         for (const p of ['week', 'year', 'month'] as const) await expectStable(page, () => pickRadio(page.getByRole('radio', { name: exact(t(`money.period.${p}`)) })), `earnings ${p}`);
         await expectStable(page, () => page.getByRole('button', { name: has(t('money.nav.prev', { period: t('money.period.month') }).slice(0, 8)) }).first().click(), 'earnings previous period');
         await app.go('settings');
-        await expectStable(page, () => pickRadio(page.getByRole('radio', { name: exact(t('money.billing.lesson')) })), 'billing unit');
-        await expectStable(page, () => pickRadio(page.getByRole('radio', { name: exact(t('money.billing.payday')) })), 'pay mode');
+        await expectStable(page, () => pickBilling(app, page.getByRole('radio', { name: exact(t('money.billing.lesson')) })), 'billing unit');
+        await expectStable(page, () => pickBilling(app, page.getByRole('radio', { name: exact(t('money.billing.payday')) })), 'pay mode');
         await gates(page, 'settings (lesson billing, payday)');
       });
 

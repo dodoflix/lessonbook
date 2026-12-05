@@ -16,7 +16,7 @@
     "test": "vitest run",
     "build:e2e": "VITE_GOOGLE_CLIENT_ID=e2e-client.apps.googleusercontent.com BASE_PATH=/lessonbook/ vite build --outDir ${E2E_DIST:-dist-e2e}",
     "test:e2e": "npm run build:e2e && playwright test",
-    "test:e2e:touch": "npm run build:e2e && playwright test --project=ios-touch --project=android-touch --project=ios-landscape --project=android-landscape",
+    "test:e2e:touch": "npm run build:e2e && playwright test --project=ios-touch --project=android-touch --project=ios-landscape --project=android-landscape --project=ipad-touch --project=ipad-landscape",
     "test:e2e:scroll": "npm run build:e2e && playwright test --project='scroll-desktop-*'"
   },
   "dependencies": {

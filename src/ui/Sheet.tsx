@@ -29,7 +29,7 @@ export function Sheet({
   primary?: { label: string; onPress: () => void | Promise<void>; disabled?: boolean; loading?: boolean; hint?: string };
   children: ReactNode;
   width?: number;
-  /** Tall minimum height so the sheet's edge never jumps as fields appear (forms that grow); `'phone'` = on phones only (desktop fits the content). */
+  /** Tall minimum height so the sheet's edge never jumps as fields appear (forms that grow); `'phone'` = on phones and touch tablets (iPad), a mouse-driven desktop fits the content. */
   stable?: boolean | 'phone';
   /** Colours of this section instead of the page behind (a sheet opened by URL sits over Today). */
   section?: SectionKey;

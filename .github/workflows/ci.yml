@@ -45,6 +45,9 @@ jobs:
           - { project: android-touch, browser: chromium }
           - { project: ios-landscape, browser: webkit }
           - { project: android-landscape, browser: chromium }
+          # iPad Safari: touch tablets (centred dialogs, coarse pointer, iOS keyboard) in both orientations.
+          - { project: ipad-touch, browser: webkit }
+          - { project: ipad-landscape, browser: webkit }
           # Desktop scrolling on every engine.
           - { project: scroll-desktop-chromium, browser: chromium }
           - { project: scroll-desktop-firefox, browser: firefox }

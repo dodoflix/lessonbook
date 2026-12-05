@@ -57,3 +57,22 @@ export async function confirmDeletion(app: App, trigger: Locator, confirmLabel: 
   const inSheet = app.sheet.getByRole('alert').getByRole('button', { name: exact(confirmLabel) });
   await kit.or(inSheet).click();
 }
+
+/** Confirm the kit `confirm()` dialog that guards a billing change (the button says "Change", or `label`). */
+export async function confirmChange(app: App, label = app.t('money.billing.change')) {
+  await app.page.locator('dialog[role="alertdialog"][open]').getByRole('button', { name: exact(label) }).click();
+  await expect(app.page.locator('dialog[role="alertdialog"][open]')).toHaveCount(0);
+}
+
+/** Click a radio tile without waiting for it to switch (a guarded setting asks first). */
+export async function clickRadio(radio: Locator) {
+  const tile = radio.locator('xpath=ancestor::label[1]');
+  await ((await tile.count()) ? tile : radio).click();
+}
+
+/** Switch a billing radio and confirm the dialog that asks first (the app only switches once it is confirmed). */
+export async function pickBilling(app: App, radio: Locator) {
+  await clickRadio(radio);
+  await confirmChange(app);
+  await expect(radio).toBeChecked();
+}

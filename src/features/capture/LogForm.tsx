@@ -136,12 +136,14 @@ export function LogForm({ init, lesson, eventKey }: { init: Draft; lesson?: Less
 
   const resolved = owner ? resolveRate(owner.kind === 'student' ? owner : null, group ? owner : null, settings.defaultRateCents) : 0;
   const rate = d.rate === null ? resolved : rateFromText(d.rate, parseMoney, resolved);
-  const perStudent = group && owner.billing === 'per_student';
+  // A group lesson snapshots the group's mode when first logged (like the rate); editing keeps it, even if the group switched since.
+  const billing = group ? (lesson?.billing ?? owner.billing) : null;
+  const perStudent = billing === 'per_student';
   // The preview is the same engine that bills the saved lesson: charge the would-be lesson with its attendance.
   const charges: Charge[] = owner
     ? lessonCharges(
-        { student_id: group ? null : owner.id, group_id: group ? owner.id : null, duration_min: dur, lesson_count: byLesson ? count : null, status: d.status, billable: d.billable ? 1 : 0, rate_cents: rate },
-        { billing: owner.billing ?? undefined, attendance: (people ?? []).map((p) => ({ student_id: p.id, status: attStatus(p.id) })) },
+        { student_id: group ? null : owner.id, group_id: group ? owner.id : null, duration_min: dur, lesson_count: byLesson ? count : null, status: d.status, billable: d.billable ? 1 : 0, rate_cents: rate, billing },
+        { attendance: (people ?? []).map((p) => ({ student_id: p.id, status: attStatus(p.id) })) },
       )
     : [];
   const headcount = charges.length;
@@ -178,6 +180,7 @@ export function LogForm({ init, lesson, eventKey }: { init: Draft; lesson?: Less
           billable: d.billable ? 1 : 0,
           rate_cents: rate,
           lesson_count: byLesson ? count : null,
+          billing,
           ...(key && !lesson ? { event_key: key } : null),
         });
         if (group) {

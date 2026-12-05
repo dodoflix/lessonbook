@@ -54,11 +54,22 @@ Set a global rate, and override it per group or per student. Each lesson keeps t
 
 Earnings shows what you earned and received by week, month and year, a chart, who owes you, the payments, a breakdown, and exports:
 
-- **CSV** of lessons and payments.
+- **Export** (Earnings → Export earnings, or Export on a student's or group's page): lessons, payments, a summary per student and group, or everything, for the period on screen, a custom range or all time, as **Excel** (an `.xlsx` workbook with a sheet for each dataset, real numbers, dates and currency, a bold frozen header), **CSV**, **PDF** or **JSON**. A student's or group's page limits it to that person: their lessons, payments and balance. See [Exports](#exports).
 - **Statements** for a student or group, to print or save as PDF.
 - **Progress reports** for parents (Students → a student → Report): choose a period, add a note, then share, print or save as PDF.
 
 Statements and reports open as a clean black-on-white document sized for A4 or Letter, with the app's fonts built in, so printing works offline too. In the print dialog choose **Save as PDF** to get a file.
+
+### Exports
+
+| Format | What you get |
+| --- | --- |
+| Excel | `.xlsx`, one sheet per dataset. Opens in Excel, Numbers, Google Sheets and LibreOffice. |
+| CSV | UTF-8 text for any spreadsheet. Pick the separator: comma, or semicolon (the default in Turkish, which is what Turkish Excel expects; semicolon files also use a decimal comma, `50,00`, comma files a decimal point, `50.00`). **Everything** gives a `.zip` with one CSV for each dataset. |
+| PDF | A printable report: the period's figures and each dataset as a table with totals. The print dialog opens: choose **Save as PDF**. |
+| JSON | For other software: arrays of lessons, payments and summary rows, dates as `YYYY-MM-DD`, amounts as whole cents (`amountCents`) and as formatted text (`amountFormatted`), plus the period's totals. Not a backup: use Settings → Data for that. |
+
+Files are named `lessonbook-<what>[-<person>]-<from>_<to>.<ext>`. The earnings PIN locks every export that contains amounts. Settings → Data also lists the export and, beside the backup, the calendar `.ics` file.
 
 ### Hide earnings behind a PIN
 

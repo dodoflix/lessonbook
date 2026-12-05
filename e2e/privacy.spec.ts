@@ -41,7 +41,14 @@ test('PIN lock: amounts hidden everywhere, wrong PIN stays locked, right PIN rev
   await app.go('money');
   await expect(page.getByText(t('privacy.locked.title'))).toBeVisible();
   await expect(page.getByText(t('money.summary.earned'))).toHaveCount(0);
-  await expect(press(page, t('money.export.lessonsCsv'))).toHaveCount(0);
+  await expect(press(page, t('money.export.action'))).toHaveCount(0);
+  // The export sheet opened straight from its URL is locked as well, with nothing to export.
+  await page.goto('export');
+  await app.ready();
+  await expect(app.sheet.getByText(t('privacy.locked.title'))).toBeVisible();
+  await expect(app.sheet.getByRole('button', { name: exact(t('money.export.submit')) })).toHaveCount(0);
+  await page.goto('money');
+  await app.ready();
 
   // A wrong PIN shakes and stays locked.
   await press(page, t('privacy.locked.action')).click();

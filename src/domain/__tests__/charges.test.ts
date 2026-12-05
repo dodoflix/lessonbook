@@ -49,6 +49,14 @@ describe("lessonCharges", () => {
     expect(lessonCharges(group, ctx)).toEqual([{ groupId: "g1", cents: 3500 }]);
   });
 
+  it("the lesson's own billing mode beats the group's current one; the group's applies only without it", () => {
+    const attendance = [{ student_id: "a", status: "present" as const }];
+    const ctx = { attendance, memberIds: ["a"] };
+    expect(lessonCharges({ ...group, billing: "group" }, { ...ctx, billing: "per_student" })).toEqual([{ groupId: "g1", cents: 3500 }]);
+    expect(lessonCharges({ ...group, billing: "per_student" }, { ...ctx, billing: "group" })).toEqual([{ studentId: "a", cents: 3500 }]);
+    expect(lessonCharges({ ...group, billing: null }, { ...ctx, billing: "per_student" })).toEqual([{ studentId: "a", cents: 3500 }]);
+  });
+
   it("charges attending students under per_student billing; late counts, absent/excused do not", () => {
     const attendance = [
       { student_id: "a", status: "present" as const },

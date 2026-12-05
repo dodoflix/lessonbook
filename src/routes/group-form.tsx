@@ -9,7 +9,7 @@ import { FormBody, LifecycleSection, RateField, SubjectField } from '@/features/
 import { useT } from '@/i18n';
 import { compareNames } from '@/i18n/search';
 import { closeModal, navigate } from '@/nav';
-import { Avatar, Button, closeSheet, confirm, Field, IdentityPicker, MultiSelect, Row, Segmented, Sheet, Stack, Text } from '@/ui/kit';
+import { Avatar, Button, closeSheet, confirm, Field, IdentityPicker, MultiSelect, Notice, Row, Segmented, Sheet, Stack, Text } from '@/ui/kit';
 
 export function GroupForm() {
   const t = useT();
@@ -39,8 +39,11 @@ function Body({ initial, nextColor, students, memberIds, hasLessons }: { initial
   const rateCents = parseMoney(rate);
   const rateBad = rate.trim() !== '' && rateCents === null;
   const canSave = name.trim() !== '' && !rateBad;
+  // Lessons keep the mode they were logged in, so a switch only reaches future ones; say so before and after the choice.
+  const switching = !!initial && hasLessons && billing !== initial.billing;
   const submit = async () => {
     if (!canSave || busy) return;
+    if (switching && !(await confirm({ title: t('people.form.billingChangeTitle'), body: t('people.form.billingChange'), confirmLabel: t('people.form.billingChangeConfirm') }))) return;
     // Same rule as removing a member on the detail page: with lessons on record, charges can change.
     if (hasLessons && memberIds.some((sid) => !picked.has(sid)) && !(await confirm({ title: t('people.group.removeManyTitle'), body: t('people.group.removeBody'), confirmLabel: t('people.group.removeConfirm'), danger: true }))) return;
     setBusy(true);
@@ -89,6 +92,7 @@ function Body({ initial, nextColor, students, memberIds, hasLessons }: { initial
                 { value: 'per_student', label: t('people.form.billingEach') },
               ]}
             />
+            {switching ? <Notice tone="accent" icon="info">{t('people.form.billingChange')}</Notice> : null}
             <RateField value={rate} onChange={setRate} invalid={rateBad} />
             <IdentityPicker value={color} onChange={setColor} label={t('people.form.color')} />
           </>

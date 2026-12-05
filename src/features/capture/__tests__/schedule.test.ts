@@ -8,7 +8,7 @@ const base = { updated_at: '', deleted: 0 as const };
 const slot = (o: Partial<Slot>): Slot => ({ ...base, id: 's', weekday: 4, start_time: '16:00', duration_min: 60, student_id: 'a', group_id: null, starts_on: '2026-01-01', ends_on: null, ...o });
 const lesson = (o: Partial<Lesson>): Lesson => ({
   ...base, id: 'l', date: '2026-12-03', start_time: null, duration_min: 60, student_id: 'a', group_id: null, topic: '', notes: '', homework: '',
-  homework_status: null, status: 'done', billable: 1, rate_cents: 4000, created_at: '', event_key: null, lesson_count: null, ...o,
+  homework_status: null, status: 'done', billable: 1, rate_cents: 4000, created_at: '', event_key: null, lesson_count: null, billing: null, ...o,
 });
 
 describe('dates', () => {

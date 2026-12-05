@@ -27,7 +27,7 @@ export function navigate(to: To, opts?: NavigateOptions) {
 }
 
 /** Sheet routes: render as a dialog over the page they were opened from. */
-export const MODAL_PATHS = ['/log', '/session', '/payment', '/student-form', '/group-form', '/avatar', '/report'] as const;
+export const MODAL_PATHS = ['/log', '/session', '/payment', '/student-form', '/group-form', '/avatar', '/report', '/export'] as const;
 export const isModalPath = (pathname: string) => MODAL_PATHS.some((p) => pathname === p || pathname.startsWith(`${p}/`));
 
 /** True when `to` (a path with optional query) is the page the router is on or already heading to. */

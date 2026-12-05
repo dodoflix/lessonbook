@@ -41,7 +41,7 @@ function world(seed: number) {
   for (let i = 0; i < 4; i++) events.push({ ...base, id: `one${i}`, slot_id: null, date: pick(ALL), start_time: r() < 0.8 ? '12:00' : null, duration_min: 45, student_id: pick(owners), group_id: null, status: r() < 0.2 ? 'cancelled' : 'scheduled', note: '' });
   const lessons: Lesson[] = Array.from({ length: 12 }, (_, i) => ({
     ...base, id: `l${i}`, date: pick(ALL), start_time: r() < 0.5 ? '16:00' : null, duration_min: 60, student_id: pick(owners), group_id: null, topic: '', notes: '', homework: '', homework_status: null,
-    status: pick(['done', 'done', 'no_show', 'cancelled'] as const), billable: 1, rate_cents: 1000, created_at: '', event_key: null, lesson_count: null,
+    status: pick(['done', 'done', 'no_show', 'cancelled'] as const), billable: 1, rate_cents: 1000, created_at: '', event_key: null, lesson_count: null, billing: null,
   }));
   // Some lessons complete a session by key: a series occurrence (own date) or a one-off.
   for (const l of lessons.slice(0, 6)) {
