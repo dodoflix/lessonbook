@@ -10,7 +10,7 @@ A teaching companion for school teachers, tutoring-centre instructors and privat
 
 Open it at <https://dodoflix.github.io/lessonbook/> and install it from your browser to the home screen or desktop. It works in any modern browser on phones and computers.
 
-Or run your own copy (needs [Node.js](https://nodejs.org) 22+):
+Or run your own copy (needs [Node.js](https://nodejs.org) 26+):
 
 ```sh
 npm install && npm run dev
