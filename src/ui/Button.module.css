@@ -27,8 +27,8 @@
 :is(.button:active:not(:disabled), [data-force='active'] .button:not(:disabled)) { transform: scale(var(--press-sm)); }
 
 .content { display: inline-flex; align-items: center; justify-content: center; gap: var(--space-sm); }
-/* Loading keeps the content's box (hidden) so the button never changes size. */
-.loading .content { visibility: hidden; }
+/* Loading keeps the content's box and its accessible name (visibility:hidden would drop the label from the accessibility tree: a nameless button). */
+.loading .content { opacity: 0; }
 .spinner { position: absolute; inset: 0; margin: auto; }
 
 .icon {

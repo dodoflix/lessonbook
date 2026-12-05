@@ -22,6 +22,11 @@ async function open(): Promise<OpenInfo> {
     try {
       const pool = await sqlite3.installOpfsSAHPoolVfs({
         forceReinitIfPreviouslyFailed: true,
+        // A failed init (handles still held by the previous page's worker) must never delete the pool: by default the library
+        // falls back to removeVfs(), which wipes the OPFS directory and the saved database with it if the old handles went away
+        // in between. It also logs console.error on every contended try; the retry loop below warns once per attempt instead.
+        preserveOnInitFailure: true,
+        verbosity: 0,
       } as Parameters<typeof sqlite3.installOpfsSAHPoolVfs>[0]);
       db = new pool.OpfsSAHPoolDb(FILE);
       return { memory: false };

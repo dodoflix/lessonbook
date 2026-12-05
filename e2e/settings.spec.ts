@@ -273,6 +273,7 @@ for (const [lang, locale] of LOCALES) {
       await app.go('settings');
       await remove.click();
       await ask.getByRole('button', { name: exact(t('common.actions.cancel')) }).click();
+      await expect(ask).toHaveCount(0); // the closing dialog holds a second "Remove sample data" button until its exit ends
       await expect(remove).toBeVisible();
       await remove.click();
       await ask.getByRole('button', { name: exact(t('settings.sample.remove')) }).click();

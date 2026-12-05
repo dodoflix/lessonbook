@@ -14,12 +14,15 @@ export const scrollState = (page: Page) =>
 
 const frames = (page: Page) => page.evaluate(() => new Promise<void>((r) => requestAnimationFrame(() => requestAnimationFrame(() => r()))));
 
-/** Wheel `dy` at (x, y); returns the scrollers whose position changed. */
-export async function wheelAt(page: Page, x: number, y: number, dy = 300) {
+/** Wheel `dy` at (x, y); returns the scrollers whose position changed. Pass `region` when it must scroll: the wheel is awaited there. */
+export async function wheelAt(page: Page, x: number, y: number, dy = 300, region?: Locator) {
   const before = await scrollState(page);
+  const top = await region?.evaluate((e) => e.scrollTop);
   await page.mouse.move(x, y);
   await page.mouse.wheel(0, dy);
-  await page.waitForTimeout(150); // wheel delivery is asynchronous; there is nothing to poll when nothing should move
+  // Delivery is asynchronous and slow runners (WebKit) take well over a fixed delay: wait for a scroll that is due; only "nothing may move" needs the grace period.
+  if (region) await expect.poll(() => region.evaluate((e) => e.scrollTop), { message: 'the wheel did not scroll the region' }).not.toBe(top);
+  await page.waitForTimeout(150);
   await frames(page);
   const after = await scrollState(page);
   return Object.keys({ ...before, ...after }).filter((k) => (before[k] ?? 0) !== (after[k] ?? 0));
@@ -57,7 +60,7 @@ export async function expectScrollable(page: Page, region: Locator, { label = 'r
   const m = await region.evaluate((el) => ({ top: el.scrollTop }));
 
   const { x, y } = await visibleCentre(page, region);
-  const moved = await wheelAt(page, x, y, 300);
+  const moved = await wheelAt(page, x, y, 300, region);
   const top = await region.evaluate((e) => e.scrollTop);
   expect(top, `${label}: a wheel at (${Math.round(x)}, ${Math.round(y)}) did not scroll the region; moved: ${JSON.stringify(moved)}`).toBeGreaterThan(m.top);
   expect(moved.length, `${label}: the wheel moved ${JSON.stringify(moved)}`).toBe(1);
