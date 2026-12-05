@@ -15,7 +15,7 @@ export function ProfileSection() {
   const [draft, setDraft] = useState<string | null>(null);
 
   return (
-    <Section title={t('settings.profile.title')}>
+    <Section title={t('settings.profile.title')} icon="user">
       <Card className={styles.stack}>
         <div className={styles.who}>
           <button type="button" className={styles.avatar} aria-label={t('avatar.edit')} onClick={() => openModal('/avatar?teacher=1')}>

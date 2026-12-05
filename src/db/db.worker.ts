@@ -1,7 +1,7 @@
 /// <reference lib="webworker" />
 import sqlite3InitModule, { type Database } from '@sqlite.org/sqlite-wasm';
 
-import type { OpenInfo, Param, Request, Result } from './protocol';
+import { isContended, type OpenInfo, type Param, type Request, type Result } from './protocol';
 
 const FILE = '/lessonbook.db';
 let db: Database | null = null;
@@ -9,12 +9,15 @@ let db: Database | null = null;
 const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
 /**
- * opfs-sahpool keeps exclusive access handles, so right after a reload the previous page's worker may
- * still hold them for a moment: retry briefly before giving up on persistence.
+ * opfs-sahpool keeps exclusive access handles, so right after a reload or the Google sign-in redirect the
+ * previous page's worker may still hold them for a moment: retry briefly. A pool that stays held is another
+ * live instance of the app, not a broken browser: report `busy` (the caller waits) instead of falling back to
+ * an empty in-memory database that would show a false "not saved" warning next to the real, saved data.
  */
 async function open(): Promise<OpenInfo> {
   const sqlite3 = await sqlite3InitModule();
   const canOpfs = typeof navigator.storage?.getDirectory === 'function';
+  let last: unknown;
   for (let attempt = 0; canOpfs && attempt < 8; attempt++) {
     try {
       const pool = await sqlite3.installOpfsSAHPoolVfs({
@@ -23,10 +26,12 @@ async function open(): Promise<OpenInfo> {
       db = new pool.OpfsSAHPoolDb(FILE);
       return { memory: false };
     } catch (e) {
+      last = e;
       console.warn('opfs-sahpool unavailable', attempt, e);
       await wait(150 * (attempt + 1));
     }
   }
+  if (isContended(last)) return { memory: false, busy: true };
   db = new sqlite3.oo1.DB(':memory:');
   return { memory: true };
 }

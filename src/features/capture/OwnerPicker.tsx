@@ -2,7 +2,8 @@ import { useId, useState } from 'react';
 
 import { useT } from '@/i18n';
 import { compareNames } from '@/i18n/search';
-import { Avatar, Button, Icon, ListRow, Picker, type SelectOption, type SelectSection, Text } from '@/ui/kit';
+import { OwnerAvatar } from '@/features/people/OwnerAvatar';
+import { Button, Icon, ListRow, Picker, type SelectOption, type SelectSection, Text } from '@/ui/kit';
 
 import type { Owner } from './data';
 import styles from './OwnerPicker.module.css';
@@ -12,7 +13,7 @@ const QUICK = 5;
 // Decorative: the name is right next to it.
 const avatarOf = (o: Owner) => (
   <span className={styles.deco} aria-hidden>
-    <Avatar name={o.name} avatar={o.avatar} seed={o.id} color={o.color} size={36} group={o.kind === 'group'} />
+    <OwnerAvatar name={o.name} avatar={o.avatar} seed={o.id} color={o.color} size={36} group={o.kind === 'group'} />
   </span>
 );
 

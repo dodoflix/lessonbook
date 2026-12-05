@@ -30,6 +30,8 @@ export function SyncBadge() {
   if (s.connected) {
     if (s.state === 'syncing') [icon, text] = ['refresh-cw', t('settings.sync.badge.syncing')];
     else if (s.state === 'offline') [icon, text] = ['cloud-off', t('settings.sync.badge.offline')];
+    else if (s.needsSignIn && s.error === 'auth') [icon, text] = ['log-in', t('settings.sync.badge.reconnect')]; // calm: nothing is lost, one tap in Settings
+    else if (s.pending) [icon, text] = ['cloud', t('settings.sync.badge.pending')]; // renews quietly at the next launch
     else if (s.state === 'error') [icon, warn, text] = ['alert-circle', true, t('settings.sync.badge.attention')];
     else [icon, text] = ['check', s.lastSyncedAt ? t('settings.sync.badge.synced', { ago: agoText(t, s.lastSyncedAt, now) }) : t('settings.sync.badge.waiting')];
   }

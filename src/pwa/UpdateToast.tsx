@@ -2,7 +2,7 @@ import { useRegisterSW } from 'virtual:pwa-register/react';
 import { useEffect } from 'react';
 
 import { useT } from '@/i18n';
-import { Button, Text } from '@/ui/kit';
+import { Button, Text, Toast } from '@/ui/kit';
 
 import styles from './UpdateToast.module.css';
 
@@ -25,11 +25,11 @@ export function UpdateToast() {
   }, [needRefresh]);
   if (!needRefresh) return null;
   return (
-    <div className={styles.host}>
+    <Toast>
       <div role="alert" className={styles.toast}>
         <Text variant="bodyStrong">{t('ui.update.title')}</Text>
         <Button kind="primary" label={t('ui.update.reload')} onClick={() => void updateServiceWorker(true)} />
       </div>
-    </div>
+    </Toast>
   );
 }

@@ -4,13 +4,13 @@ import { useLocation, useNavigate } from 'react-router';
 import { useSettings } from '@/db/settings';
 import { useFormat } from '@/domain/format';
 import { useT } from '@/i18n';
-import { EmptyState, Icon, type IconName, IconButton, Section, Text } from '@/ui/kit';
+import { EmptyState, Icon, type IconName, IconButton, Text } from '@/ui/kit';
 
 import { contactUrl } from './logic';
 import styles from './DetailBits.module.css';
 
 /** Avatar + name block at the top of a detail page, with room for contact lines and stats. On the phone (and until the split view) it has a back button. */
-export function DetailHeader({ avatar, title, subtitle, children }: { avatar: ReactNode; title: string; subtitle?: string; children?: ReactNode }) {
+export function DetailHeader({ avatar, title, subtitle, balance, children }: { avatar: ReactNode; title: string; subtitle?: string; balance?: ReactNode; children?: ReactNode }) {
   const t = useT();
   const navigate = useNavigate();
   const { key } = useLocation();
@@ -30,6 +30,7 @@ export function DetailHeader({ avatar, title, subtitle, children }: { avatar: Re
               {subtitle}
             </Text>
           ) : null}
+          {balance}
         </div>
       </div>
       {children}
@@ -81,22 +82,21 @@ export function NotFound() {
   return <EmptyState icon="user-x" tint="students" title={t('people.notFound.title')} />;
 }
 
-/** Billed / paid / owed for a student or paying group. */
-export function BalanceSection({ balance }: { balance: { billedCents: number; paidCents: number; balanceCents: number } }) {
+/** Owes / credit / settled for a student or paying group, under the name; hidden until there is any billing. */
+export function BalanceLine({ balance }: { balance?: { billedCents: number; paidCents: number; balanceCents: number } | null }) {
   const t = useT();
   const f = useFormat();
   const { currency } = useSettings();
+  if (!balance || !(balance.billedCents || balance.paidCents)) return null;
   const owed = balance.balanceCents;
   return (
-    <Section title={t('people.balance.title')} icon="credit-card" tint="money">
-      <div className={styles.balance}>
-        <Text tone="muted" tabular className={styles.balanceLine}>
-          {t('people.balance.line', { billed: f.money(balance.billedCents, currency), paid: f.money(balance.paidCents, currency) })}
-        </Text>
-        <Text variant="bodyStrong" tabular tone={owed > 0 ? 'warning' : 'success'} className={styles.balanceNow}>
-          {owed > 0 ? t('people.balance.owed', { amount: f.money(owed, currency) }) : owed < 0 ? t('people.balance.credit', { amount: f.money(-owed, currency) }) : t('people.balance.settled')}
-        </Text>
-      </div>
-    </Section>
+    <>
+      <Text variant="bodyStrong" tabular tone={owed > 0 ? 'warning' : 'success'}>
+        {owed > 0 ? t('people.balance.owed', { amount: f.money(owed, currency) }) : owed < 0 ? t('people.balance.credit', { amount: f.money(-owed, currency) }) : t('people.balance.settled')}
+      </Text>
+      <Text variant="small" tone="muted" tabular>
+        {t('people.balance.line', { billed: f.money(balance.billedCents, currency), paid: f.money(balance.paidCents, currency) })}
+      </Text>
+    </>
   );
 }

@@ -9,7 +9,11 @@
   "tab": {
     "hair": "Hair",
     "face": "Face",
+    "eyes": "Eyes",
+    "mouth": "Mouth",
+    "details": "Details",
     "glasses": "Glasses",
+    "headwear": "Headwear",
     "outfit": "Outfit",
     "extras": "Extras",
     "background": "Background"
@@ -20,6 +24,26 @@
     "skin": "Skin",
     "shape": "Shape",
     "expression": "Expression",
-    "pattern": "Pattern"
-  }
+    "pattern": "Pattern",
+    "facialHair": "Facial hair",
+    "ears": "Ears",
+    "nose": "Nose",
+    "eyeShape": "Eye shape",
+    "eyeColor": "Eye color",
+    "lashes": "Lashes",
+    "brows": "Eyebrows",
+    "mouth": "Mouth",
+    "lips": "Lips",
+    "blush": "Blush",
+    "freckles": "Freckles",
+    "marks": "Marks",
+    "frame": "Frame color",
+    "neckwear": "Neckwear",
+    "neckwearColor": "Neckwear color",
+    "earrings": "Earrings"
+  },
+  "rowN": "{{row}} {{n}}",
+  "shuffle": "Shuffle tab",
+  "shuffleTab": "Shuffle tab: {{tab}}",
+  "tabs": "Character parts"
 }

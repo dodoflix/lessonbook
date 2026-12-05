@@ -4,6 +4,9 @@ import { type ReactNode, useState } from 'react';
 import { useQuery } from '@/db/db';
 import { useSettings } from '@/db/settings';
 import { useFormat } from '@/domain/format';
+import { currencySymbol } from '@/domain/money';
+import { LockedState } from '@/features/privacy/Lock';
+import { useEarningsLock } from '@/features/privacy/lock';
 import { useT } from '@/i18n';
 import { fold } from '@/i18n/search';
 import { Button, Chip, ChipRow, Field, Icon, identity, Text } from '@/ui/kit';
@@ -13,9 +16,6 @@ import styles from './ui.module.css';
 type Tone = 'success' | 'warning' | 'danger' | 'neutral';
 
 export const Badge = ({ label, tone = 'neutral' }: { label: string; tone?: Tone }) => <span className={[styles.badge, tone !== 'neutral' && styles[tone]].filter(Boolean).join(' ')}>{label}</span>;
-
-/** Rounded progress bar (native <progress>). */
-export const ProgressBar = ({ ratio, label }: { ratio: number; label: string }) => <progress className={styles.progress} value={ratio} max={1} aria-label={label} />;
 
 /** Identity colour picker (native radios). */
 export function Swatches({ value, onChange }: { value: number; onChange: (i: number) => void }) {
@@ -93,12 +93,23 @@ export const FormBody = ({ onSubmit, children }: { onSubmit: () => void; childre
 export function RateField({ value, onChange, invalid }: { value: string; onChange: (v: string) => void; invalid: boolean }) {
   const t = useT();
   const f = useFormat();
+  const { locked } = useEarningsLock();
   const { currency, defaultRateCents, billingUnit } = useSettings();
   const lesson = billingUnit === 'lesson';
-  const symbol = f.money(0, currency).replace(/[\d.,\s\u00a0\u202f-]/g, '') || currency;
+  const symbol = currencySymbol(currency); // not f.money: that is masked while the PIN lock is on
+  const label = t(lesson ? 'money.rate.perLesson' : 'people.form.rate');
+  if (locked)
+    return (
+      <div>
+        <Text variant="label" tone="muted">
+          {label}
+        </Text>
+        <LockedState compact />
+      </div>
+    );
   return (
     <Field
-      label={t(lesson ? 'money.rate.perLesson' : 'people.form.rate')}
+      label={label}
       value={value}
       onChangeText={onChange}
       inputMode="decimal"

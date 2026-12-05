@@ -4,7 +4,8 @@ import type { Lesson } from '@/db/schema';
 import { useFormat } from '@/domain/format';
 import { useT } from '@/i18n';
 import { type OccurrenceState, occurrenceState } from '@/features/calendar/occurrences';
-import { Avatar, Button, Icon, ListRow, Text, type Tone } from '@/ui/kit';
+import { OwnerAvatar } from '@/features/people/OwnerAvatar';
+import { Button, Icon, ListRow, Text, type Tone } from '@/ui/kit';
 
 import { countdown, type Now } from '@/features/calendar/ui';
 import type { Owner } from './data';
@@ -14,7 +15,7 @@ import type { AgendaItem } from './schedule';
 // Decorative: the name is right next to it.
 const avatarOf = (o: Owner, size?: number) => (
   <span className={styles.deco} aria-hidden>
-    <Avatar name={o.name} avatar={o.avatar} seed={o.id} color={o.color} size={size} group={o.kind === 'group'} />
+    <OwnerAvatar name={o.name} avatar={o.avatar} seed={o.id} color={o.color} size={size} group={o.kind === 'group'} />
   </span>
 );
 

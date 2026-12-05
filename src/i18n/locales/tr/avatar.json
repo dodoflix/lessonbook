@@ -9,7 +9,11 @@
   "tab": {
     "hair": "Saç",
     "face": "Yüz",
+    "eyes": "Gözler",
+    "mouth": "Ağız",
+    "details": "Detaylar",
     "glasses": "Gözlük",
+    "headwear": "Başlık",
     "outfit": "Kıyafet",
     "extras": "Ekstralar",
     "background": "Arka plan"
@@ -20,6 +24,26 @@
     "skin": "Ten",
     "shape": "Şekil",
     "expression": "İfade",
-    "pattern": "Desen"
-  }
+    "pattern": "Desen",
+    "facialHair": "Yüz kılları",
+    "ears": "Kulaklar",
+    "nose": "Burun",
+    "eyeShape": "Göz şekli",
+    "eyeColor": "Göz rengi",
+    "lashes": "Kirpikler",
+    "brows": "Kaşlar",
+    "mouth": "Ağız",
+    "lips": "Dudaklar",
+    "blush": "Allık",
+    "freckles": "Çiller",
+    "marks": "İşaretler",
+    "frame": "Çerçeve rengi",
+    "neckwear": "Boyun aksesuarı",
+    "neckwearColor": "Boyun aksesuarı rengi",
+    "earrings": "Küpeler"
+  },
+  "rowN": "{{row}} {{n}}",
+  "shuffle": "Sekmeyi karıştır",
+  "shuffleTab": "Sekmeyi karıştır: {{tab}}",
+  "tabs": "Karakter parçaları"
 }

@@ -2,7 +2,7 @@ import type { CSSProperties, ElementType, HTMLAttributes } from 'react';
 
 import styles from './Text.module.css';
 
-export type TypeVariant = 'display' | 'title' | 'heading' | 'body' | 'bodyStrong' | 'label' | 'small' | 'caption' | 'number';
+export type TypeVariant = 'display' | 'title' | 'heading' | 'body' | 'bodyStrong' | 'label' | 'small' | 'caption' | 'number' | 'stat' | 'statLg';
 export type Tone = 'muted' | 'faint' | 'accent' | 'danger' | 'success' | 'warning';
 
 const ELEMENT: Partial<Record<TypeVariant, ElementType>> = { heading: 'h2' };

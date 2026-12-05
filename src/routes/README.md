@@ -15,8 +15,8 @@ Branch `vite`. Every route is a file in this folder exporting one named componen
 | `/settings` | `settings.tsx` `Settings` | page (tab; sidebar on ≥ 768, gear on phone) | Settings / Sync | |
 | `/onboarding` | `onboarding.tsx` `Onboarding` | full page, no shell | Onboarding | Placeholder just calls `finishOnboarding()`. Reachable only until onboarded |
 | `/oauth` | `oauth.tsx` `OAuthReturn` | full page | done (foundation) | Google redirect target; reachable before and after onboarding |
-| `/log` | `log.tsx` `Log` | sheet | Capture | `?studentId=&groupId=&lessonId=&eventKey=&date=&status=` |
-| `/session` | `session.tsx` `Session` | sheet | Calendar | `?key=&date=&new=1&time=` |
+| `/log` | `log.tsx` `Log` | sheet | Capture | Logs and plans lessons (future date/time → planned session, repeat weekly → series). `?studentId=&groupId=&lessonId=&eventKey=&date=&time=&status=` |
+| `/session` | `session.tsx` `Session` | sheet | Calendar | `?key=&date=` |
 | `/payment` | `payment.tsx` `Payment` | sheet | Money | `?studentId=` \| `?groupId=` \| `?id=` |
 | `/student-form` | `student-form.tsx` `StudentForm` | sheet | People | `?id=` (create when absent) |
 | `/group-form` | `group-form.tsx` `GroupForm` | sheet | People | `?id=` |

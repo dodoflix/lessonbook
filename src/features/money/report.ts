@@ -4,6 +4,7 @@ import { type Account, type Range, accountKey } from "@/domain/charges";
 import { formatDuration, formatMoney } from "@/domain/money";
 import { PAYDAY_AUTO } from "@/domain/payday";
 import { formatDate, formatTime } from "@/domain/dates";
+import { printDoc } from "@/features/print/doc";
 import { getLanguage, t } from "@/i18n";
 import { type Ledger, accountInfo } from "./balance";
 
@@ -157,20 +158,26 @@ export function statementHtml(
   const billed = lines.reduce((s, l) => s + l.cents, 0);
   const received = paid.reduce((s, l) => s + l.cents, 0);
   const row = (r: { date: string; text: string; cents: number }, sign = "") =>
-    `<tr><td>${esc(day(r.date))}</td><td>${r.text}</td><td class="n">${sign}${fmt(r.cents)}</td></tr>`;
-  const total = (label: string, cents: number, strong = false) =>
-    `<tr class="${strong ? "strong" : ""}"><td colspan="2">${label}</td><td class="n">${fmt(cents)}</td></tr>`;
-  return `<!doctype html><html lang="${getLanguage()}"><head><meta charset="utf-8"><title>${esc(t("money.statement.title", { name }))}</title><style>
-  body{font:14px/1.5 system-ui,sans-serif;color:#222;margin:40px;max-width:720px}
-  h1{font:600 24px Georgia,serif;margin:0 0 4px}h2{font:600 15px Georgia,serif;margin:28px 0 6px}
-  p{margin:0;color:#666}table{width:100%;border-collapse:collapse}td{padding:6px 0;border-bottom:1px solid #e5e2dc;vertical-align:top}
-  .n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}.m{color:#777}.strong td{font-weight:700;border-bottom:2px solid #222}
-  </style></head><body>
-  <h1>${esc(t("money.statement.title", { name }))}</h1>
-  <p>${esc(day(range.from))} – ${esc(day(range.to))}${ctx.teacherName ? ` · ${esc(ctx.teacherName)}` : ""}</p>
-  ${before ? `<h2>${esc(t("money.statement.broughtForward"))}</h2><table>${total(esc(t("money.statement.balanceBefore")), before)}</table>` : ""}
-  <h2>${esc(t("money.statement.lessons"))}</h2><table>${lines.map((l) => row(l)).join("") || `<tr><td>${esc(t("money.statement.noLessons"))}</td></tr>`}${lines.length ? total(esc(t("money.statement.total")), billed) : ""}</table>
-  ${paid.length ? `<h2>${esc(t("money.statement.payments"))}</h2><table>${paid.map((p) => row(p, "−")).join("")}${total(esc(t("money.statement.total")), received)}</table>` : ""}
-  <h2>${esc(t("money.statement.balance"))}</h2><table>${total(esc(t(before + billed - received > 0 ? "money.statement.due" : "money.statement.balanceAt", { date: day(range.to) })), before + billed - received, true)}</table>
-  </body></html>`;
+    `<tr><td class="d">${esc(day(r.date))}</td><td>${r.text}</td><td class="n">${sign}${fmt(r.cents)}</td></tr>`;
+  const balance = before + billed - received;
+  const dueLabel = esc(t(balance > 0 ? "money.statement.due" : "money.statement.balanceAt", { date: day(range.to) }));
+  const head = `<thead><tr><th>${esc(t("money.statement.date"))}</th><th>${esc(t("money.statement.description"))}</th><th class="n">${esc(t("money.statement.amount"))}</th></tr></thead>`;
+  const sum = (label: string, value: string, cls = "") => `<tr class="${cls}"><td>${label}</td><td class="n">${value}</td></tr>`;
+  const title = t("money.statement.title", { name });
+  return printDoc({
+    lang: getLanguage(),
+    title: `${title} – ${day(range.from)} – ${day(range.to)}`,
+    hue: "money",
+    css: `.key{text-align:right;padding:8pt 12pt;border-radius:8pt;background:var(--wash)}
+.key span{display:block;font-size:8.5pt;font-weight:600;color:var(--muted)}.key strong{font:700 19pt/1.2 Nunito,system-ui,sans-serif;color:var(--ink);white-space:nowrap}
+section{margin-bottom:20pt}.d{width:26mm;white-space:nowrap;color:var(--muted)}.m{color:var(--muted)}.empty{color:var(--muted)}
+.sum{break-inside:avoid;margin:0 0 0 auto;width:min(100%,92mm)}.sum td{padding:4pt 0}
+.sum .final td{padding-top:8pt;border-bottom:0;border-top:1.5pt solid var(--ink);font:700 12pt/1.3 Nunito,system-ui,sans-serif;color:var(--ink)}`,
+    body: `<header class="head"><div><h1>${esc(title)}</h1>
+  <p class="meta">${esc(day(range.from))} – ${esc(day(range.to))}${ctx.teacherName ? ` · ${esc(ctx.teacherName)}` : ""}</p></div>
+  <div class="key"><span>${dueLabel}</span><strong>${fmt(balance)}</strong></div></header>
+  <section><h2>${esc(t("money.statement.lessons"))}</h2><table>${head}<tbody>${lines.map((l) => row(l)).join("") || `<tr><td colspan="3" class="empty">${esc(t("money.statement.noLessons"))}</td></tr>`}</tbody></table></section>
+  ${paid.length ? `<section><h2>${esc(t("money.statement.payments"))}</h2><table>${head}<tbody>${paid.map((p) => row(p, "−")).join("")}</tbody></table></section>` : ""}
+  <section class="sum"><table>${before ? sum(esc(t("money.statement.balanceBefore")), fmt(before)) : ""}${sum(esc(t("money.statement.lessons")), fmt(billed))}${paid.length ? sum(esc(t("money.statement.payments")), `−${fmt(received)}`) : ""}${sum(dueLabel, fmt(balance), "final")}</table></section>`,
+  });
 }

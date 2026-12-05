@@ -8,7 +8,7 @@ import { AvatarCreator } from '@/features/avatar';
 import { type AvatarSpec, resolveAvatar, serializeAvatar } from '@/features/avatar/spec';
 import { useT } from '@/i18n';
 import { closeModal } from '@/nav';
-import { Sheet } from '@/ui/kit';
+import { closeSheet, Sheet } from '@/ui/kit';
 
 /** Character editor sheet: `?studentId=` or `?teacher=1`. */
 export function Avatar() {
@@ -20,15 +20,16 @@ export function Avatar() {
   if (student === undefined || setting === undefined) return null; // the sheet appears once, fully formed
   if (teacher) return <Body seed="teacher" json={setting ? JSON.parse(setting.value) : null} onSave={(s) => setSetting('teacherAvatar', serializeAvatar(s))} />;
   if (!student) return <Sheet title="…" onClose={closeModal}>{null}</Sheet>;
-  return <Body seed={student.id} name={student.name} json={student.avatar} onSave={(s) => save('students', { id: student.id, avatar: serializeAvatar(s) })} />;
+  return <Body seed={student.id} name={student.name} identity={student.color} json={student.avatar} onSave={(s) => save('students', { id: student.id, avatar: serializeAvatar(s) })} />;
 }
 
-function Body({ seed, name, json, onSave }: { seed: string; name?: string; json: string | null; onSave: (s: AvatarSpec) => Promise<unknown> }) {
+function Body({ seed, name, identity, json, onSave }: { seed: string; name?: string; identity?: number; json: string | null; onSave: (s: AvatarSpec) => Promise<unknown> }) {
   const t = useT();
   const [spec, setSpec] = useState(() => resolveAvatar(json, seed));
   const [busy, setBusy] = useState(false);
   return (
     <Sheet
+      width={880}
       title={name ? t('avatar.title', { name }) : t('avatar.titleTeacher')}
       onClose={closeModal}
       primary={{
@@ -37,10 +38,10 @@ function Body({ seed, name, json, onSave }: { seed: string; name?: string; json:
         onPress: async () => {
           setBusy(true);
           await onSave(spec);
-          closeModal();
+          closeSheet();
         },
       }}>
-      <AvatarCreator value={spec} onChange={setSpec} />
+      <AvatarCreator value={spec} onChange={setSpec} identity={identity} />
     </Sheet>
   );
 }

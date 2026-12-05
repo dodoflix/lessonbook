@@ -1,18 +1,23 @@
 /**
- * Celebrations: a friendly toast with a small sparkle burst (bigger for milestones).
+ * Celebrations: a friendly toast with a small sparkle burst (bigger for milestones), shown in the shared top-layer toast stack.
  * `celebrate()` can be called from anywhere; `<CelebrationHost />` is mounted once at the root.
  * Never modal: pointer events pass through, auto-dismisses, reduced motion → toast only.
  */
 import { type CSSProperties, useEffect, useState } from 'react';
 
+import { useFormat } from '@/domain/format';
+import { useSettings } from '@/db/settings';
 import { useT } from '@/i18n';
 
 import styles from './celebrate.module.css';
+import { Avatar } from './Avatar';
 import { Icon, type IconName } from './Icon';
 import { Text } from './Text';
+import { Toast as TopLayer } from './Toast';
 
 export type Celebration =
   | { kind: 'lesson'; name: string }
+  | { kind: 'payment'; name: string; amountCents: number }
   | { kind: 'milestone'; count: number }
   | { kind: 'syllabus'; name: string };
 
@@ -35,8 +40,8 @@ function makeParticles(n: number, near: number, far: number, gravity: number): C
       '--dy': `${Math.sin(a) * d}px`,
       '--g': `${gravity * (0.6 + Math.random() * 0.8)}px`,
       '--rot': `${(Math.random() - 0.5) * 540}deg`,
-      '--w': `${s}px`,
-      '--h': `${round ? s : s * 0.55}px`,
+      '--pw': `${s}px`,
+      '--ph': `${round ? s : s * 0.55}px`,
       '--r': round ? '50%' : '2px',
       '--c': `var(--rainbow-${i % 7})`,
     } as CSSProperties;
@@ -56,23 +61,32 @@ function Burst({ big }: { big: boolean }) {
 
 function Toast({ item, onDone }: { item: Celebration; onDone: () => void }) {
   const t = useT();
-  const big = item.kind !== 'lesson';
+  const f = useFormat();
+  const { currency, teacherName, teacherAvatar } = useSettings();
+  const big = item.kind === 'milestone' || item.kind === 'syllabus';
   const hold = big ? 2800 : 2000;
   useEffect(() => {
     const done = setTimeout(onDone, hold + 240);
     return () => clearTimeout(done);
   }, [hold, onDone]);
 
-  const section = item.kind === 'lesson' ? 'money' : item.kind === 'milestone' ? 'today' : 'students';
-  const icon: IconName = item.kind === 'lesson' ? 'check' : item.kind === 'milestone' ? 'award' : 'flag';
-  const title = item.kind === 'lesson' ? t('ui.celebrate.lesson.title') : item.kind === 'milestone' ? t('ui.celebrate.milestone.title', { count: item.count }) : t('ui.celebrate.syllabus.title');
-  const body = item.kind === 'lesson' ? item.name : item.kind === 'milestone' ? t('ui.celebrate.milestone.body') : t('ui.celebrate.syllabus.body', { name: item.name });
+  const k = item.kind;
+  const section = k === 'lesson' || k === 'payment' ? 'money' : k === 'milestone' ? 'today' : 'students';
+  const icon: IconName = k === 'lesson' || k === 'payment' ? 'check' : k === 'milestone' ? 'award' : 'flag';
+  const title = k === 'lesson' ? t('ui.celebrate.lesson.title') : k === 'payment' ? t('ui.celebrate.payment.title') : k === 'milestone' ? t('ui.celebrate.milestone.title', { count: item.count }) : t('ui.celebrate.syllabus.title');
+  const body =
+    k === 'lesson' ? item.name : k === 'payment' ? t('ui.celebrate.payment.body', { name: item.name, amount: f.money(item.amountCents, currency) }) : k === 'milestone' ? t('ui.celebrate.milestone.body') : t('ui.celebrate.syllabus.body', { name: item.name });
 
   return (
     <div role="status" data-section={section} className={[styles.toast, big && styles.big].filter(Boolean).join(' ')} style={{ '--hold': `${hold}ms` } as CSSProperties}>
-      <span className={styles.badge} style={item.kind === 'milestone' ? { background: 'var(--sun)' } : undefined}>
+      <span className={styles.badge} style={k === 'milestone' ? { background: 'var(--sun)' } : undefined}>
         <Icon name={icon} size={big ? 24 : 20} />
         <Burst big={big} />
+        {k === 'lesson' && (teacherName.trim() || teacherAvatar) ? (
+          <span className={styles.me} aria-hidden>
+            <Avatar name="" seed="teacher" avatar={teacherAvatar} size={24} />
+          </span>
+        ) : null}
       </span>
       <span className={styles.text}>
         <Text variant={big ? 'heading' : 'bodyStrong'} as="span" lines={2}>
@@ -97,8 +111,8 @@ export function CelebrationHost() {
   }, []);
   if (!item) return null;
   return (
-    <div className={styles.host}>
+    <TopLayer>
       <Toast key={item.id} item={item.c} onDone={() => setItem((s) => (s?.id === item.id ? null : s))} />
-    </div>
+    </TopLayer>
   );
 }

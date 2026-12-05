@@ -24,6 +24,7 @@ export function ReminderSettings() {
   return (
     <Section
       title={t('reminders.settings.title')}
+      icon="bell"
       action={
         <Button
           kind="ghost"
@@ -48,7 +49,7 @@ export function ReminderSettings() {
           />
         </div>
         <Toggle label={t('reminders.settings.checkIn')} value={prefs.checkIn} onChange={(checkIn) => void updatePrefs({ checkIn })} />
-        {canAsk ? <Button kind="primary" icon="bell" label={t('reminders.settings.allow')} onClick={() => void askPermission()} /> : null}
+        {canAsk ? <Button icon="bell" label={t('reminders.settings.allow')} onClick={() => void askPermission()} /> : null}
         {note ? (
           <div className={styles.note}>
             <Icon name="bell-off" size={18} />

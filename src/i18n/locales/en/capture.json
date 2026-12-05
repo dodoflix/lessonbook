@@ -49,6 +49,9 @@
   "log": {
     "titleNew": "Log lesson",
     "titleEdit": "Edit lesson",
+    "titlePlan": "Plan lesson",
+    "plan": "Plan",
+    "repeat": "Repeat weekly",
     "notFound": "This lesson no longer exists.",
     "topic": "Topic",
     "date": "Date",

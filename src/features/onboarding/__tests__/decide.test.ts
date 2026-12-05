@@ -1,4 +1,4 @@
-import { isRestored, syncSettled } from '../decide';
+import { chrome, FINISH, isRestored, syncSettled, SYNC, WELCOME, YOU } from '../decide';
 
 const none = { students: 0, groups: 0, lessons: 0, settings: 0 };
 
@@ -18,4 +18,19 @@ describe('syncSettled', () => {
     expect(syncSettled({ ...base, state, lastSyncedAt: null })).toBe(true);
   });
   test('not connected is never settled', () => expect(syncSettled({ ...base, connected: false })).toBe(false));
+});
+
+describe('chrome', () => {
+  const o = { connected: false };
+  test('first and last step have neither Back nor Skip', () => {
+    expect(chrome(WELCOME, o)).toEqual({ back: false, skip: false });
+    expect(chrome(FINISH, o)).toEqual({ back: false, skip: false });
+  });
+  test('every step in between has both', () => {
+    for (let s = SYNC; s < FINISH; s++) expect(chrome(s, o)).toEqual({ back: true, skip: true });
+  });
+  test('a connected Google account leaves nothing to skip on the sync step only', () => {
+    expect(chrome(SYNC, { connected: true })).toEqual({ back: true, skip: false });
+    expect(chrome(YOU, { connected: true }).skip).toBe(true);
+  });
 });

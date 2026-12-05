@@ -1,0 +1,4 @@
+.box { display: flex; flex-direction: column; gap: var(--space-sm); padding: var(--space-md) var(--space-xl) calc(var(--space-xl) + var(--safe-bottom)); }
+.actions { display: flex; gap: var(--space-sm); margin-top: var(--space-md); }
+.actions > * { flex: 1; }
+@media (min-width: 768px) { .box { padding-bottom: var(--space-xl); } .actions { justify-content: flex-end; } .actions > * { flex: 0 1 auto; } }

@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { Navigate } from 'react-router';
 
 import { useOnboarded } from '@/features/onboarding/state';
-import { takeReturnPath } from '@/sync/google';
+import { takeReturn } from '@/sync/google';
 import { completeGoogleWebSignIn } from '@/sync/manager';
 import { Loading } from '@/ui/kit';
 
@@ -13,11 +13,11 @@ import { Loading } from '@/ui/kit';
  */
 export function OAuthReturn() {
   const onboarded = useOnboarded();
-  const [back, setBack] = useState<string | null>(null);
+  const [back, setBack] = useState<{ to: string; state: unknown } | null>(null);
   useEffect(() => {
-    const to = takeReturnPath();
+    const to = takeReturn();
     void completeGoogleWebSignIn().finally(() => setBack(to));
   }, []);
   if (back === null) return <Loading />;
-  return <Navigate to={!onboarded ? '/onboarding' : back === '/onboarding' ? '/' : back} replace />;
+  return <Navigate to={!onboarded ? '/onboarding' : back.to === '/onboarding' ? '/' : back.to} state={back.state} replace />;
 }

@@ -16,13 +16,13 @@ export interface When {
 export const scheduleOneOff = (owner: Pick<SeriesSpec, 'student_id' | 'group_id'>, w: When) =>
   save('events', { slot_id: null, date: w.date, start_time: w.startTime, duration_min: w.durationMin, ...owner, status: 'scheduled', note: '' });
 
-/** One slot per weekday, all starting `from` (the engine aligns each to its first matching date). */
-export async function scheduleWeekly(spec: SeriesSpec, from: string, endsOn: string | null) {
-  await transaction(async () => {
-    for (const weekday of spec.weekdays) {
-      await save('slots', { weekday, start_time: spec.startTime, duration_min: spec.durationMin, student_id: spec.student_id, group_id: spec.group_id, starts_on: from, ends_on: endsOn });
-    }
-  });
+/** One slot per weekday, all starting `from` (the engine aligns each to its first matching date). Returns weekday → slot id. Writes inside the caller's `transaction()`. */
+export async function scheduleWeekly(spec: SeriesSpec, from: string, endsOn: string | null): Promise<Map<number, string>> {
+  const ids = new Map<number, string>();
+  for (const weekday of spec.weekdays) {
+    ids.set(weekday, await save('slots', { weekday, start_time: spec.startTime, duration_min: spec.durationMin, student_id: spec.student_id, group_id: spec.group_id, starts_on: from, ends_on: endsOn }));
+  }
+  return ids;
 }
 
 /** Write this session's override row (one-offs are their own row). */

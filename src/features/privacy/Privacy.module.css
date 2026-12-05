@@ -1,0 +1,30 @@
+.form { display: flex; flex-direction: column; gap: var(--space-lg); padding: var(--space-md) var(--space-lg) var(--space-lg); }
+.pins { display: flex; flex-direction: column; gap: var(--space-md); }
+.pin { letter-spacing: 0.3em; font-variant-numeric: tabular-nums; }
+.pin::placeholder { letter-spacing: normal; }
+.actions { display: flex; align-items: center; justify-content: space-between; gap: var(--space-md); }
+
+/* A wrong PIN: one short shake (transform only). Two copies of the keyframes so the next miss restarts it. */
+.pins[data-shake='0'] { animation: shake-a var(--dur-3) var(--ease-out); }
+.pins[data-shake='1'] { animation: shake-b var(--dur-3) var(--ease-out); }
+@keyframes shake-a { 20% { transform: translateX(-8px); } 40% { transform: translateX(7px); } 60% { transform: translateX(-4px); } 80% { transform: translateX(3px); } }
+@keyframes shake-b { 20% { transform: translateX(-8px); } 40% { transform: translateX(7px); } 60% { transform: translateX(-4px); } 80% { transform: translateX(3px); } }
+@media (prefers-reduced-motion: reduce) { .pins { animation: none !important; } }
+
+.note { display: flex; flex-direction: column; gap: var(--space-md); }
+.rows { display: flex; flex-direction: column; gap: var(--space-md); }
+.buttons { display: flex; flex-wrap: wrap; gap: var(--space-sm); }
+
+/* Sidebar entry, same look as the install row. */
+.side {
+  display: flex; align-items: center; gap: var(--space-md); width: 100%; min-height: 44px; padding: 0 var(--space-lg);
+  border-radius: var(--radius-pill); background: transparent; color: var(--muted); text-align: left; transition: background-color var(--dur-1), color var(--dur-1), transform 160ms var(--ease);
+}
+.side:active { transform: scale(var(--press-sm)); }
+@media (hover: hover) { .side:hover { background: var(--surface-alt); color: var(--text); } }
+
+/* The sidebar carries the entry wherever it is shown. */
+@media (min-width: 768px) and (min-height: 480px) { .header { display: none; } }
+
+.compact { display: flex; align-items: center; gap: var(--space-md); min-height: var(--field-h); color: var(--muted); }
+.compact > :nth-child(2) { flex: 1; min-width: 0; }

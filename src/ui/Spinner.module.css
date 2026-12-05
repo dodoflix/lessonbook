@@ -1,0 +1,6 @@
+.spinner {
+  display: block; flex: none; width: var(--size); height: var(--size);
+  border: calc(var(--size) / 9) solid currentColor; border-right-color: transparent; border-radius: 50%;
+  animation: spin 700ms linear infinite;
+}
+@keyframes spin { to { transform: rotate(360deg); } }

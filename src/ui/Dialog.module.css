@@ -1,28 +1,39 @@
 /*
  * Shared modal chrome for Sheet and Picker: a native <dialog> opened with showModal() (focus trap, inert
- * background, Esc and top-layer for free). Phone: bottom sheet. >= 768px: centered card.
+ * background, Esc and top-layer for free). Phone: bottom sheet with a grab handle (swipe down closes), lifted by
+ * the on-screen keyboard (--kb, set from visualViewport). >= 768px: centered card.
  */
 .dialog {
-  padding: 0; border: 0; margin: auto 0 0;
-  width: 100%; max-width: none; max-height: 94dvh;
+  --avail: calc(94dvh - var(--kb, 0px));
+  padding: 0; border: 0; margin: auto 0 var(--kb, 0px);
+  width: 100%; max-width: none; max-height: var(--avail);
+  /* Never looks clipped: at least half the viewport (or whatever the keyboard leaves). */
+  min-height: min(50dvh, var(--avail));
   background: var(--surface); color: var(--text);
   border-radius: var(--radius-xl) var(--radius-xl) 0 0;
   box-shadow: var(--shadow-float);
   overflow: hidden;
+  transition: transform var(--dur-2) var(--ease-out); /* spring back after a short swipe */
 }
 .dialog:focus { outline: none; }
-.dialog[open] { display: flex; flex-direction: column; animation: up 300ms var(--ease); }
-.dialog::backdrop { background: var(--overlay); animation: fade 300ms var(--ease); }
-.dialog.closing { animation: down 170ms var(--ease-in) forwards; }
-.dialog.closing::backdrop { animation: fade-out 170ms var(--ease-in) forwards; }
-.stable { min-height: min(94dvh, 800px); }
+.dialog[open] { display: flex; flex-direction: column; animation: up var(--dur-3) var(--ease); }
+.dialog::backdrop { background: var(--overlay); animation: fade var(--dur-3) var(--ease); }
+.dialog.closing { animation: down var(--dur-2) var(--ease-in) forwards; }
+.dialog.closing::backdrop { animation: fade-out var(--dur-2) var(--ease-in) forwards; }
+.stable, .tall { min-height: min(var(--avail), 800px); }
+
+.handle { flex: none; display: flex; justify-content: center; align-items: center; height: 24px; margin-bottom: calc(var(--space-sm) * -1); touch-action: none; }
+.handle::after { content: ''; width: 40px; height: 5px; border-radius: var(--radius-pill); background: var(--border-strong); opacity: 0.6; }
+[data-grab] { touch-action: none; }
 
 @media (min-width: 768px) {
-  .dialog { margin: auto; width: calc(100% - 32px); max-width: var(--sheet-w, 560px); max-height: 88dvh; border-radius: var(--radius-xl); }
-  .dialog[open] { animation: pop 300ms var(--ease); }
-  .dialog.closing { animation: pop-out 170ms var(--ease-in) forwards; }
-  .stable { min-height: min(88dvh, 800px); }
+  .dialog { --avail: calc(88dvh - var(--kb, 0px)); margin: auto; translate: 0 calc(var(--kb, 0px) / -2); width: calc(100% - 32px); max-width: var(--sheet-w, 560px); min-height: 0; border-radius: var(--radius-xl); }
+  .dialog[open] { animation: pop var(--dur-3) var(--ease); }
+  .dialog.closing { animation: pop-out var(--dur-2) var(--ease-in) forwards; }
+  .stable { min-height: min(var(--avail), 800px); } /* .tall is phone-only: on desktop it takes the content's height */
+  .handle { display: none; }
 }
+.compact { min-height: 0; }
 
 @keyframes up { from { transform: translateY(100%); } }
 @keyframes down { to { transform: translateY(100%); } }
@@ -36,9 +47,17 @@
   .dialog.closing { animation-name: fade-out; }
 }
 
-.header { display: flex; align-items: center; gap: var(--space-sm); padding: var(--space-sm) var(--space-md); min-height: 60px; flex: none; }
-.title { flex: 1; min-width: 0; text-align: center; }
-.spacer { width: 44px; flex: none; }
+/* Equal side tracks keep the title centred on the sheet even when the action is wider than the close button. */
+.header {
+  display: grid; grid-template-columns: minmax(max-content, 1fr) minmax(0, auto) minmax(max-content, 1fr);
+  align-items: center; gap: var(--space-sm); padding: var(--space-sm) var(--space-md); min-height: 60px; flex: none;
+}
+.header > :first-child { justify-self: start; }
+.header > :last-child { justify-self: end; }
+.title { min-width: 0; text-align: center; }
+.spacer { width: 44px; }
+/* Reserved row under the header: says why Save is disabled without moving the form when it becomes valid. */
+.hint { flex: none; min-height: 22px; margin: 0; padding: 0 var(--space-lg) var(--space-xs); text-align: center; }
 .body {
   flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain;
   display: flex; flex-direction: column; gap: var(--space-lg);

@@ -1,6 +1,6 @@
 import type { CalendarEvent, Lesson, Slot } from '@/db/schema';
 
-import { endTimeOf, expandOccurrences, findConflicts, occurrenceState, originalDate, pickUpNext } from '../occurrences';
+import { adHocOccurrences, endTimeOf, expandOccurrences, findConflicts, occurrenceState, originalDate, pickUpNext } from '../occurrences';
 
 const base = { updated_at: '', deleted: 0 as const };
 // 2026-12-01 is a Tuesday.
@@ -127,6 +127,35 @@ describe('completion link', () => {
 
   it('ignores deleted lessons', () => {
     expect(expandOccurrences([slot({})], [], [lesson({ event_key: 's:2026-12-01', deleted: 1 })], '2026-12-01', '2026-12-01')[0].lessonId).toBeNull();
+  });
+});
+
+describe('ad hoc lessons', () => {
+  const adHoc = (lessons: Lesson[], slots: Slot[] = [], from = '2026-12-01', to = '2026-12-07') =>
+    adHocOccurrences(expandOccurrences(slots, [], lessons, from, to), lessons, from, to);
+
+  it('a lesson on a day without a session becomes an item carrying its lesson', () => {
+    const l = lesson({ id: 'x', date: '2026-12-03', start_time: '09:30', duration_min: 45 });
+    expect(adHoc([l])).toEqual([
+      expect.objectContaining({ key: 'x', slotId: null, eventId: null, date: '2026-12-03', startTime: '09:30', durationMin: 45, studentId: 'a', lessonId: 'x', lesson: l }),
+    ]);
+  });
+
+  it('a lesson that completes a session is not shown twice, keyed or not', () => {
+    const keyed = lesson({ id: 'k', event_key: 's:2026-12-01' });
+    const loose = lesson({ id: 'u' });
+    expect(adHoc([keyed], [slot({})])).toEqual([]);
+    expect(adHoc([loose], [slot({})])).toEqual([]);
+  });
+
+  it('another owner on a session day, a second lesson that day and untimed lessons still show', () => {
+    const other = lesson({ id: 'o', student_id: 'b' });
+    const second = lesson({ id: 'second' });
+    expect(adHoc([lesson({ id: 'first' }), second, other], [slot({})]).map((o) => o.key).sort()).toEqual(['o', 'second']);
+  });
+
+  it('hides deleted lessons and lessons outside the range', () => {
+    expect(adHoc([lesson({ id: 'd', deleted: 1 }), lesson({ id: 'out', date: '2026-12-08' })])).toEqual([]);
   });
 });
 

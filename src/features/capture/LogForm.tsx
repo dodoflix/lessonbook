@@ -4,21 +4,24 @@ import { remove, save, transaction, useFirst, useQuery } from '@/db/db';
 import type { Attendance, AttendanceStatus, HomeworkStatus, Lesson, LessonStatus, Student, SyllabusItem } from '@/db/schema';
 import { useSettings } from '@/db/settings';
 import { type Charge, lessonCharges } from '@/domain/charges';
-import { addDays, today } from '@/domain/dates';
+import { addDays, nowTime, today } from '@/domain/dates';
 import { useFormat } from '@/domain/format';
 import { durationChips, lessonCountFor, parseMoney, resolveRate } from '@/domain/money';
+import { scheduleOneOff, scheduleWeekly } from '@/features/calendar/actions';
+import { ConflictNote, NO_REPEAT, RepeatFields, type RepeatDraft, repeatOf, useDraftConflict } from '@/features/calendar/forms';
 import { LessonCountField } from '@/features/money';
 import { typedAmount } from '@/features/money/amount';
+import { LockGate } from '@/features/privacy/Lock';
 import { useT } from '@/i18n';
 import { fold } from '@/i18n/search';
 import { closeModal, openModal } from '@/nav';
-import { Avatar, Button, celebrate, Chip, ChipRow, DateField, Field, Icon, type IconName, Segmented, Sheet, Text, TimeField, Toggle } from '@/ui/kit';
+import { Avatar, Button, celebrate, Chip, ChipRow, closeSheet, confirm, DateField, Field, Icon, type IconName, Segmented, Sheet, Text, TimeField, Toggle } from '@/ui/kit';
 
 import { type Owner, ownerCols, useOwners } from './data';
 import styles from './LogForm.module.css';
 import { celebrationFor } from './milestones';
 import { OwnerPicker } from './OwnerPicker';
-import { clip, completionLessonId, nextAttendance, rateFromText } from './schedule';
+import { clip, completionLessonId, nextAttendance, rateFromText, saveKind, seriesSessionKey } from './schedule';
 import { defaultTime } from './util';
 
 export interface Draft {
@@ -44,7 +47,10 @@ const lc = (s: string) => fold(s.trim());
 // "New student" opens another sheet and this one unmounts: remember who existed, then select whoever is new on return.
 let knownOwners: Set<string> | null = null;
 
-/** `eventKey` = scheduled session this new lesson completes (stored as `event_key`; the owner is then fixed). */
+/**
+ * One sheet logs a lesson and plans one: a future date/time saves a one-off session instead, "Repeat weekly" a series.
+ * `eventKey` = scheduled session this new lesson completes (stored as `event_key`; the owner is then fixed).
+ */
 export function LogForm({ init, lesson, eventKey }: { init: Draft; lesson?: Lesson; eventKey?: string }) {
   const t = useT();
   const f = useFormat();
@@ -63,6 +69,7 @@ export function LogForm({ init, lesson, eventKey }: { init: Draft; lesson?: Less
   const [minText, setMinText] = useState(String(init.duration ?? settings.lessonMinutes));
   const [open, setOpen] = useState({ time: !!init.time, notes: !!init.notes, homework: !!init.homework }); // optional fields stay collapsed until asked for
   const [billOpen, setBillOpen] = useState(false);
+  const [repeat, setRepeat] = useState<RepeatDraft>(NO_REPEAT);
 
   const { owner } = d;
   const group = owner?.kind === 'group';
@@ -110,7 +117,20 @@ export function LogForm({ init, lesson, eventKey }: { init: Draft; lesson?: Less
   const count = d.count ?? (d.duration ? lessonCountFor(d.duration, settings.lessonMinutes) : 1);
   const dur = byLesson ? count * settings.lessonMinutes : (d.duration ?? settings.lessonMinutes);
   const chips = durationChips(settings.durations, settings.lessonMinutes);
-  const valid = !!owner && dur > 0;
+  const kind = saveKind({ editing: !!lesson || !!eventKey, date: d.date, time: d.time, repeat: repeat.on }, { date: t0, time: nowTime() });
+  const planning = kind === 'event' || kind === 'series';
+  const needsTime = kind !== 'lesson'; // a session has a start time
+  const { weekdays, until } = repeatOf(repeat, d.date);
+  const valid = !!owner && dur > 0 && (!needsTime || !!d.time) && (!repeat.on || weekdays.length > 0);
+  const clash = useDraftConflict({ date: d.date, time: d.time, durationMin: dur, weekdays: repeat.on ? weekdays : undefined, endsOn: until });
+  const fillTime = () => {
+    patch({ time: defaultTime() });
+    setOpen((o) => ({ ...o, time: true }));
+  };
+  const setDate = (date: string) => {
+    patch({ date });
+    if (date > t0 && !d.time) fillTime();
+  };
 
   const resolved = owner ? resolveRate(owner.kind === 'student' ? owner : null, group ? owner : null, settings.defaultRateCents) : 0;
   const rate = d.rate === null ? resolved : rateFromText(d.rate, parseMoney, resolved);
@@ -138,9 +158,14 @@ export function LogForm({ init, lesson, eventKey }: { init: Draft; lesson?: Less
     setError('');
     try {
       await transaction(async () => {
+        const cols = ownerCols(owner);
+        const slots = kind === 'series' || kind === 'lesson+series' ? await scheduleWeekly({ ...cols, weekdays, startTime: d.time, durationMin: dur }, d.date, until) : undefined;
+        if (kind === 'event') await scheduleOneOff(cols, { date: d.date, startTime: d.time, durationMin: dur });
+        if (planning) return;
+        const key = eventKey ?? (slots && seriesSessionKey(slots, d.date));
         const id = await save('lessons', {
-          id: lesson?.id ?? (eventKey ? completionLessonId(eventKey) : undefined),
-          ...ownerCols(owner),
+          id: lesson?.id ?? (key ? completionLessonId(key) : undefined),
+          ...cols,
           date: d.date,
           start_time: d.time || null,
           duration_min: dur,
@@ -151,7 +176,7 @@ export function LogForm({ init, lesson, eventKey }: { init: Draft; lesson?: Less
           billable: d.billable ? 1 : 0,
           rate_cents: rate,
           lesson_count: byLesson ? count : null,
-          ...(eventKey && !lesson ? { event_key: eventKey } : null),
+          ...(key && !lesson ? { event_key: key } : null),
         });
         if (group) {
           for (const p of people ?? []) await save('attendance', { id: `${id}:${p.id}`, lesson_id: id, student_id: p.id, status: attStatus(p.id) });
@@ -162,8 +187,8 @@ export function LogForm({ init, lesson, eventKey }: { init: Draft; lesson?: Less
           else if (item.lesson_id === id) await save('syllabus_items', { id: item.id, covered_on: null, lesson_id: null });
         }
       });
-      if (!lesson && d.status === 'done') void celebrationFor(owner.name, { col, id: oid }, !!covered).then(celebrate);
-      closeModal();
+      if (!lesson && !planning && d.status === 'done') void celebrationFor(owner.name, { col, id: oid }, !!covered).then(celebrate);
+      closeSheet();
     } catch (e) {
       setError(t('capture.log.saveError', { error: String(e) }));
       setSaving(false);
@@ -171,13 +196,13 @@ export function LogForm({ init, lesson, eventKey }: { init: Draft; lesson?: Less
   }
 
   async function del() {
-    if (!lesson || !window.confirm(`${t('capture.log.deleteTitle')}\n${t('capture.log.deleteBody')}`)) return;
+    if (!lesson || !(await confirm({ title: t('capture.log.deleteTitle'), body: t('capture.log.deleteBody'), confirmLabel: t('common.actions.delete'), danger: true }))) return;
     await transaction(async () => {
       await remove('lessons', lesson.id);
       for (const a of attRows ?? []) await remove('attendance', a.id);
       for (const item of items ?? []) if (item.lesson_id === lesson.id) await save('syllabus_items', { id: item.id, covered_on: null, lesson_id: null });
     });
-    closeModal();
+    closeSheet();
   }
 
   const hwShown = d.hw !== undefined ? d.hw : (prev?.homework_status ?? null);
@@ -191,9 +216,10 @@ export function LogForm({ init, lesson, eventKey }: { init: Draft; lesson?: Less
         : t('capture.log.summary', { duration: amount, rate: f.money(rate, settings.currency), total: f.money(total, settings.currency) });
   const rateLabel = t(byLesson ? 'money.rate.perLesson' : 'capture.log.rate');
   const customDur = customOpen || !chips.includes(dur);
+  const optional = (['time', 'notes', 'homework'] as const).filter((k) => !planning && !(k === 'time' && needsTime)); // a session's time is always asked for
 
   return (
-    <Sheet stable title={t(lesson ? 'capture.log.titleEdit' : 'capture.log.titleNew')} onClose={closeModal} primary={{ label: t('common.actions.save'), onPress: submit, disabled: !valid, loading: saving }}>
+    <Sheet stable title={t(lesson ? 'capture.log.titleEdit' : planning ? 'capture.log.titlePlan' : 'capture.log.titleNew')} onClose={closeModal} primary={{ label: t(planning ? 'capture.log.plan' : 'common.actions.save'), onPress: submit, disabled: !valid, loading: saving }}>
       {ready ? (
         <>
           <OwnerPicker
@@ -207,7 +233,7 @@ export function LogForm({ init, lesson, eventKey }: { init: Draft; lesson?: Less
             }}
           />
 
-          {owner && prev ? (
+          {owner && prev && !planning ? (
             <div className={styles.prev}>
               <div className={styles.line}>
                 <Icon name="clock" size={16} />
@@ -238,7 +264,7 @@ export function LogForm({ init, lesson, eventKey }: { init: Draft; lesson?: Less
             </div>
           ) : null}
 
-          {owner ? (
+          {owner && !planning ? (
             <div className={styles.stack}>
               <Field aria-label={t('capture.log.topic')} value={d.topic} onChangeText={(topic) => patch({ topic })} placeholder={t('capture.log.topic')} autoFocus={!lesson} />
               <ChipRow>
@@ -252,10 +278,10 @@ export function LogForm({ init, lesson, eventKey }: { init: Draft; lesson?: Less
 
           <div className={styles.stack}>
             <div className={styles.dates}>
-              <Chip label={t('common.days.today')} selected={d.date === t0 && !showDate} onClick={() => { patch({ date: t0 }); setShowDate(false); setAskDate(false); }} />
-              <Chip label={t('common.days.yesterday')} selected={d.date === y0 && !showDate} onClick={() => { patch({ date: y0 }); setShowDate(false); setAskDate(false); }} />
+              <Chip label={t('common.days.today')} selected={d.date === t0 && !showDate} onClick={() => { setDate(t0); setShowDate(false); setAskDate(false); }} />
+              <Chip label={t('common.days.yesterday')} selected={d.date === y0 && !showDate} onClick={() => { setDate(y0); setShowDate(false); setAskDate(false); }} />
               {showDate ? (
-                <DateField aria-label={t('capture.log.date')} value={d.date} onChange={(date) => patch({ date })} autoOpen={askDate} />
+                <DateField aria-label={t('capture.log.date')} value={d.date} onChange={setDate} autoOpen={askDate} />
               ) : (
                 <Chip label={t('capture.log.date')} icon="calendar" onClick={() => { setShowDate(true); setAskDate(true); }} />
               )}
@@ -294,7 +320,7 @@ export function LogForm({ init, lesson, eventKey }: { init: Draft; lesson?: Less
             )}
           </div>
 
-          {group ? (
+          {group && !planning ? (
             <div className={styles.att}>
               <Text variant="label" tone="muted">
                 {t('capture.log.attendance')}
@@ -307,24 +333,29 @@ export function LogForm({ init, lesson, eventKey }: { init: Draft; lesson?: Less
               {(people ?? []).map((p) => {
                 const s = attStatus(p.id);
                 return (
-                  <button key={p.id} type="button" className={styles.member} onClick={() => patch({ att: { ...d.att, [p.id]: nextAttendance(s) } })}>
+                  <div key={p.id} className={styles.member}>
                     <span className={styles.deco} aria-hidden>
                       <Avatar name={p.name} avatar={p.avatar} seed={p.id} color={p.color} size={32} />
                     </span>
                     <Text lines={1} className={styles.fill}>
                       {p.name}
                     </Text>
-                    <span className={[styles.pill, s === 'present' && styles.present, s === 'absent' && styles.absent].filter(Boolean).join(' ')}>
-                      <Icon name={ATT_ICON[s]} size={15} />
-                      {t(`capture.attendance.${s}`)}
-                    </span>
-                  </button>
+                    <Chip
+                      className={styles.pill}
+                      icon={ATT_ICON[s]}
+                      label={t(`capture.attendance.${s}`)}
+                      a11y={`${p.name}: ${t(`capture.attendance.${s}`)}`}
+                      selected={s === 'present'}
+                      color={s === 'absent' ? 'var(--danger)' : undefined}
+                      onClick={() => patch({ att: { ...d.att, [p.id]: nextAttendance(s) } })}
+                    />
+                  </div>
                 );
               })}
             </div>
           ) : null}
 
-          {owner ? (
+          {owner && !planning ? (
             <div className={styles.status}>
               <Segmented<LessonStatus>
                 value={status}
@@ -347,7 +378,9 @@ export function LogForm({ init, lesson, eventKey }: { init: Draft; lesson?: Less
                   </button>
                   {billOpen ? (
                     <div className={styles.bill}>
-                      <Field label={rateLabel} type="text" inputMode="decimal" value={d.rate ?? (rate ? typedAmount(rate) : '')} onChangeText={(r) => patch({ rate: r })} placeholder="0" />
+                      <LockGate>
+                        <Field label={rateLabel} type="text" inputMode="decimal" value={d.rate ?? (rate ? typedAmount(rate) : '')} onChangeText={(r) => patch({ rate: r })} placeholder="0" />
+                      </LockGate>
                       <Toggle label={t('capture.log.billable')} value={d.billable} onChange={(billable) => patch({ billable })} />
                     </div>
                   ) : null}
@@ -358,22 +391,24 @@ export function LogForm({ init, lesson, eventKey }: { init: Draft; lesson?: Less
 
           {owner ? (
             <div className={styles.stack}>
-              <div className={styles.chips}>
-                {(['time', 'notes', 'homework'] as const).map((k) => (
-                  <Chip
-                    key={k}
-                    icon="plus"
-                    label={t(`capture.log.${k}`)}
-                    selected={open[k]}
-                    onClick={() => {
-                      if (open[k] && d[k]) return; // typed content is never hidden by a stray tap (time: the field's clear button removes it)
-                      setOpen((o) => ({ ...o, [k]: !o[k] }));
-                      if (!open[k] && k === 'time' && !d.time) patch({ time: defaultTime() });
-                    }}
-                  />
-                ))}
-              </div>
-              {open.time ? (
+              {optional.length ? (
+                <div className={styles.chips}>
+                  {optional.map((k) => (
+                    <Chip
+                      key={k}
+                      icon="plus"
+                      label={t(`capture.log.${k}`)}
+                      selected={open[k]}
+                      onClick={() => {
+                        if (open[k] && d[k]) return; // typed content is never hidden by a stray tap (time: the field's clear button removes it)
+                        setOpen((o) => ({ ...o, [k]: !o[k] }));
+                        if (!open[k] && k === 'time' && !d.time) patch({ time: defaultTime() });
+                      }}
+                    />
+                  ))}
+                </div>
+              ) : null}
+              {open.time || needsTime ? (
                 <TimeField
                   aria-label={t('capture.log.time')}
                   value={d.time || null}
@@ -381,12 +416,23 @@ export function LogForm({ init, lesson, eventKey }: { init: Draft; lesson?: Less
                     patch({ time: time ?? '' });
                     if (!time) setOpen((o) => ({ ...o, time: false }));
                   }}
-                  clearable
+                  clearable={!needsTime}
                 />
               ) : null}
-              {open.notes ? <Field aria-label={t('capture.log.notes')} value={d.notes} onChangeText={(notes) => patch({ notes })} placeholder={t('capture.log.notes')} multiline rows={3} autoFocus={!d.notes} /> : null}
-              {open.homework ? <Field aria-label={t('capture.log.homework')} value={d.homework} onChangeText={(homework) => patch({ homework })} placeholder={t('capture.log.homework')} multiline rows={3} autoFocus={!d.homework} /> : null}
+              {open.notes && !planning ? <Field aria-label={t('capture.log.notes')} value={d.notes} onChangeText={(notes) => patch({ notes })} placeholder={t('capture.log.notes')} multiline rows={3} autoFocus={!d.notes} /> : null}
+              {open.homework && !planning ? <Field aria-label={t('capture.log.homework')} value={d.homework} onChangeText={(homework) => patch({ homework })} placeholder={t('capture.log.homework')} multiline rows={3} autoFocus={!d.homework} /> : null}
             </div>
+          ) : null}
+
+          {owner && !lesson && !eventKey ? (
+            <RepeatFields
+              date={d.date}
+              value={repeat}
+              onChange={(r) => {
+                setRepeat(r);
+                if (r.on && !d.time) fillTime();
+              }}
+            />
           ) : null}
 
           {error ? (
@@ -394,6 +440,7 @@ export function LogForm({ init, lesson, eventKey }: { init: Draft; lesson?: Less
               {error}
             </Text>
           ) : null}
+          {owner && (planning || repeat.on) ? <ConflictNote with={clash} owners={owners} /> : null}
           {lesson ? <Button kind="danger" icon="trash-2" label={t('capture.log.delete')} onClick={del} /> : null}
         </>
       ) : null}

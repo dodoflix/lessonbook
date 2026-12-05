@@ -59,7 +59,7 @@ export function Report() {
         <Field value={note} onChangeText={setNote} placeholder={t('people.report.noteLabel')} aria-label={t('people.report.noteLabel')} multiline />
         <div className={styles.buttons}>
           {typeof navigator.share === 'function' ? <Button kind="primary" icon="share-2" label={t('common.actions.share')} onClick={share} /> : null}
-          <Button kind={typeof navigator.share === 'function' ? 'secondary' : 'primary'} icon="printer" label={t('common.actions.print')} onClick={() => printHtml(reportHtml(report, lang))} />
+          <Button kind={typeof navigator.share === 'function' ? 'secondary' : 'primary'} icon="printer" label={t('common.actions.print')} onClick={() => void printHtml(reportHtml(report, lang))} />
           <Button icon={copied ? 'check' : 'copy'} label={copied ? t('people.report.copied') : t('common.actions.copy')} onClick={copy} />
         </div>
       </div>

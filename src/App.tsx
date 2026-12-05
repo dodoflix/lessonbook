@@ -2,6 +2,7 @@ import { lazy, Suspense } from 'react';
 import { Navigate, Route, Routes, useLocation } from 'react-router';
 
 import { useOnboarded } from '@/features/onboarding/state';
+import { PinHost } from '@/features/privacy/PinSheet';
 import { ReminderHost } from '@/features/reminders';
 import { Onboarding } from '@/routes/onboarding';
 import { OAuthReturn } from '@/routes/oauth';
@@ -10,7 +11,7 @@ import { modalRoutes, pageRoutes } from '@/routes';
 import { sectionOf, Shell } from '@/shell/Shell';
 import { useBoot } from '@/shell/boot';
 import { DbErrorScreen, LoadingScreen, OtherTabScreen } from '@/shell/Gate';
-import { CelebrationHost } from '@/ui/kit';
+import { CelebrationHost, ConfirmHost } from '@/ui/kit';
 import { UpdateToast } from '@/pwa/UpdateToast';
 
 // Component showcase: development builds only.
@@ -31,7 +32,8 @@ function Workspace() {
         {pageRoutes}
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
-      {modal ? <Routes>{modalRoutes}</Routes> : null}
+      {/* Keyed per history entry: a sheet reopened at the same URL is a fresh dialog, never a reused one that already closed. */}
+      {modal ? <Routes key={location.key}>{modalRoutes}</Routes> : null}
       <ReminderHost />
     </Shell>
   );
@@ -53,6 +55,8 @@ export function App() {
     <>
       {gate === 'ready' ? <Pages /> : gate === 'locked' ? <OtherTabScreen /> : gate === 'error' ? <DbErrorScreen /> : <LoadingScreen />}
       <CelebrationHost />
+      <ConfirmHost />
+      <PinHost />
       <UpdateToast />
     </>
   );

@@ -1,6 +1,5 @@
 {
   "title": "Takvim",
-  "schedule": "Planla",
   "export": "Takvim uygulamasına aktar (.ics)",
   "prevWeek": "Önceki hafta",
   "nextWeek": "Sonraki hafta",
@@ -36,16 +35,11 @@
     "title": "Önce bir öğrenci ekleyin",
     "body": "Ders planlayabilmek için bir öğrenci ya da grup gerekir."
   },
-  "new": {
-    "title": "Ders planla"
-  },
   "form": {
     "date": "Tarih",
     "startTime": "Saat",
     "durationOther": "Diğer",
     "minutes": "Dakika",
-    "once": "Tek sefer",
-    "weekly": "Haftalık",
     "endsOn": "Bitiş tarihi"
   },
   "session": {
@@ -81,7 +75,10 @@
     "from": "{{date}} itibarıyla"
   },
   "upNext": {
-    "title": "Sıradaki ders"
+    "title": "Sıradaki ders",
+    "now": "Şu an devam ediyor",
+    "checkin": "Yoklama bekliyor",
+    "only": "Bugün tek ders bu."
   },
   "section": {
     "title": "Program",

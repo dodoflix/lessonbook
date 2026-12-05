@@ -8,28 +8,18 @@
 .durChips { flex: 0 1 auto; min-width: 0; }
 .narrow { max-width: 160px; }
 .att { display: flex; flex-direction: column; gap: var(--space-xs); }
-.member {
-  display: flex; align-items: center; gap: var(--space-md); width: 100%; min-height: 52px; text-align: left;
-  border-radius: var(--radius-md); transition: background-color 120ms, transform 160ms var(--ease);
-}
-.member:active { transform: scale(0.99); }
-@media (hover: hover) { .member:hover { background: var(--surface-alt); } }
-.pill {
-  display: inline-flex; align-items: center; gap: 6px; min-width: 104px; justify-content: center; min-height: 36px; padding: 0 14px; flex: none;
-  border-radius: var(--radius-pill); background: var(--surface-alt); color: var(--text); font-weight: 700; font-size: 14px; line-height: 19px;
-}
-.present { background: var(--accent-soft); color: var(--accent); }
-.absent { color: var(--danger); }
-.faintIcon { color: var(--muted); }
+.member { display: flex; align-items: center; gap: var(--space-md); width: 100%; min-height: var(--control-lg); }
+.pill { min-width: 104px; flex: none; }
 .status { display: flex; flex-direction: column; gap: var(--space-md); }
 .summary {
-  display: flex; align-items: center; gap: var(--space-md); width: 100%; min-height: 52px; padding: 0 var(--space-md);
+  display: flex; align-items: center; gap: var(--space-md); width: 100%; min-height: var(--control-lg); padding: 0 var(--space-md);
   border-radius: var(--radius-md); background: var(--surface-alt); text-align: left;
 }
 .summary > svg { flex: none; color: var(--muted); }
 .noRate { color: var(--warning); }
 .bill { display: flex; align-items: flex-end; gap: var(--space-md); }
 .bill > :first-child { flex: 1; min-width: 0; }
-.dates { display: flex; align-items: center; gap: var(--space-sm); min-height: 48px; min-width: 0; } /* the Date chip turns into the 48px field in place: nothing moves */
+.dates { display: flex; align-items: center; gap: var(--space-sm); min-height: var(--field-h); min-width: 0; } /* the Date chip turns into the 48px field in place: nothing moves */
 .dates > * { min-width: 0; flex: none; }
+.dates > div { flex: 1 1 0; } /* the date field fills what the chips leave instead of overflowing the sheet */
 .deco { display: contents; }

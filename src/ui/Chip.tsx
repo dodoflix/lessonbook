@@ -4,12 +4,13 @@ import styles from './Chip.module.css';
 import { Icon, type IconName } from './Icon';
 
 /** Selectable pill. Use for durations, statuses, filters. `a11y` = accessible name when the label alone is not enough. */
-export function Chip({ label, selected, onClick, icon, color, a11y, className }: { label: string; selected?: boolean; onClick?: () => void; icon?: IconName; color?: string; a11y?: string; className?: string }) {
+export function Chip({ label, selected, onClick, icon, color, a11y, disabled, className }: { label: string; selected?: boolean; onClick?: () => void; icon?: IconName; color?: string; a11y?: string; disabled?: boolean; className?: string }) {
   return (
     <button
       type="button"
       aria-pressed={selected ?? false}
       aria-label={a11y}
+      disabled={disabled}
       onClick={onClick}
       className={[styles.chip, selected && styles.selected, color && styles.tinted, className].filter(Boolean).join(' ')}
       style={color ? ({ '--chip-color': color } as CSSProperties) : undefined}>

@@ -1,8 +1,11 @@
 /** Queries and cascading writes for students, groups and their progress records. */
-import { remove, run, transaction, useFirst, useQuery } from '@/db/db';
+import { useSyncExternalStore } from 'react';
+
+import { query, remove, run, subscribe, transaction, useFirst, useQuery } from '@/db/db';
 import { now } from '@/db/hlc';
 import type { Assessment, AttendanceStatus, Group, Lesson, Student, SyllabusItem, TableName } from '@/db/schema';
 import { compareNames } from '@/i18n/search';
+import type { FaceMember } from '@/ui/groupFaces';
 
 /** Student or group account/owner. */
 export type Owner = { studentId: string } | { groupId: string };
@@ -37,6 +40,47 @@ export const useGroupMembers = (groupId: string) => {
   );
   return rows && [...rows].sort((a, b) => compareNames(a.name, b.name));
 };
+
+// Every group's faces from one shared live query, so a list of group avatars costs one read, not one per row.
+const NO_FACES: readonly FaceMember[] = [];
+let faces: Map<string, FaceMember[]> | undefined;
+let signature = '';
+const watchers = new Set<() => void>();
+let stopWatching: (() => void) | undefined;
+
+async function loadFaces() {
+  const rows = await query<FaceMember & { group_id: string }>(
+    `SELECT m.group_id, s.id AS seed, s.name, s.avatar, s.color FROM group_members m
+     JOIN students s ON s.id = m.student_id AND s.deleted = 0 WHERE m.deleted = 0`,
+  ).catch(() => undefined); // closed database: the next change reloads
+  if (!rows) return;
+  const next = JSON.stringify(rows);
+  if (next === signature) return;
+  signature = next;
+  const byGroup = new Map<string, FaceMember[]>();
+  for (const { group_id, ...member } of rows.sort((a, b) => compareNames(a.name, b.name))) {
+    const list = byGroup.get(group_id);
+    if (list) list.push(member);
+    else byGroup.set(group_id, [member]);
+  }
+  faces = byGroup;
+  watchers.forEach((fn) => fn());
+}
+
+function watchFaces(fn: () => void) {
+  watchers.add(fn);
+  if (watchers.size === 1) {
+    stopWatching = subscribe(loadFaces);
+    void loadFaces();
+  }
+  return () => {
+    watchers.delete(fn);
+    if (!watchers.size) stopWatching?.();
+  };
+}
+
+/** A group's members as avatar faces (name order), for `<OwnerAvatar>`; empty until loaded. */
+export const useGroupFaces = (groupId: string) => useSyncExternalStore(watchFaces, () => faces)?.get(groupId) ?? NO_FACES;
 
 export const useGroupAttendance = (groupId: string) =>
   useQuery<{ student_id: string; status: AttendanceStatus }>(

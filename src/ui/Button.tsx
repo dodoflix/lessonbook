@@ -2,6 +2,7 @@ import type { ButtonHTMLAttributes } from 'react';
 
 import styles from './Button.module.css';
 import { Icon, type IconName } from './Icon';
+import { Spinner } from './Spinner';
 
 export interface ButtonProps extends Omit<ButtonHTMLAttributes<HTMLButtonElement>, 'children'> {
   label: string;
@@ -23,7 +24,7 @@ export function Button({ label, icon, kind = 'secondary', size = 'md', loading, 
         {icon ? <Icon name={icon} size={18} /> : null}
         {label}
       </span>
-      {loading ? <span className={styles.spinner} aria-hidden /> : null}
+      {loading ? <Spinner className={styles.spinner} /> : null}
     </button>
   );
 }

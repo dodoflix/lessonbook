@@ -1,87 +1,113 @@
 /*
  * Lessonbook design tokens: "sunny classroom".
- * Calm warm neutrals; colour lives in a friendly hue per app section (Today orange, Calendar teal,
- * Students pink, Earnings green, Settings blue). Inside `[data-section]` the accent vars follow that
- * section's hue, so every component follows it. Outside any section the accent is neutral ink.
- * Light/dark via `light-dark()` + `color-scheme`. Every text pair is >= 4.5:1.
+ * Surfaces stay calm and are tinted by the section hue (`--h`); accents carry the colour.
+ * Colour roles (nothing else gets a hue): section hue = chrome and CTAs, identity hue = people,
+ * semantic = state only, rainbow = brand moments and completions only.
+ * Inside `[data-section]` the accent vars follow that section's hue, so every component follows it;
+ * outside any section the accent is neutral ink. Light/dark via `light-dark()` + `color-scheme` only
+ * (never a `prefers-color-scheme` duplicate, so a forced `color-scheme` on a subtree works).
+ * Contrast (measured, both modes): text pairs >= 4.5:1, control boundaries (`--border-strong`) >= 3:1.
  */
+
+/* Registered so the accent tweens when the section changes (transition on `[data-section]` below). */
+@property --accent { syntax: '<color>'; inherits: true; initial-value: transparent; }
+@property --accent-soft { syntax: '<color>'; inherits: true; initial-value: transparent; }
+@property --accent-solid { syntax: '<color>'; inherits: true; initial-value: transparent; }
+@property --h { syntax: '<number>'; inherits: true; initial-value: 75; }
+
 :root {
   color-scheme: light dark;
 
-  --bg: light-dark(#faf7f2, #1c1b1f);
-  --surface: light-dark(#ffffff, #26252a);
-  --surface-alt: light-dark(#f1ede6, #323036);
-  --border: light-dark(#e8e2d8, #37353c);
-  --border-strong: light-dark(#d6cec0, #4c4954);
-  --text: light-dark(#2b2a33, #ece9f0);
-  --muted: light-dark(#5f5b66, #b5b1bd);
-  --faint: light-dark(#6c6872, #9a96a3);
-  --success: light-dark(#167a4a, #6bd9a0);
-  --success-soft: light-dark(#ddf3e7, #1d3329);
-  --warning: light-dark(#8f4e00, #f2be6a);
-  --warning-soft: light-dark(#fbeed2, #3a2e19);
-  --danger: light-dark(#be2f28, #f59a90);
-  --danger-soft: light-dark(#fbe4e1, #43232a);
-  --overlay: light-dark(rgb(36 32 28 / 0.38), rgb(8 8 10 / 0.62));
-  --sun: light-dark(#ffc83d, #ffd25f); /* celebration yellow: decor only, never text */
+  /* Neutral ink. */
+  --text: light-dark(oklch(0.27 0.02 285), oklch(0.95 0.006 285));
+  --muted: light-dark(oklch(0.46 0.02 285), oklch(0.76 0.012 285));
+  --faint: light-dark(oklch(0.5 0.02 285), oklch(0.69 0.012 285));
+  --overlay: light-dark(oklch(0.25 0.03 285 / 0.4), oklch(0.1 0.01 285 / 0.62));
+  --sun: light-dark(oklch(0.88 0.16 90), oklch(0.89 0.15 90)); /* celebration yellow: decor only, never text */
 
-  /* Section hues. fg = text-safe ink + button fill, bg = soft wash, solid = vivid decor, ink = text on solid. */
-  --today-fg: light-dark(#b83a0a, #fdba74);
-  --today-bg: light-dark(#ffedd5, #4a2a18);
-  --today-solid: #ff8a3d;
-  --calendar-fg: light-dark(#0f766e, #5eead4);
-  --calendar-bg: light-dark(#d5f5f0, #12403c);
-  --calendar-solid: #2bc4b4;
-  --students-fg: light-dark(#be185d, #f9a8d4);
-  --students-bg: light-dark(#fce7f3, #4a1f38);
-  --students-solid: #ff5fa2;
-  --money-fg: light-dark(#137536, #86efac);
-  --money-bg: light-dark(#dcfce7, #17402a);
-  --money-solid: #2fcb82;
-  --settings-fg: light-dark(#1d4ed8, #93c5fd);
-  --settings-bg: light-dark(#dbeafe, #1e3358);
-  --settings-solid: #4c9aff;
-  --section-ink: light-dark(#2b2a33, #1c1b1f);
+  /* Semantic: state only. Never reuse these hues for identity (identity avoids 15-80 and 140-165). */
+  --success: light-dark(oklch(0.5 0.13 155), oklch(0.84 0.14 155));
+  --success-soft: light-dark(oklch(0.95 0.04 155), oklch(0.3 0.05 155));
+  --warning: light-dark(oklch(0.5 0.11 70), oklch(0.84 0.13 70));
+  --warning-soft: light-dark(oklch(0.95 0.05 70), oklch(0.3 0.05 70));
+  --danger: light-dark(oklch(0.52 0.18 27), oklch(0.84 0.12 27));
+  --danger-soft: light-dark(oklch(0.95 0.03 27), oklch(0.3 0.03 27));
+
+  /* Disabled controls (informational contrast >= 3:1; the state is also carried by cursor and no hover). */
+  --disabled-bg: light-dark(oklch(0.92 0.006 285), oklch(0.3 0.008 285));
+  --disabled-fg: light-dark(oklch(0.58 0.01 285), oklch(0.62 0.01 285));
+
+  /*
+   * Section hues. fg = text-safe ink and button fill, bg = soft wash, solid = vivid decor (dots, rings,
+   * bars under ~56px, one hero fill per screen; larger fills use a soft→solid gradient or the wash).
+   * Text on `fg` is `--accent-text`; text on `solid` is `--accent-ink`.
+   */
+  --today-fg: light-dark(oklch(0.52 0.15 50), oklch(0.84 0.11 60));
+  --today-bg: light-dark(oklch(0.95 0.04 70), oklch(0.29 0.018 75));
+  --today-solid: light-dark(oklch(0.79 0.14 62), oklch(0.68 0.12 52));
+  --calendar-fg: light-dark(oklch(0.5 0.1 190), oklch(0.84 0.1 190));
+  --calendar-bg: light-dark(oklch(0.95 0.035 190), oklch(0.29 0.04 190));
+  --calendar-solid: light-dark(oklch(0.78 0.11 190), oklch(0.68 0.1 190));
+  --students-fg: light-dark(oklch(0.5 0.15 350), oklch(0.84 0.11 350));
+  --students-bg: light-dark(oklch(0.95 0.035 350), oklch(0.3 0.05 350));
+  --students-solid: light-dark(oklch(0.78 0.13 350), oklch(0.68 0.12 350));
+  --money-fg: light-dark(oklch(0.5 0.12 155), oklch(0.84 0.12 155));
+  --money-bg: light-dark(oklch(0.95 0.04 155), oklch(0.29 0.045 155));
+  --money-solid: light-dark(oklch(0.78 0.13 155), oklch(0.68 0.11 155));
+  --settings-fg: light-dark(oklch(0.5 0.16 255), oklch(0.84 0.1 255));
+  --settings-bg: light-dark(oklch(0.95 0.03 255), oklch(0.29 0.05 255));
+  --settings-solid: light-dark(oklch(0.78 0.12 250), oklch(0.68 0.11 255));
+
+  /* One on-accent rule: `--accent-text` on `--accent` fills, `--accent-ink` on `--accent-solid` fills. */
+  --accent-text: light-dark(oklch(0.99 0 0), oklch(0.21 0.012 285));
+  --accent-ink: oklch(0.24 0.03 285);
 
   /* Active accent (neutral until a section sets it). */
   --accent: var(--text);
-  --accent-text: var(--bg);
-  --accent-soft: light-dark(#ece8e0, #3a3841);
+  --accent-soft: light-dark(oklch(0.94 0.008 285), oklch(0.3 0.01 285));
   --accent-solid: var(--text);
-  --accent-ink: var(--bg);
 
-  /* Student / group identity colours (`color` index 0..7): see identity.ts. */
-  --id-0-fg: light-dark(#5b3bd6, #bca9ff); --id-0-bg: light-dark(#ece6ff, #30266a);
-  --id-1-fg: light-dark(#b54708, #ffb27a); --id-1-bg: light-dark(#ffebd6, #47281a);
-  --id-2-fg: light-dark(#b4236b, #ff9cc8); --id-2-bg: light-dark(#ffe3f0, #4a1f3a);
-  --id-3-fg: light-dark(#12744a, #6be3a8); --id-3-bg: light-dark(#d9f7e6, #173a2c);
-  --id-4-fg: light-dark(#1f5fbf, #8cbbff); --id-4-bg: light-dark(#ddebff, #1b2f54);
-  --id-5-fg: light-dark(#8a5a00, #ffd866); --id-5-bg: light-dark(#fff1c2, #40330f);
-  --id-6-fg: light-dark(#0b766e, #5fe0d2); --id-6-bg: light-dark(#d4f5f0, #10383a);
-  --id-7-fg: light-dark(#b42318, #ff9a8f); --id-7-bg: light-dark(#ffe1dd, #4a1e24);
+  /*
+   * Identity colours (`color` index 0..7 on students/groups), see identity.ts: seven hues in 175-350
+   * plus one olive. -fg is text-safe (>= 4.5:1 on its own bg, the card surface and the page), -bg a soft wash.
+   */
+  --id-0-fg: light-dark(oklch(0.47 0.14 275), oklch(0.85 0.11 275)); --id-0-bg: light-dark(oklch(0.94 0.045 275), oklch(0.3 0.05 275));
+  --id-1-fg: light-dark(oklch(0.47 0.14 208), oklch(0.85 0.11 208)); --id-1-bg: light-dark(oklch(0.94 0.045 208), oklch(0.3 0.05 208));
+  --id-2-fg: light-dark(oklch(0.47 0.14 335), oklch(0.85 0.11 335)); --id-2-bg: light-dark(oklch(0.94 0.045 335), oklch(0.3 0.05 335));
+  --id-3-fg: light-dark(oklch(0.47 0.14 115), oklch(0.85 0.11 115)); --id-3-bg: light-dark(oklch(0.94 0.045 115), oklch(0.3 0.03 115));
+  --id-4-fg: light-dark(oklch(0.47 0.14 248), oklch(0.85 0.11 248)); --id-4-bg: light-dark(oklch(0.94 0.045 248), oklch(0.3 0.05 248));
+  --id-5-fg: light-dark(oklch(0.47 0.14 295), oklch(0.85 0.11 295)); --id-5-bg: light-dark(oklch(0.94 0.045 295), oklch(0.3 0.05 295));
+  --id-6-fg: light-dark(oklch(0.47 0.14 228), oklch(0.85 0.11 228)); --id-6-bg: light-dark(oklch(0.94 0.045 228), oklch(0.3 0.05 228));
+  --id-7-fg: light-dark(oklch(0.47 0.14 318), oklch(0.85 0.11 318)); --id-7-bg: light-dark(oklch(0.94 0.045 318), oklch(0.3 0.05 318));
 
-  /* Brand rainbow: brand moments only (log button ring, confetti). */
+  /* Brand rainbow: brand moments and completions only (log button ring, confetti). */
   --rainbow-0: #ff6b6b; --rainbow-1: #ffa24c; --rainbow-2: #ffd23f; --rainbow-3: #46d39a;
   --rainbow-4: #3fb6e8; --rainbow-5: #7c8cff; --rainbow-6: #e66bd8;
 
-  --space-xs: 4px; --space-sm: 8px; --space-md: 12px; --space-lg: 16px;
+  /* Spacing scale (+ two half-steps for tight controls). */
+  --space-2xs: 2px; --space-xs: 4px; --space-xs2: 6px; --space-sm: 8px; --space-md: 12px; --space-lg: 16px;
   --space-xl: 24px; --space-xxl: 32px; --space-xxxl: 48px;
-  --radius-sm: 10px; --radius-md: 16px; --radius-lg: 24px; --radius-xl: 32px; --radius-pill: 999px;
+  --radius-sm: 10px; --radius-tile: 14px; --radius-md: 16px; --radius-lg: 24px; --radius-xl: 32px; --radius-pill: 999px;
 
-  --shadow-tint: 60 50 40;
-  --shadow-a: 0.06; --shadow-b: 0.1; --shadow-c: 0.18;
-  --shadow-card: 0 1px 2px rgb(var(--shadow-tint) / var(--shadow-a)), 0 6px 16px rgb(var(--shadow-tint) / var(--shadow-a));
-  --shadow-raised: 0 2px 4px rgb(var(--shadow-tint) / var(--shadow-a)), 0 10px 24px rgb(var(--shadow-tint) / var(--shadow-b));
-  --shadow-float: 0 4px 8px rgb(var(--shadow-tint) / var(--shadow-a)), 0 20px 48px rgb(var(--shadow-tint) / var(--shadow-c));
+  /* Control heights: control 44 (min touch target), field 48, large 54. */
+  --control-h: 44px; --field-h: 48px; --control-lg: 54px;
 
   --font-display: 'Baloo 2', ui-rounded, 'SF Pro Rounded', system-ui, sans-serif;
   --font-body: 'Nunito', system-ui, -apple-system, 'Segoe UI', sans-serif;
 
-  /* Exponential ease-out for arrivals, fast curve for exits. */
+  /* Motion: durations, exponential ease-out for arrivals, fast curve for exits, one spring, two press scales. */
+  --dur-1: 120ms; --dur-2: 200ms; --dur-3: 320ms; --dur-4: 520ms;
   --ease: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-out: var(--ease);
   --ease-in: cubic-bezier(0.5, 0, 0.75, 0);
+  --ease-spring: cubic-bezier(0.3, 1.6, 0.5, 1);
+  --press-sm: 0.97; --press-lg: 0.92;
 
-  --max-readable: 720px;
+  /* Layers. Dialogs, sheets and toasts live in the top layer, so only in-page stacking needs these. */
+  --z-sticky: 10; --z-nav: 20; --z-toast: 100;
+
+  --max-readable: 720px; /* reading width (forms, lists) */
+  --max-wide: 1080px; /* dashboard width (Today, Calendar, Money on desktop) */
   --sidebar-w: 248px;
   --tabbar-h: 68px;
   /* Height the phone tab bar covers at the bottom of the viewport (0 on wide screens): Screen pads by it. Set by the shell. */
@@ -90,20 +116,42 @@
   --safe-bottom: env(safe-area-inset-bottom, 0px);
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --shadow-tint: 0 0 0;
-    --shadow-a: 0.28; --shadow-b: 0.36; --shadow-c: 0.5;
-  }
+/*
+ * Surfaces: tinted by the section hue `--h` (today 75, calendar 190, students 350, money 155, settings 255).
+ * Declared where `--h` is set so the tint follows the section and tweens with it.
+ */
+:root, [data-section] {
+  --bg: light-dark(oklch(0.98 0.01 var(--h)), oklch(0.21 0.01 var(--h)));
+  --surface: light-dark(oklch(0.995 0.004 var(--h)), oklch(0.25 0.012 var(--h)));
+  --surface-alt: light-dark(oklch(0.955 0.012 var(--h)), oklch(0.29 0.014 var(--h)));
+  --border: light-dark(oklch(0.9 0.012 var(--h)), oklch(0.33 0.014 var(--h)));
+  /* Control boundaries: >= 3:1 against bg, surface and surface-alt in both modes. */
+  --border-strong: light-dark(oklch(0.62 0.015 285), oklch(0.6 0.012 285));
+  /* Depth: offset + soft blur, tinted by the section in light, black in dark. */
+  --sh-lo: light-dark(oklch(0.3 0.04 var(--h) / 0.07), oklch(0 0 0 / 0.28));
+  --sh-mid: light-dark(oklch(0.3 0.04 var(--h) / 0.11), oklch(0 0 0 / 0.36));
+  --sh-hi: light-dark(oklch(0.3 0.04 var(--h) / 0.18), oklch(0 0 0 / 0.5));
+  --shadow-card: 0 1px 2px var(--sh-lo), 0 6px 16px var(--sh-lo);
+  --shadow-raised: 0 2px 4px var(--sh-lo), 0 10px 24px var(--sh-mid);
+  --shadow-float: 0 4px 8px var(--sh-lo), 0 20px 48px var(--sh-hi);
+  /* Dark washes get a hairline accent ring (`box-shadow: 0 0 0 1px var(--accent-ring)`); light needs none. */
+  --accent-ring: light-dark(transparent, color-mix(in oklch, var(--accent) 25%, transparent));
 }
 
-[data-section='today'] { --accent: var(--today-fg); --accent-soft: var(--today-bg); --accent-solid: var(--today-solid); --accent-ink: var(--section-ink); --accent-text: #fff; }
-[data-section='calendar'] { --accent: var(--calendar-fg); --accent-soft: var(--calendar-bg); --accent-solid: var(--calendar-solid); --accent-ink: var(--section-ink); --accent-text: #fff; }
-[data-section='students'] { --accent: var(--students-fg); --accent-soft: var(--students-bg); --accent-solid: var(--students-solid); --accent-ink: var(--section-ink); --accent-text: #fff; }
-[data-section='money'] { --accent: var(--money-fg); --accent-soft: var(--money-bg); --accent-solid: var(--money-solid); --accent-ink: var(--section-ink); --accent-text: #fff; }
-[data-section='settings'] { --accent: var(--settings-fg); --accent-soft: var(--settings-bg); --accent-solid: var(--settings-solid); --accent-ink: var(--section-ink); --accent-text: #fff; }
-
-/* Dark: the section fg is a light tint, so text on it is dark. */
-@media (prefers-color-scheme: dark) {
-  [data-section] { --accent-text: #1c1b1f; }
+[data-section] {
+  /* Accent tween on section change. `--h` is not tweened: every surface, border and shadow derives from it,
+     so tweening it repaints the whole app per frame (Chromium dropped strokes during it). */
+  transition: --accent var(--dur-3) var(--ease), --accent-soft var(--dur-3) var(--ease), --accent-solid var(--dur-3) var(--ease);
 }
+[data-section='today'] {
+  --h: 75; --accent: var(--today-fg); --accent-soft: var(--today-bg); --accent-solid: var(--today-solid);
+  /* Warm hue + dark reads brown: near-neutral dark surfaces here, the warmth stays in the accents. */
+  --bg: light-dark(oklch(0.98 0.01 var(--h)), oklch(0.21 0.004 var(--h)));
+  --surface: light-dark(oklch(0.995 0.004 var(--h)), oklch(0.25 0.004 var(--h)));
+  --surface-alt: light-dark(oklch(0.955 0.012 var(--h)), oklch(0.29 0.005 var(--h)));
+  --border: light-dark(oklch(0.9 0.012 var(--h)), oklch(0.33 0.005 var(--h)));
+}
+[data-section='calendar'] { --h: 190; --accent: var(--calendar-fg); --accent-soft: var(--calendar-bg); --accent-solid: var(--calendar-solid); }
+[data-section='students'] { --h: 350; --accent: var(--students-fg); --accent-soft: var(--students-bg); --accent-solid: var(--students-solid); }
+[data-section='money'] { --h: 155; --accent: var(--money-fg); --accent-soft: var(--money-bg); --accent-solid: var(--money-solid); }
+[data-section='settings'] { --h: 255; --accent: var(--settings-fg); --accent-soft: var(--settings-bg); --accent-solid: var(--settings-solid); }

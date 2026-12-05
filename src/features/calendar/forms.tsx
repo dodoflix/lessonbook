@@ -10,7 +10,8 @@ import type { Owner } from '@/features/capture/data';
 import { LessonCountField } from '@/features/money/LessonCount';
 import { useT } from '@/i18n';
 import { compareNames } from '@/i18n/search';
-import { Avatar, Chip, ChipRow, DateField, Field, Icon, Select, type SelectOption, Text, TimeField } from '@/ui/kit';
+import { OwnerAvatar } from '@/features/people/OwnerAvatar';
+import { Chip, ChipRow, DateField, Field, Icon, IconButton, Select, type SelectOption, Text, TimeField, Toggle } from '@/ui/kit';
 
 import styles from './forms.module.css';
 import { endTimeOf, expandOccurrences, findConflicts, type Occurrence, useOccurrences } from './occurrences';
@@ -31,7 +32,7 @@ export function OwnerSelect({ owners, value, onChange }: { owners: Owner[]; valu
     value: o.id,
     label: o.name,
     subtitle: o.kind === 'group' ? [t('capture.owner.group'), o.subject].filter(Boolean).join(' · ') : o.subject || undefined,
-    leading: <Avatar name={o.name} avatar={o.avatar} seed={o.id} color={o.color} size={36} group={o.kind === 'group'} />,
+    leading: <OwnerAvatar name={o.name} avatar={o.avatar} seed={o.id} color={o.color} size={36} group={o.kind === 'group'} />,
   });
   return (
     <Select
@@ -197,6 +198,47 @@ export function ConflictNote({ with: other, owners }: { with: Occurrence | null;
       <Text variant="small" color="inherit">
         {t('calendar.conflict.with', { name, time: `${f.relativeDay(other.date)} ${f.time(other.startTime!)}–${f.time(endTimeOf(other.startTime!, other.durationMin))}` })}
       </Text>
+    </div>
+  );
+}
+
+/** Weekly repetition of a new lesson/session: `days` null = the weekday of the date, `endsOn` null = no end. */
+export interface RepeatDraft {
+  on: boolean;
+  days: number[] | null;
+  endsOn: string | null;
+}
+
+export const NO_REPEAT: RepeatDraft = { on: false, days: null, endsOn: null };
+
+/** Weekdays and last day a repeat draft means for a series starting `date` (an end before the start is pushed to the start). */
+export const repeatOf = (r: RepeatDraft, date: string) => ({
+  weekdays: r.days ?? [isoWeekday(date)],
+  until: r.endsOn === null ? null : r.endsOn < date ? date : r.endsOn,
+});
+
+/** "Repeat weekly" switch; when on: weekday pills and an optional end date. */
+export function RepeatFields({ date, value, onChange }: { date: string; value: RepeatDraft; onChange: (v: RepeatDraft) => void }) {
+  const t = useT();
+  const { weekdays, until } = repeatOf(value, date);
+  return (
+    <div className={styles.stack}>
+      <Toggle label={t('capture.log.repeat')} value={value.on} onChange={(on) => onChange({ ...value, on })} />
+      {value.on ? (
+        <>
+          <WeekdayPills value={weekdays} onChange={(days) => onChange({ ...value, days })} />
+          {until ? (
+            <div className={styles.inline}>
+              <DateField label={t('calendar.form.endsOn')} value={until} onChange={(endsOn) => onChange({ ...value, endsOn })} min={date} />
+              <IconButton icon="x" label={t('common.actions.close')} onClick={() => onChange({ ...value, endsOn: null })} />
+            </div>
+          ) : (
+            <div className={styles.chips}>
+              <Chip icon="plus" label={t('calendar.form.endsOn')} onClick={() => onChange({ ...value, endsOn: addDays(date, 84) })} />
+            </div>
+          )}
+        </>
+      ) : null}
     </div>
   );
 }

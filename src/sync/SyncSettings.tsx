@@ -48,9 +48,10 @@ export function SyncSection() {
   };
 
   if (s.connected) {
-    const problem = s.error ? syncErrorText(t, s.error) : null;
+    const problem = s.error ? syncErrorText(t, s.error) : s.pending ? { message: t('settings.sync.pending.message'), hint: t('settings.sync.pending.hint') } : null;
+    const calm = s.state === 'offline' || s.needsSignIn || s.pending; // nothing is lost: no alarm
     return (
-      <Section title={t('settings.sync.title')}>
+      <Section title={t('settings.sync.title')} icon="cloud">
         <Card className={styles.stack}>
           <div className={styles.status}>
             <Icon name="cloud" size={22} />
@@ -63,7 +64,7 @@ export function SyncSection() {
               ) : null}
               {problem ? (
                 <>
-                  <Text variant="small" tone={s.state === 'offline' ? 'muted' : 'danger'} role={s.state === 'offline' ? undefined : 'alert'}>
+                  <Text variant="small" tone={calm ? 'muted' : 'danger'} role={calm ? undefined : 'alert'}>
                     {problem.message}
                   </Text>
                   <Text variant="small" tone="muted">
@@ -84,9 +85,9 @@ export function SyncSection() {
           </div>
           <div className={styles.actions}>
             {s.needsSignIn ? (
-              <Button kind="primary" icon="log-in" label={t('settings.sync.signInAgain')} loading={busy} onClick={connect} />
+              <Button kind="primary" icon="log-in" label={t('settings.sync.signInAgain')} loading={busy || s.redirecting} onClick={connect} />
             ) : (
-              <Button kind="primary" icon="refresh-cw" label={t('settings.sync.syncNow')} loading={s.state === 'syncing'} onClick={() => void syncNow()} />
+              <Button icon="refresh-cw" label={t('settings.sync.syncNow')} loading={s.state === 'syncing'} onClick={() => void syncNow()} />
             )}
             <Button kind="ghost" label={t('settings.sync.disconnect')} onClick={() => void disconnectGoogle()} />
           </div>
@@ -97,14 +98,19 @@ export function SyncSection() {
 
   const showId = advanced || needsOwnId;
   return (
-    <Section title={t('settings.sync.title')}>
+    <Section title={t('settings.sync.title')} icon="cloud">
       <Card className={styles.stack}>
         <div className={`${styles.status} ${styles.muted}`}>
           <Icon name="hard-drive" size={22} />
-          <Text variant="bodyStrong">{t('settings.sync.local')}</Text>
+          <div className={styles.text}>
+            <Text variant="bodyStrong">{t('settings.sync.local')}</Text>
+            <Text variant="small" tone="muted">
+              {t('onboarding.sync.googleBody')}
+            </Text>
+          </div>
         </div>
         <div className={styles.actions}>
-          <Button kind="primary" icon="cloud" label={t('settings.sync.connect')} loading={busy} disabled={needsOwnId} onClick={connect} />
+          <Button kind="primary" icon="cloud" label={s.redirecting ? t('settings.sync.opening') : t('settings.sync.connect')} loading={busy || s.redirecting} disabled={needsOwnId} onClick={connect} />
           <Button kind="ghost" icon={showId ? 'chevron-up' : 'chevron-down'} label={t('settings.sync.advanced')} aria-expanded={showId} disabled={needsOwnId} onClick={() => setAdvanced(!advanced)} />
         </div>
         {failed ? (
@@ -114,9 +120,12 @@ export function SyncSection() {
         ) : null}
         {showId ? (
           <div className={styles.advanced}>
+            <Text variant="small" tone="muted">
+              {t('settings.sync.advancedHelp')}
+            </Text>
             <Field
               label={t('settings.sync.clientId')}
-              hint={needsOwnId ? t('settings.sync.clientIdRequired') : undefined}
+              hint={needsOwnId ? t('settings.sync.clientIdRequired') : t('settings.sync.clientIdHelp')}
               value={clientId ?? ''}
               onChangeText={setClientId}
               autoCapitalize="none"
@@ -155,7 +164,7 @@ export function BackupSection({ extra }: { extra?: ReactNode }) {
   };
 
   return (
-    <Section title={t('settings.backup.title')}>
+    <Section title={t('settings.backup.title')} icon="database">
       <Card className={styles.stack}>
         <div className={styles.actions}>
           <Button icon="download" label={t('settings.backup.export')} disabled={busy} onClick={() => void guard(exportBackup, t('settings.backup.exportFailed'))} />
@@ -181,7 +190,6 @@ export function BackupSection({ extra }: { extra?: ReactNode }) {
             <div className={styles.actions}>
               {pending.count ? (
                 <Button
-                  kind="primary"
                   label={t('settings.backup.merge')}
                   loading={busy}
                   onClick={() =>

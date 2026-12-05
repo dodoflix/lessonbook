@@ -4,3 +4,6 @@
 .card { background: var(--surface); border-radius: var(--radius-lg); border: 1px solid var(--border); box-shadow: var(--shadow-card); }
 .pad { padding: var(--space-lg); }
 .badge { display: inline-flex; align-items: center; justify-content: center; flex: none; background: var(--accent-soft); color: var(--accent); }
+.card { transition: transform var(--dur-2) var(--ease-out), box-shadow var(--dur-2) var(--ease-out); }
+@media (hover: hover) { :is(.interactive:hover, [data-force='hover'] .interactive) { transform: translateY(-2px); box-shadow: var(--shadow-raised); } }
+:is(.interactive:active, [data-force='active'] .interactive) { transform: scale(var(--press-sm)); }

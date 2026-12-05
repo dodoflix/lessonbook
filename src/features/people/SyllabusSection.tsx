@@ -5,12 +5,11 @@ import type { SyllabusItem } from '@/db/schema';
 import { today } from '@/domain/dates';
 import { useFormat } from '@/domain/format';
 import { useT } from '@/i18n';
-import { Button, Capped, Field, Icon, IconButton, Section, Text } from '@/ui/kit';
+import { Button, Capped, Field, Icon, IconButton, Progress, Section, Text } from '@/ui/kit';
 
 import { type Owner, ownerColumn, ownerId } from './data';
 import { positionBetween, syllabusProgress } from './logic';
 import styles from './sections.module.css';
-import { ProgressBar } from './ui';
 
 /** Ordered topics for a student or group (loaded by the screen): tick off when covered, add inline, reorder in edit mode. */
 export function SyllabusSection({ owner, items }: { owner: Owner; items: SyllabusItem[] }) {
@@ -50,7 +49,7 @@ export function SyllabusSection({ owner, items }: { owner: Owner; items: Syllabu
           <Text variant="small" tone="muted" tabular>
             {t('people.syllabus.progress', { covered: progress.covered, total: progress.total })}
           </Text>
-          <ProgressBar ratio={progress.ratio} label={t('people.syllabus.title')} />
+          <Progress ratio={progress.ratio} label={t('people.syllabus.title')} />
         </div>
       ) : null}
       <Capped items={items} limit={12}>

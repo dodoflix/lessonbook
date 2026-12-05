@@ -2,19 +2,22 @@ import { useSearchParams } from 'react-router';
 
 import { useFirst } from '@/db/db';
 import type { Lesson } from '@/db/schema';
+import { today } from '@/domain/dates';
 import { useOccurrence } from '@/features/calendar/occurrences';
 import { ownerId, useOwners } from '@/features/capture/data';
 import { type Draft, LogForm } from '@/features/capture/LogForm';
 import { typedAmount } from '@/features/money/amount';
 import { dateParam } from '@/features/capture/schedule';
+import { defaultTime } from '@/features/capture/util';
 import { useT } from '@/i18n';
 import { closeModal } from '@/nav';
 import { Sheet, Text } from '@/ui/kit';
 
 /**
- * Quick-log sheet. Params: studentId | groupId (preselect), lessonId (edit), date, and
- * `eventKey` (+ `date` it is shown on) to complete a scheduled session: owner, date, time and duration
- * come from the session and the lesson is saved with `event_key`. `status` preselects no_show / cancelled.
+ * Log / plan sheet. Params: studentId | groupId (preselect), lessonId (edit), date, time (prefill; a future
+ * date/time plans a session instead of logging), and `eventKey` (+ `date` it is shown on) to complete a
+ * scheduled session: owner, date, time and duration come from the session and the lesson is saved with
+ * `event_key`. `status` preselects no_show / cancelled.
  */
 export function Log() {
   const t = useT();
@@ -34,10 +37,11 @@ export function Log() {
 
   const id = lesson ? ownerId(lesson) : occ ? (occ.studentId ?? occ.groupId) : (p('studentId') ?? p('groupId'));
   const status = p('status');
+  const date = lesson?.date ?? occ?.date ?? dateParam(p('date'));
   const init: Draft = {
     owner: owners.find((o) => o.id === id) ?? null,
-    date: lesson?.date ?? occ?.date ?? dateParam(p('date')),
-    time: lesson?.start_time ?? occ?.startTime ?? '',
+    date,
+    time: lesson?.start_time ?? occ?.startTime ?? p('time') ?? (date > today() ? defaultTime() : ''),
     duration: lesson?.duration_min ?? occ?.durationMin ?? null,
     count: lesson?.lesson_count ?? null,
     topic: lesson?.topic ?? '',

@@ -5,7 +5,7 @@
     "name": "Your name"
   },
   "billing": {
-    "title": "Billing"
+    "title": "Money"
   },
   "sync": {
     "title": "Sync",
@@ -21,7 +21,9 @@
       "synced": "Synced {{ago}} · Google Drive",
       "waiting": "Google Drive connected",
       "offline": "Offline · will sync later",
-      "attention": "Sync needs attention"
+      "attention": "Sync needs attention",
+      "pending": "Will sync soon",
+      "reconnect": "Reconnect Google"
     },
     "ago": {
       "now": "just now",
@@ -31,6 +33,10 @@
       "hours_other": "{{count}} h ago",
       "days_one": "{{count}} day ago",
       "days_other": "{{count}} days ago"
+    },
+    "pending": {
+      "message": "Will sync soon",
+      "hint": "Saved on this device. It syncs the next time you open the app."
     },
     "errors": {
       "offline": {
@@ -55,15 +61,18 @@
       }
     },
     "connect": "Connect Google",
+    "opening": "Opening Google…",
     "connectFailed": "Couldn't connect. Try again.",
     "local": "This device only",
     "advanced": "Advanced",
-    "clientId": "Client ID",
+    "clientId": "Google app ID",
     "clientIdRequired": "Needed to connect in this build.",
     "howTo": "How to get one",
     "connected": "Google Drive",
     "signInAgain": "Sign in again",
-    "disconnect": "Disconnect"
+    "disconnect": "Disconnect",
+    "advancedHelp": "Only for people who run their own copy of Lessonbook. Most teachers never need this.",
+    "clientIdHelp": "The ID of your own Google app. The guide below shows how to get one."
   },
   "backup": {
     "title": "Data",
@@ -82,7 +91,9 @@
   },
   "sample": {
     "load": "Add sample data",
-    "done": "Sample data added",
+    "remove": "Remove sample data",
+    "removeTitle": "Remove sample data?",
+    "removeBody": "The made-up students and groups go, together with every lesson, payment and note you added for them. Your own students stay.",
     "subjects": {
       "maths": "Maths",
       "physics": "Physics",
@@ -104,7 +115,9 @@
     "notes": "Quick learner today.|Needs more practice with word problems.|Lost focus after half an hour; short breaks help.|Asked great questions.|Revise last week's topic before next lesson.|Confident, ready to move on.",
     "homework": "Practice problems: {{topic}}",
     "methods": "Cash|Bank transfer",
-    "assessments": "Unit test|Quiz|Mock exam"
+    "assessments": "Unit test|Quiz|Mock exam",
+    "confirmTitle": "Add sample data?",
+    "confirmBody": "Made-up students, lessons and payments will be mixed in with your real ones."
   },
   "about": {
     "title": "About",
@@ -114,9 +127,6 @@
     "source": "Open source",
     "version": "Lessonbook {{version}}"
   },
-  "install": {
-    "title": "Install app",
-    "action": "Install",
-    "ios": "Tap Share, then Add to Home Screen."
-  }
+  "subtitle": "Make Lessonbook yours",
+  "back": "Back"
 }

@@ -7,6 +7,7 @@ import { Button, IconButton } from './Button';
 import { Dialog } from './Dialog';
 import dialog from './Dialog.module.css';
 import { Icon } from './Icon';
+import { isCoarse } from './layout';
 import styles from './Select.module.css';
 import { Text } from './Text';
 
@@ -84,12 +85,15 @@ function Panel({ onClose, title, sections, selected, multiple, onSelect }: Picke
     if (!multiple) close();
   };
 
-  let index = -1;
+  // Stable row numbers (keyboard cursor, aria ids): derived from the filtered list, not counted while rendering.
+  const indexOf = new Map(flat.map((o, i) => [o, i]));
+  // A touch screen would pop the keyboard over the list; the user taps the search field when they want it.
+  const typeFirst = !isCoarse();
   return (
     <Dialog onClose={onClose} label={title} width={480}>
       {(close) => (
         <>
-          <header className={dialog.header}>
+          <header data-grab className={dialog.header}>
             <IconButton icon="x" label={t('common.actions.close')} onClick={close} />
             <Text variant="heading" lines={1} className={dialog.title}>
               {title}
@@ -100,8 +104,8 @@ function Panel({ onClose, title, sections, selected, multiple, onSelect }: Picke
             <label className={styles.search}>
               <Icon name="search" size={18} />
               <input
-                autoFocus
-                data-autofocus
+                autoFocus={typeFirst}
+                data-autofocus={typeFirst || undefined}
                 type="text"
                 enterKeyHint="search"
                 role="combobox"
@@ -127,7 +131,7 @@ function Panel({ onClose, title, sections, selected, multiple, onSelect }: Picke
               <div key={gi} role="group" aria-label={g.title}>
                 {g.title ? <div className={styles.head}>{g.title}</div> : null}
                 {g.options.map((o) => {
-                  const i = ++index;
+                  const i = indexOf.get(o)!;
                   const on = selected.includes(o.value);
                   return (
                     <div key={o.value} id={optionId(i)} role="option" aria-selected={on} data-index={i} data-active={i === cur} className={styles.option} onClick={() => choose(o.value, close)} onMouseMove={() => setActive(i)}>

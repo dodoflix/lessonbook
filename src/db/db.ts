@@ -15,7 +15,8 @@ const inflight = new Map<number, { resolve: (v: never) => void; reject: (e: Erro
 
 function call<T>(req: Distribute<Request>): Promise<T> {
   const w = worker;
-  if (!w) return Promise.reject(new Error('Database not opened; call openDb() first'));
+  // Between a close and the reopen (page restored from the back/forward cache, another tab took over) wait for the new worker.
+  if (!w) return restarting ? restarting.then(() => call<T>(req)) : Promise.reject(new Error('Database not opened; call openDb() first'));
   return new Promise<T>((resolve, reject) => {
     const id = ++seq;
     inflight.set(id, { resolve: resolve as (v: never) => void, reject });
@@ -38,9 +39,11 @@ class DbClosedError extends Error {
   }
 }
 
-function stopWorker() {
+/** `settle: false` keeps the calls in flight pending: the page is going away, and rejecting them only makes Firefox log an uncaught error on every reload. */
+function stopWorker(settle = true) {
   worker?.terminate();
   worker = null;
+  if (!settle) return;
   for (const p of inflight.values()) p.reject(new DbClosedError());
   inflight.clear();
 }
@@ -48,8 +51,14 @@ function stopWorker() {
 // Background work (sync, reminders, payday) can be mid-query when the database closes; that is expected, not an error.
 globalThis.addEventListener?.('unhandledrejection', (e) => e.reason instanceof DbClosedError && e.preventDefault());
 
-// Release the OPFS handles promptly when the page goes away for good, so the next load (reload, another tab) can take them.
-globalThis.addEventListener?.('pagehide', (e) => !(e as PageTransitionEvent).persisted && stopWorker());
+// Release the OPFS handles and the lock promptly whenever the page goes away, also into the back/forward cache (the Google sign-in
+// redirect): a frozen page that kept them would make the next load of the app (the /oauth return) see a busy database.
+globalThis.addEventListener?.('pagehide', () => {
+  releaseLock?.();
+  releaseLock = null;
+  stopWorker(false); // a page restored from the back/forward cache rejects them in restart()
+});
+globalThis.addEventListener?.('pageshow', (e) => (e as PageTransitionEvent).persisted && restart(true));
 
 export const getDeviceId = () => deviceId;
 export const newId = () => crypto.randomUUID();
@@ -87,19 +96,20 @@ export function useDbStatus(): DbStatus {
 
 const LOCK = 'lessonbook-db';
 let claim: (() => void) | null = null;
+let releaseLock: (() => void) | null = null;
 
-/** Request the lock and hold it for the page lifetime. A rejection after we held it (AbortError) means another tab stole it. */
+/** Request the lock and hold it until released (page hide) or stolen. A rejection after we held it (AbortError) means another tab stole it. */
 function holdLock(opts: LockOptions, granted: (got: boolean) => void) {
   let held = false;
   navigator.locks
     .request(LOCK, opts, (l) => {
       held = !!l;
       granted(held);
-      return l ? new Promise<never>(() => {}) : undefined;
+      return l ? new Promise<void>((release) => (releaseLock = release)) : undefined;
     })
     .catch((e) => {
       console.warn('db lock', held, e);
-      if (held) lost();
+      if (held) restart(false);
     });
 }
 
@@ -116,14 +126,16 @@ function acquire(tryFirst: boolean): Promise<void> {
   });
 }
 
-/** Another tab took the database ("Use here" there): release everything and wait to get it back. */
-function lost() {
+/** Close and open again: another tab took the database ("Use here" there), or the page came back from the back/forward cache. */
+function restart(tryFirst: boolean) {
   stopWorker();
-  opening = (async () => {
-    await acquire(false);
+  const p = (async () => {
+    if (navigator.locks) await acquire(tryFirst);
     await start();
     notify();
   })().catch(fail);
+  opening = restarting = p;
+  void p.then(() => restarting === p && (restarting = null));
 }
 
 /** "Use here": take the database from the tab that owns it. */
@@ -134,6 +146,8 @@ export function claimDb() {
 // ---- open -----------------------------------------------------------------
 
 let opening: Promise<void> | null = null;
+/** The reopen in progress, if any: calls made meanwhile wait for it. */
+let restarting: Promise<void> | null = null;
 
 function fail(e: unknown) {
   opening = null;
@@ -157,11 +171,20 @@ export function openDb(): Promise<void> {
 }
 
 async function start() {
-  const w = new Worker(new URL('./db.worker.ts', import.meta.url), { type: 'module' });
-  w.onmessage = onResult;
-  w.onerror = (e) => console.error('db worker', e.message);
-  worker = w;
-  const { memory } = await call<OpenInfo>({ op: 'open' });
+  let info: OpenInfo;
+  for (;;) {
+    const w = new Worker(new URL('./db.worker.ts', import.meta.url), { type: 'module' });
+    w.onmessage = onResult;
+    w.onerror = (e) => console.error('db worker', e.message);
+    worker = w;
+    info = await call<OpenInfo>({ op: 'open' });
+    if (!info.busy) break;
+    // Another live instance of the app still holds the files (and no Web Lock told us): wait for it instead of faking an empty database.
+    stopWorker();
+    setStatus({ state: 'locked' });
+    await new Promise((r) => setTimeout(r, 2000));
+  }
+  const { memory } = info;
   const { user_version } = (await first<{ user_version: number }>('PRAGMA user_version'))!;
   for (let v = user_version; v < MIGRATIONS.length; v++) {
     await call({

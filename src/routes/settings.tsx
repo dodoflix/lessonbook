@@ -1,50 +1,70 @@
 import { useState } from 'react';
+import { useNavigate } from 'react-router';
 
-import { loadSampleData } from '@/db/sample';
+import { loadSampleData, removeSampleData, useHasSampleData } from '@/db/sample';
 import { setSetting, useSettings } from '@/db/settings';
+import { BillingSettings } from '@/features/money/BillingSettings';
+import { localCounts } from '@/features/onboarding/data';
+import { LockGate } from '@/features/privacy/Lock';
+import { PrivacySection } from '@/features/privacy/PrivacySection';
+import { ReminderSettings } from '@/features/reminders';
 import { AboutSection } from '@/features/settings/AboutSection';
 import { ProfileSection } from '@/features/settings/ProfileSection';
 import styles from '@/features/settings/Settings.module.css';
-import { BillingSettings } from '@/features/money/BillingSettings';
-import { ReminderSettings } from '@/features/reminders';
 import { useT } from '@/i18n';
 import { InstallRow } from '@/pwa/Install';
 import { BackupSection, SyncSection } from '@/sync/SyncSettings';
 import { CurrencySelect } from '@/ui/currency';
-import { Button, Card, Screen, Section } from '@/ui/kit';
+import { Button, Card, confirm, IconButton, Screen, Section, useLayout } from '@/ui/kit';
 
 export function Settings() {
   const t = useT();
   const s = useSettings();
-  const [sample, setSample] = useState<'idle' | 'loading' | 'done'>('idle');
+  const { wide } = useLayout();
+  const navigate = useNavigate();
+  const hasSample = useHasSampleData();
+  const [sampleBusy, setSampleBusy] = useState(false);
+  // idx 0 = the app was opened on this page (nothing to go back to).
+  const back = () => (window.history.state?.idx > 0 ? navigate(-1) : navigate('/'));
+
+  const toggleSample = async () => {
+    if (hasSample) {
+      if (!(await confirm({ title: t('settings.sample.removeTitle'), body: t('settings.sample.removeBody'), confirmLabel: t('settings.sample.remove'), danger: true }))) return;
+    } else {
+      const { students, groups, lessons } = await localCounts();
+      if (students + groups + lessons > 0 && !(await confirm({ title: t('settings.sample.confirmTitle'), body: t('settings.sample.confirmBody'), confirmLabel: t('settings.sample.load') }))) return;
+    }
+    setSampleBusy(true);
+    try {
+      await (hasSample ? removeSampleData() : loadSampleData());
+    } finally {
+      setSampleBusy(false);
+    }
+  };
 
   return (
-    <Screen title={t('settings.title')} section="settings">
+    <Screen
+      title={t('settings.title')}
+      subtitle={t('settings.subtitle')}
+      section="settings"
+      leading={wide ? undefined : <IconButton icon="arrow-left" label={t('settings.back')} onClick={back} />}>
       <ProfileSection />
 
-      <Section title={t('settings.billing.title')}>
+      <Section title={t('settings.billing.title')} icon="credit-card">
         <Card className={styles.stack}>
-          <CurrencySelect value={s.currency} onChange={(code) => void setSetting('currency', code)} />
-          <BillingSettings />
+          <LockGate>
+            <CurrencySelect value={s.currency} onChange={(code) => void setSetting('currency', code)} />
+            <BillingSettings />
+          </LockGate>
         </Card>
       </Section>
+
+      <PrivacySection />
 
       <ReminderSettings />
       <SyncSection />
       <BackupSection
-        extra={
-          <Button
-            icon="package"
-            label={sample === 'done' ? t('settings.sample.done') : t('settings.sample.load')}
-            loading={sample === 'loading'}
-            disabled={sample === 'done'}
-            onClick={async () => {
-              setSample('loading');
-              await loadSampleData();
-              setSample('done');
-            }}
-          />
-        }
+        extra={<Button icon={hasSample ? 'trash-2' : 'package'} kind={hasSample ? 'danger' : undefined} label={hasSample ? t('settings.sample.remove') : t('settings.sample.load')} loading={sampleBusy || hasSample === undefined} onClick={() => void toggleSample()} />}
       />
       <InstallRow />
       <AboutSection />

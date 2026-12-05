@@ -1,0 +1,37 @@
+{
+  "title": "Gizlilik",
+  "toggle": "Kazancı PIN ile gizle",
+  "about": "PIN girilene kadar tutarlar ••• olarak görünür; uygulamayı başkalarına rahatça gösterebilirsin. Bu, çevredekilerin görmesini engeller; şifreleme değildir.",
+  "hidden": "Gizli",
+  "lockNow": "Şimdi kilitle",
+  "pin": "PIN",
+  "current": "Mevcut PIN",
+  "new": "Yeni PIN",
+  "again": "PIN'i tekrarla",
+  "digits": "4 ile 6 rakam",
+  "mismatch": "PIN'ler eşleşmiyor",
+  "wrong": "PIN yanlış. Tekrar dene.",
+  "waitSeconds_one": "Çok fazla deneme. {{count}} saniye sonra tekrar dene.",
+  "waitSeconds_other": "Çok fazla deneme. {{count}} saniye sonra tekrar dene.",
+  "waitMinutes_one": "Çok fazla deneme. {{count}} dakika sonra tekrar dene.",
+  "waitMinutes_other": "Çok fazla deneme. {{count}} dakika sonra tekrar dene.",
+  "unlock": { "title": "Kazancın kilidini aç", "action": "Kilidi aç" },
+  "setup": { "title": "PIN belirle", "action": "Aç" },
+  "change": { "title": "PIN'i değiştir", "action": "PIN'i kaydet" },
+  "disable": { "title": "PIN'i kapat", "action": "Kapat" },
+  "locked": {
+    "title": "Kazançlar gizli",
+    "body": "Tutarları, ekstreleri ve dışa aktarımları görmek için PIN'ini gir.",
+    "action": "Kilidi aç"
+  },
+  "forgot": {
+    "link": "PIN'i unuttun mu?",
+    "title": "PIN'ini mi unuttun?",
+    "body": "Uygulamada hesap olmadığı için PIN'i kimse kurtaramaz. Kısa bir bekleyişten sonra PIN'i kapatıp yenisini belirleyebilirsin. PIN yalnızca tutarları çevredekilerden gizler; şifreleme değildir.",
+    "back": "Geri",
+    "wait": "{{seconds}} sn sonra sıfırla",
+    "reset": "PIN'i sıfırla",
+    "confirmTitle": "PIN sıfırlansın mı?",
+    "confirmBody": "Yeni bir PIN belirleyene kadar bu cihazı kullanan herkes kazancı görebilir."
+  }
+}

@@ -1,5 +1,5 @@
 /**
- * Motion helpers (CSS keyframes; honour prefers-reduced-motion: fade only). Snappy 150–320 ms, exponential ease-out.
+ * Motion helpers (CSS keyframes; honour prefers-reduced-motion: fade only). Durations and curves come from the `--dur-*` / `--ease*` tokens.
  */
 import type { CSSProperties, ReactNode } from 'react';
 

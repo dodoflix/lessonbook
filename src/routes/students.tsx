@@ -31,12 +31,17 @@ export function Students() {
   return (
     <div className={styles.split}>
       <aside className={styles.pane} aria-label={t('common.tabs.students')}>
-        <PeopleList state={state} pane />
+        <PeopleList state={state} pane heading={outlet ? 'h2' : 'h1'} />
       </aside>
       <div className={styles.detail}>
         {outlet ?? (
           <main className={styles.empty}>
-            <EmptyState icon="users" tint="students" title={t('people.pick.title')} action={<Button kind="primary" icon="plus" label={t('people.list.addStudent')} onClick={() => openModal('/student-form')} />} />
+            <EmptyState
+              icon="users"
+              tint="students"
+              title={t(tab === 'groups' ? 'people.pick.groupTitle' : 'people.pick.title')}
+              action={<Button kind="primary" icon="plus" label={t(tab === 'groups' ? 'people.list.addGroup' : 'people.list.addStudent')} onClick={() => openModal(tab === 'groups' ? '/group-form' : '/student-form')} />}
+            />
           </main>
         )}
       </div>

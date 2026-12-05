@@ -21,6 +21,3 @@
 .primary { flex: 1.4; background: var(--accent); color: var(--accent-text); }
 @media (hover: hover) { .tile:hover { opacity: 0.92; } }
 
-.balance { display: flex; align-items: center; justify-content: space-between; gap: var(--space-md); }
-.balanceLine { flex: 1; min-width: 0; }
-.balanceNow { text-align: right; }

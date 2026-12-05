@@ -1,78 +1,125 @@
-.root { position: fixed; inset: 0; display: flex; justify-content: center; overflow: hidden; background: var(--bg); padding: var(--safe-top) 0 var(--safe-bottom); }
+/* Phone: the frame is the screen (header, one scroll region, footer pinned above the safe area and keyboard).
+   Wide (same query as the shell's sidebar): a fixed-size card with an art pane beside the form, so nothing moves between steps. */
+.root { position: fixed; inset: 0; display: flex; justify-content: center; overflow: hidden; background: var(--bg); padding: var(--safe-top) 0 calc(var(--safe-bottom) + var(--kb, 0px)); }
 .blobs { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
-.blob { position: absolute; border-radius: 50%; background: var(--accent-soft); opacity: 0.8; }
-.panel { position: relative; display: flex; flex-direction: column; width: 100%; min-height: 0; }
-@media (min-width: 768px) {
-  .root { align-items: center; }
-  .panel { width: 560px; height: min(720px, calc(100dvh - 48px)); background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-lg); box-shadow: var(--shadow-float); overflow: hidden; }
-}
+.blob { position: absolute; border-radius: 50%; background: light-dark(var(--accent-soft), color-mix(in oklch, var(--accent-solid) 10%, transparent)); opacity: 0.8; }
+.card { position: relative; display: flex; width: 100%; min-height: 0; }
+.main { flex: 1; min-width: 0; min-height: 0; display: flex; flex-direction: column; }
+.aside { display: none; }
 
-.header { display: flex; align-items: center; justify-content: space-between; gap: var(--space-sm); min-height: 56px; padding: var(--space-md) var(--space-lg) 0; }
-.side { flex: 1; display: flex; }
-.side:last-child { justify-content: flex-end; }
-.dots { display: flex; align-items: center; gap: var(--space-sm); }
-.count { margin-right: var(--space-xs); }
-.dot { height: 8px; width: 8px; border-radius: 4px; background: var(--border); transition: width 240ms var(--ease), background-color 240ms; }
-.done { background: var(--border-strong); }
-.active { width: 26px; background: var(--accent); }
+.header { display: flex; align-items: center; justify-content: space-between; gap: var(--space-md); min-height: 64px; padding: var(--space-sm) var(--space-lg); }
+.progress { flex: 1; max-width: 320px; display: flex; align-items: center; gap: var(--space-md); }
+.vacant { visibility: hidden; }
+.count { min-width: 3ch; }
+.segments { flex: 1; display: flex; gap: var(--space-2xs); }
+.segment { position: relative; flex: 1; height: 6px; border-radius: 3px; overflow: hidden; background: var(--border); }
+.segment::after { content: ''; position: absolute; inset: 0; background: var(--accent); transform: scaleX(0); transform-origin: left; transition: transform var(--dur-3) var(--ease-out); }
+.done::after { transform: none; opacity: 0.5; }
+.active::after { transform: none; }
 
-.scroll { flex: 1; min-height: 0; overflow-y: auto; overflow-x: hidden; display: flex; flex-direction: column; padding: var(--space-xl) var(--space-xl) var(--space-lg); }
-.content { width: 100%; max-width: 480px; margin: auto; display: flex; flex-direction: column; gap: var(--space-xl); }
-/* Steps that grow as choices are made start from a fixed top: centred, they would re-centre (jump) on every addition. */
-.top { margin-top: var(--space-xl); margin-bottom: auto; }
-.footer { display: flex; flex-direction: column; gap: var(--space-sm); width: 100%; max-width: 528px; margin: 0 auto; padding: 0 var(--space-xl) var(--space-xl); }
-.footer:empty { display: none; }
+.scroll { --creator-bg: var(--bg); flex: 1; min-height: 0; overflow-x: hidden; overflow-y: auto; overscroll-behavior: contain; display: flex; flex-direction: column; padding: var(--space-md) var(--space-lg) var(--space-xl); }
+.step { flex: none; width: 100%; max-width: 480px; margin-inline: auto; display: flex; flex-direction: column; gap: var(--space-xl); }
+/* Static steps sit in the middle; the ones that grow as choices are made start at the top (centred, they would re-centre on every addition). */
+.center { margin-block: auto; }
+
+/* The character editor is a screen of its own laid over the whole frame: opening it moves nothing underneath (no layout shift),
+   and it has one scroller (.scroll) whose top edge is where the preview sticks. Flat colour, so the blobs do not show around the pinned part. */
+.editor { position: absolute; inset: 0; z-index: 3; display: flex; flex-direction: column; background: var(--bg); animation: editor-in var(--dur-3) var(--ease-out); }
+.editor .scroll { --creator-bg: var(--bg); }
+.editor .step { max-width: none; }
+.editorHeader { padding: var(--space-md) var(--space-lg) var(--space-xs); }
+@keyframes editor-in { from { opacity: 0; transform: translateY(16px); } }
+
+.footer { border-top: 1px solid var(--border); background: var(--bg); }
+.actions { display: flex; flex-wrap: wrap; gap: var(--space-sm); align-items: center; width: 100%; max-width: 560px; min-height: calc(var(--control-lg) + 2 * var(--space-md)); margin-inline: auto; padding: var(--space-md) var(--space-lg); }
+.grow { flex: 1 1 180px; }
+
+.art { display: flex; align-items: center; justify-content: center; min-height: 112px; }
+/* Decorative art makes room on short screens (landscape phones, an open keyboard). */
+@media (max-height: 560px) { .art:not(.keep) { display: none; } }
 
 .heading :focus-visible { outline: none; }
-.heading { display: flex; flex-direction: column; gap: var(--space-xs); text-align: center; }
-.self { align-self: center; }
-.hero { width: 84px; height: 84px; border-radius: 28px; display: flex; align-items: center; justify-content: center; background: var(--accent-solid); color: var(--accent-ink); }
-.center { display: flex; flex-direction: column; align-items: center; gap: var(--space-md); }
+.heading { display: flex; flex-direction: column; gap: var(--space-xs); text-align: center; text-wrap: balance; }
+.group { display: flex; flex-direction: column; gap: var(--space-sm); }
 .wrap { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--space-sm); }
+
+.hero { width: 84px; height: 84px; border-radius: var(--radius-tile); display: flex; align-items: center; justify-content: center; background: var(--id-bg); color: var(--id-fg); }
+
+@media (min-width: 768px) and (min-height: 480px) {
+  .root { align-items: center; padding: var(--space-xl); }
+  .card { width: min(600px, 100%); height: min(680px, 100%); margin-inline: auto; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-xl); box-shadow: var(--shadow-float); overflow: hidden; }
+  .editor, .editor .scroll { --creator-bg: var(--surface); }
+  .editor { background: var(--surface); }
+  .editorHeader { padding-inline: var(--space-xxl); padding-top: var(--space-xl); }
+  .scroll { --creator-bg: var(--surface); padding: var(--space-lg) var(--space-xxl) var(--space-xl); }
+  .footer { background: none; }
+  .step:not(.center) { margin-top: clamp(0px, 5dvh, 48px); }
+  .actions { max-width: none; padding-inline: var(--space-xxl); }
+  .header { padding-inline: var(--space-xxl); min-height: 72px; }
+}
+/* Room for two panes: the art (or the character) on one side, the form on the other. */
+@media (min-width: 1000px) and (min-height: 480px) {
+  .card { width: min(960px, 100%); }
+  .aside { position: relative; z-index: 1; flex: none; width: clamp(280px, 38%, 360px); min-width: 0; display: flex; align-items: center; justify-content: center; padding: var(--space-xl); background: linear-gradient(165deg, var(--accent-soft), color-mix(in oklch, var(--accent-soft) 35%, var(--surface))); border-right: 1px solid var(--border); }
+  .heading { text-align: start; }
+  .hero { width: 128px; height: 128px; border-radius: var(--radius-lg); }
+  .hero svg { width: 48%; height: 48%; }
+  .crew { transform: scale(0.85); transform-origin: center bottom; }
+}
+
+/* The character: hero of the first run. The dice badge says the portrait itself is a button. */
+.who { display: flex; flex-direction: column; align-items: center; gap: var(--space-lg); width: 100%; }
+.portrait { position: relative; display: flex; border-radius: 50%; transition: transform var(--dur-2) var(--ease-spring); }
+.portrait:active { transform: scale(var(--press-sm)); }
+.badge { position: absolute; right: 0; bottom: 4px; width: var(--control-h); height: var(--control-h); border-radius: 50%; display: flex; align-items: center; justify-content: center; background: var(--surface); color: var(--accent); box-shadow: var(--shadow-card); }
+.pair { display: flex; gap: var(--space-sm); width: 100%; max-width: 320px; }
+.pair > * { flex: 1; min-width: 0; }
+/* Shuffle is the main way to pick a look: tinted so it reads as the first thing to press. */
+.pair > button:first-child { --b: var(--accent-soft); color: var(--accent); }
+.typed { animation: nudge var(--dur-3) var(--ease-spring); }
+@keyframes nudge { from { transform: scale(0.94); } }
+
 
 /* Welcome: the crew bobs hello. */
 .crew { display: flex; align-items: flex-end; justify-content: center; height: 116px; }
 .member { margin-inline: -6px; }
-.bob { animation: bob 1.4s ease-in-out 0.6s infinite; }
+.bob { animation: bob 1.4s ease-in-out 0.6s 3; } /* waves hello a few times, then settles */
 .ring { display: flex; border-radius: 50%; border: 3px solid var(--bg); }
-@media (min-width: 768px) { .ring { border-color: var(--surface); } }
+@media (min-width: 768px) and (min-height: 480px) { .ring { border-color: var(--surface); } }
+@media (min-width: 1000px) and (min-height: 480px) { .ring { border-color: var(--accent-soft); } }
 @keyframes bob { 50% { transform: translateY(-8px); } }
 @media (prefers-reduced-motion: reduce) { .bob { animation: none; } }
 
 /* Big radio tiles: a native radio covers the tile. */
 .choices { display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-md); }
-.choice { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: var(--space-xs); min-height: 148px; padding: var(--space-lg); border-radius: var(--radius-lg); border: 2px solid transparent; background: var(--surface-alt); text-align: center; transition: transform 160ms var(--ease), border-color 120ms, background-color 120ms; }
-.choice:active { transform: scale(0.97); }
-.choice:has(input:checked) { border-color: var(--accent-solid); background: var(--accent-soft); color: var(--accent); }
+.choice { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: var(--space-xs); min-height: 148px; padding: var(--space-lg); border-radius: var(--radius-lg); border: 2px solid transparent; background: var(--surface-alt); text-align: center; transition: transform var(--dur-2) var(--ease-spring), border-color var(--dur-1), background-color var(--dur-1); }
+.choice:active { transform: scale(var(--press-sm)); }
+.choice:has(input:checked) { border-color: var(--accent); background: var(--accent-soft); color: var(--accent); }
 .choice:has(input:focus-visible) { outline: 2px solid var(--accent); outline-offset: 2px; }
 .choice input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
-.tile { width: 56px; height: 56px; border-radius: 20px; display: flex; align-items: center; justify-content: center; background: var(--surface); color: var(--accent); transition: background-color 120ms, color 120ms; margin-bottom: var(--space-xs); }
-.choice:has(input:checked) .tile { background: var(--accent-solid); color: var(--accent-ink); }
+/* Icon tiles are the one place identity hues appear; selection is shown by the card (one accent per step). */
+.tile { width: 56px; height: 56px; border-radius: var(--radius-tile); display: flex; align-items: center; justify-content: center; background: var(--id-bg); color: var(--id-fg); transition: transform var(--dur-3) var(--ease-spring); margin-bottom: var(--space-xs); }
+.choice:has(input:checked) .tile { transform: scale(1.08); }
 .tick { position: absolute; top: var(--space-sm); right: var(--space-sm); width: 22px; height: 22px; border-radius: 50%; display: flex; align-items: center; justify-content: center; background: var(--accent-solid); color: var(--accent-ink); opacity: 0; }
 .choice:has(input:checked) .tick { opacity: 1; }
 .lang { min-height: 84px; }
 
-.form { display: flex; flex-direction: column; gap: var(--space-xl); }
 .row { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 176px); gap: var(--space-md); align-items: start; }
 .add { display: flex; gap: var(--space-sm); align-items: flex-start; }
 .add > :first-child { flex: 1; min-width: 0; }
-.add button { min-height: 48px; }
-.group { display: flex; flex-direction: column; gap: var(--space-sm); }
-.shuffle { border-radius: 50%; transition: transform 160ms var(--ease); }
-.shuffle:active { transform: scale(0.94); }
+.add button { min-height: var(--field-h); }
 
-.pill { display: inline-flex; align-items: center; gap: var(--space-sm); height: 40px; padding: 0 var(--space-xs); border-radius: var(--radius-pill); background: var(--surface-alt); animation: pop 360ms cubic-bezier(0.3, 1.6, 0.5, 1) backwards; }
+.pill { display: inline-flex; align-items: center; gap: var(--space-sm); height: var(--control-h); padding: 0 var(--space-xs) 0 var(--space-sm); border-radius: var(--radius-pill); background: var(--surface-alt); animation: pop var(--dur-3) var(--ease-spring) backwards; }
 .pill > span:nth-child(2) { max-width: 140px; }
-.remove { width: 32px; height: 32px; display: flex; align-items: center; justify-content: center; border-radius: 50%; color: var(--muted); }
+.remove { width: var(--control-h); height: var(--control-h); display: flex; align-items: center; justify-content: center; border-radius: 50%; color: var(--muted); }
 @keyframes pop { from { opacity: 0; transform: scale(0.6); } }
 
 /* Sync choice */
-.option { display: flex; align-items: center; gap: var(--space-lg); width: 100%; min-height: 92px; padding: var(--space-lg); border-radius: var(--radius-lg); border: 2px solid transparent; background: var(--surface-alt); text-align: left; transition: transform 160ms var(--ease); }
-.option:active:not(:disabled) { transform: scale(0.98); }
-.primary { border-color: var(--accent-solid); background: var(--accent-soft); }
+.option { display: flex; align-items: center; gap: var(--space-lg); width: 100%; min-height: 92px; padding: var(--space-lg); border-radius: var(--radius-lg); border: 2px solid transparent; background: var(--surface-alt); text-align: left; transition: transform var(--dur-2) var(--ease-spring); }
+.option:active:not(:disabled) { transform: scale(var(--press-sm)); }
+.primary { border-color: var(--accent); background: var(--accent-soft); }
 .option .tile { margin: 0; flex: none; }
-.primary .tile { background: var(--accent-solid); color: var(--accent-ink); }
-.optionText { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.optionText { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: var(--space-2xs); }
 .status { display: flex; align-items: center; gap: var(--space-md); padding: var(--space-lg); border-radius: var(--radius-lg); background: var(--success-soft); color: var(--success); }
 .status > :last-child { flex: 1; }
 .problem { display: flex; flex-direction: column; align-items: flex-start; gap: var(--space-sm); padding: var(--space-md); border-radius: var(--radius-md); background: var(--danger-soft); color: var(--danger); }
@@ -80,11 +127,20 @@
 .spinner { width: 26px; height: 26px; flex: none; border: 3px solid currentColor; border-right-color: transparent; border-radius: 50%; animation: spin 700ms linear infinite; }
 @keyframes spin { to { transform: rotate(360deg); } }
 
+/* Install (finish) */
+.sample { align-self: center; }
+.install { display: flex; align-items: center; gap: var(--space-lg); padding: var(--space-lg); border-radius: var(--radius-lg); background: var(--surface-alt); }
+.install .tile { margin: 0; flex: none; }
+.install > :last-child:is(button) { flex: none; }
+
 /* Finish */
-.finish { position: relative; display: flex; align-items: center; justify-content: center; width: 180px; height: 180px; align-self: center; }
+.finish { position: relative; display: flex; align-items: center; justify-content: center; width: 200px; height: 200px; align-self: center; }
+/* One bob of the user's own character once the confetti starts. */
+.celebrate { display: flex; animation: hop var(--dur-4) var(--ease-spring) 500ms; }
+@keyframes hop { 35% { transform: translateY(-22px) scale(1.06); } 70% { transform: translateY(0) scale(0.97); } }
 .confetti { position: absolute; left: 50%; top: 50%; width: 0; height: 0; pointer-events: none; }
-.piece { position: absolute; left: calc(var(--w) / -2); top: calc(var(--h) / -2); width: var(--w); height: var(--h); border-radius: var(--r); background: var(--c); animation: fly var(--dur) cubic-bezier(0.1, 0.7, 0.3, 1) var(--delay) both, fall var(--dur) ease-in var(--delay) forwards, fade var(--dur) linear var(--delay) forwards; }
+.piece { position: absolute; left: calc(var(--pw) / -2); top: calc(var(--ph) / -2); width: var(--pw); height: var(--ph); border-radius: var(--r); background: var(--c); animation: fly var(--dur) var(--ease-out) var(--delay) both, fall var(--dur) ease-in var(--delay) forwards, fade var(--dur) linear var(--delay) forwards; }
 @keyframes fly { from { translate: 0 0; scale: 0; rotate: 0deg; } 10% { scale: 1; } to { translate: var(--dx) var(--dy); scale: 1; rotate: var(--rot); } }
 @keyframes fall { to { transform: translateY(40px); } }
 @keyframes fade { 0%, 55% { opacity: 1; } 100% { opacity: 0; } }
-@media (prefers-reduced-motion: reduce) { .confetti { display: none; } }
+@media (prefers-reduced-motion: reduce) { .confetti { display: none; } .celebrate, .typed { animation: none; } }

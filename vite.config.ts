@@ -8,9 +8,9 @@ import { VitePWA } from 'vite-plugin-pwa';
 // GitHub Pages serves the app under /lessonbook/ (npm run build:pages); everywhere else it lives at the root.
 const base = process.env.BASE_PATH || '/';
 
-// Keep in sync with --bg in src/ui/tokens.css.
-const LIGHT = '#FAF7F2';
-const DARK = '#1C1B1F';
+// Keep in sync with the page colours in src/ui/tokens.css and theme-color in index.html.
+const LIGHT = '#FDF8F1';
+const DARK = '#1C1812';
 
 export default defineConfig({
   base,

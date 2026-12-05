@@ -11,7 +11,7 @@ import styles from '@/features/people/ui.module.css';
 import { useT } from '@/i18n';
 import { compareNames } from '@/i18n/search';
 import { closeModal, navigate } from '@/nav';
-import { Avatar, Button, Field, MultiSelect, Segmented, Sheet, Text } from '@/ui/kit';
+import { Avatar, Button, closeSheet, Field, MultiSelect, Segmented, Sheet, Text } from '@/ui/kit';
 
 export function GroupForm() {
   const t = useT();
@@ -49,13 +49,13 @@ function Body({ initial, nextColor, students, memberIds }: { initial: Group | nu
       for (const sid of picked) if (!memberIds.includes(sid)) await save('group_members', { id: `${id}:${sid}`, group_id: id, student_id: sid });
       for (const sid of memberIds) if (!picked.has(sid)) await remove('group_members', `${id}:${sid}`);
     });
-    if (initial) closeModal();
+    if (initial) closeSheet();
     else navigate(`/students/group/${id}`, { replace: true });
   };
 
   return (
     <Sheet
-      stable
+      stable="phone"
       title={initial ? t('people.form.editGroup') : t('people.form.newGroup')}
       onClose={closeModal}
       primary={{ label: t('common.actions.save'), onPress: submit, disabled: !canSave, loading: busy }}>
@@ -97,7 +97,7 @@ function Body({ initial, nextColor, students, memberIds }: { initial: Group | nu
                   label={initial.archived ? t('people.form.restoreGroup') : t('people.form.archiveGroup')}
                   onClick={async () => {
                     await save('groups', { id: initial.id, archived: initial.archived ? 0 : 1 });
-                    closeModal();
+                    closeSheet();
                   }}
                 />
                 <ConfirmDelete

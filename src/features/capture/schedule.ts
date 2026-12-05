@@ -1,5 +1,5 @@
 import type { AttendanceStatus, Lesson } from '@/db/schema';
-import { addDays, fromISODate, toISODate, today } from '@/domain/dates';
+import { addDays, fromISODate, isoWeekday, toISODate, today } from '@/domain/dates';
 import type { Occurrence } from '@/features/calendar/occurrences';
 import type { Charge } from '@/domain/charges';
 
@@ -77,4 +77,20 @@ export const clip = (s: string, max = 34) => (s.length > max ? `${s.slice(0, max
  */
 export function completionLessonId(eventKey: string): string {
   return `occ:${eventKey}`;
+}
+
+/** What saving the Log sheet writes: a lesson, a planned one-off session, a weekly series, or a lesson plus the series it starts. */
+export type SaveKind = 'lesson' | 'event' | 'series' | 'lesson+series';
+
+/** Anything dated after `now` (today counts once its time has not come yet) is planned, not logged; editing or completing a session is always a lesson. */
+export function saveKind(d: { editing: boolean; date: string; time: string; repeat: boolean }, now: { date: string; time: string }): SaveKind {
+  if (d.editing) return 'lesson';
+  const planned = d.date > now.date || (d.date === now.date && d.time !== '' && d.time > now.time);
+  return d.repeat ? (planned ? 'series' : 'lesson+series') : planned ? 'event' : 'lesson';
+}
+
+/** Key of the series session on `date` (the lesson that starts a series completes it), if a created slot meets that weekday. */
+export function seriesSessionKey(slotIds: Map<number, string>, date: string): string | undefined {
+  const id = slotIds.get(isoWeekday(date));
+  return id && `${id}:${date}`;
 }

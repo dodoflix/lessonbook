@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import { type ReactNode, useId } from 'react';
 
 import { useT } from '@/i18n';
 
@@ -10,8 +10,9 @@ import { Text } from './Text';
 
 /**
  * Container for every modal route (log, forms, payment…): a native <dialog> (centered card >= 768px,
- * bottom sheet on phones) with focus trap, inert background, Esc, backdrop click, Ctrl/⌘+Enter = primary.
- * `onClose` runs after the exit animation; put `autoFocus` on the field that should take focus first.
+ * bottom sheet with a grab handle on phones: swipe down closes) with focus trap, inert background, Esc, backdrop
+ * click, Ctrl/⌘+Enter = primary. `onClose` runs after the exit animation; to close from code (Save) call `closeSheet()`.
+ * `autoFocus` fields take focus first on pointer devices; touch devices never auto-open the keyboard.
  */
 export function Sheet({
   title,
@@ -24,28 +25,38 @@ export function Sheet({
 }: {
   title: string;
   onClose: () => void;
-  /** Main action in the header, e.g. { label: 'Save', onPress: save }. */
-  primary?: { label: string; onPress: () => void; disabled?: boolean; loading?: boolean };
+  /** Main action in the header, e.g. { label: 'Save', onPress: save }. `hint` says why it is disabled. */
+  primary?: { label: string; onPress: () => void; disabled?: boolean; loading?: boolean; hint?: string };
   children: ReactNode;
   width?: number;
-  /** Tall minimum height so the sheet's edge never jumps as fields appear (forms that grow). */
-  stable?: boolean;
+  /** Tall minimum height so the sheet's edge never jumps as fields appear (forms that grow); `'phone'` = on phones only (desktop fits the content). */
+  stable?: boolean | 'phone';
   /** Colours of this section instead of the page behind (a sheet opened by URL sits over Today). */
   section?: SectionKey;
 }) {
   const t = useT();
+  const hintId = useId();
   const submit = primary && !primary.disabled && !primary.loading ? primary.onPress : undefined;
   return (
     <Dialog onClose={onClose} onSubmit={submit} width={width} stable={stable} section={section} label={title}>
       {(close) => (
         <>
-          <header className={styles.header}>
+          <header data-grab className={styles.header}>
             <IconButton icon="x" label={t('common.actions.close')} onClick={close} />
             <Text variant="heading" lines={1} className={styles.title}>
               {title}
             </Text>
-            {primary ? <Button kind="primary" label={primary.label} onClick={primary.onPress} disabled={primary.disabled} loading={primary.loading} /> : <span className={styles.spacer} />}
+            {primary ? (
+              <Button kind="primary" label={primary.label} onClick={primary.onPress} disabled={primary.disabled} loading={primary.loading} aria-describedby={primary.hint ? hintId : undefined} />
+            ) : (
+              <span className={styles.spacer} />
+            )}
           </header>
+          {primary?.hint ? (
+            <Text variant="small" tone="muted" as="p" center id={hintId} className={styles.hint}>
+              {primary.disabled ? primary.hint : null}
+            </Text>
+          ) : null}
           <div className={styles.body}>{children}</div>
         </>
       )}

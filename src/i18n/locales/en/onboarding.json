@@ -1,7 +1,7 @@
 {
   "back": "Back",
   "next": "Continue",
-  "skip": "Skip",
+  "skip": "Skip setup",
   "progress": "Step {{step}} of {{total}}",
   "welcome": {
     "title": "Lessonbook",
@@ -16,7 +16,9 @@
     "currencyOther": "Other",
     "randomize": "Shuffle",
     "customize": "Customize",
-    "done": "Done"
+    "done": "Done",
+    "hint": "Pick your character. You can change it any time in Settings.",
+    "customizeTitle": "Make it yours"
   },
   "billing": {
     "title": "How do you charge?",
@@ -29,7 +31,8 @@
     "length": "Lesson length",
     "minutes": "{{m}} min",
     "otherLength": "Other",
-    "customMinutes": "Minutes"
+    "customMinutes": "Minutes",
+    "hint": "This becomes your default price for new lessons."
   },
   "pay": {
     "title": "How do you get paid?",
@@ -38,7 +41,8 @@
     "monthly": "Monthly",
     "monthlyHint": "School or centre",
     "payday": "Payday",
-    "lastDay": "Last day"
+    "lastDay": "Last day",
+    "hint": "Pick what fits. You can change it in Settings."
   },
   "students": {
     "title": "Add your students",
@@ -61,7 +65,8 @@
     "connectedNoAccount": "Connected to Google",
     "failed": "Couldn't connect. Check your internet and try again.",
     "continueOffline": "Continue offline",
-    "changeAnytime": "Change anytime in Settings."
+    "changeAnytime": "Change anytime in Settings.",
+    "hint": "Keep your lessons safe and in sync, or stay fully offline."
   },
   "finish": {
     "title": "You're all set!",
@@ -70,6 +75,20 @@
     "backTitle": "Welcome back!",
     "backSubtitle": "Your lessons are here.",
     "start": "Start teaching",
-    "sample": "Try sample data"
+    "sample": "Try sample data",
+    "subtitleDesktop": "Use Log lesson in the sidebar (or press N) to log your first lesson."
+  },
+  "privacy": {
+    "title": "Hide earnings behind a PIN?",
+    "hint": "Hides every amount until you enter a PIN, so you can show the app to someone. It keeps onlookers out; it is not encryption.",
+    "off": "No PIN",
+    "offHint": "Amounts always show",
+    "on": "Use a PIN",
+    "onHint": "4 to 6 digits",
+    "done": "PIN is on. Change it any time in Settings."
+  },
+  "reminders": {
+    "title": "Want class reminders?",
+    "hint": "A nudge before class and a check-in when it ends. They show while Lessonbook is open."
   }
 }

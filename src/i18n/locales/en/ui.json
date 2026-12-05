@@ -10,6 +10,10 @@
     "syllabus": {
       "title": "Syllabus complete!",
       "body": "{{name}} has covered every topic."
+    },
+    "payment": {
+      "title": "Payment recorded!",
+      "body": "{{name}} paid {{amount}}."
     }
   },
   "nav": {

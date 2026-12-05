@@ -1,16 +1,19 @@
-import { Link } from 'react-router';
+import { NavLink } from 'react-router';
 
+import { useSettings } from '@/db/settings';
 import { useT } from '@/i18n';
-import { Icon } from '@/ui/kit';
+import { Avatar, Icon } from '@/ui/kit';
 
 import styles from './SettingsLink.module.css';
 
-/** Gear for the Today header on phones (Settings has no tab there); hidden once the sidebar shows it. */
+/** The teacher's avatar (gear until a name or character exists) in every tab page header on phones; the sidebar has its own profile link. */
 export function SettingsLink() {
   const t = useT();
+  const { teacherName, teacherAvatar } = useSettings();
+  const known = Boolean(teacherName.trim() || teacherAvatar);
   return (
-    <Link to="/settings" className={styles.gear} aria-label={t('ui.nav.settings')} title={t('ui.nav.settings')}>
-      <Icon name="settings" size={20} />
-    </Link>
+    <NavLink to="/settings" className={styles.link} aria-label={t('ui.nav.settings')} title={t('ui.nav.settings')}>
+      {known ? <Avatar name="" seed="teacher" avatar={teacherAvatar} size={36} /> : <Icon name="settings" size={20} />}
+    </NavLink>
   );
 }

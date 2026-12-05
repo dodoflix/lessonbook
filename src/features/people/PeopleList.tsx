@@ -2,6 +2,7 @@ import { useEffect, useRef } from 'react';
 import { useLocation, useParams } from 'react-router';
 
 import { useQuery } from '@/db/db';
+import { isSampleId } from '@/db/sample';
 import { useSettings } from '@/db/settings';
 import type { Group, Student } from '@/db/schema';
 import { useFormat } from '@/domain/format';
@@ -9,6 +10,8 @@ import { useAccountBalance } from '@/features/money/balance';
 import { useT } from '@/i18n';
 import { compareNames, matchesSearch } from '@/i18n/search';
 import { openModal } from '@/nav';
+import { SettingsLink } from '@/shell/SettingsLink';
+import { OwnerAvatar } from './OwnerAvatar';
 import { Avatar, Button, Capped, Card, EmptyState, HeaderGlow, Icon, IconButton, ListRow, Screen, Segmented, Text, useLayout } from '@/ui/kit';
 
 import styles from './PeopleList.module.css';
@@ -26,14 +29,24 @@ export interface ListState {
 }
 
 /** Students | Groups list: a page of its own on phones, the left pane beside the detail when `pane`. */
-export function PeopleList({ state, pane }: { state: ListState; pane?: boolean }) {
+export function PeopleList({ state, pane, heading = 'h2' }: { state: ListState; pane?: boolean; heading?: 'h1' | 'h2' }) {
   const t = useT();
   const addLabel = state.tab === 'students' ? t('people.list.addStudent') : t('people.list.addGroup');
   const add = <IconButton icon="plus" label={addLabel} size={24} className={styles.add} onClick={() => openModal(state.tab === 'students' ? '/student-form' : '/group-form')} />;
   if (!pane)
     return (
-      <Screen section="students" title={t('common.tabs.students')} actions={add}>
-        <Body state={state} />
+      <Screen
+        section="students"
+        title={t('common.tabs.students')}
+        actions={
+          <>
+            {add}
+            <SettingsLink />
+          </>
+        }>
+        <div className={`${styles.list} ${styles.page}`}>
+          <Body state={state} />
+        </div>
       </Screen>
     );
   return (
@@ -41,7 +54,7 @@ export function PeopleList({ state, pane }: { state: ListState; pane?: boolean }
       <HeaderGlow />
       <div className={styles.list}>
         <div className={styles.top}>
-          <Text as="h2" variant="title">
+          <Text as={heading} variant="title">
             {t('common.tabs.students')}
           </Text>
           {add}
@@ -135,8 +148,8 @@ function Body({ state: { tab, setTab, search, setSearch, archived, setArchived }
                       index={i}
                       account={{ studentId: s.id }}
                       title={s.name}
-                      avatar={<Avatar name={s.name} avatar={s.avatar} seed={s.id} color={s.color} />}
-                      subtitle={[s.subject, s.archived ? t('people.archived') : ''].filter(Boolean).join(' · ')}
+                      avatar={<Avatar name="" avatar={s.avatar} seed={s.id} color={s.color} />}
+                      subtitle={[s.subject, isSampleId(s.id) ? t('people.sample') : '', s.archived ? t('people.archived') : ''].filter(Boolean).join(' · ')}
                       currency={currency}
                       selected={!inGroup && selected === s.id}
                       to={`/students/${s.id}`}
@@ -148,8 +161,8 @@ function Body({ state: { tab, setTab, search, setSearch, archived, setArchived }
                       index={i}
                       account={g.billing === 'group' ? { groupId: g.id } : undefined}
                       title={g.name}
-                      avatar={<Avatar name={g.name} color={g.color} group />}
-                      subtitle={[t('people.list.members', { count: g.members }), g.archived ? t('people.archived') : ''].filter(Boolean).join(' · ')}
+                      avatar={<OwnerAvatar name="" seed={g.id} color={g.color} group />}
+                      subtitle={[t('people.list.members', { count: g.members }), isSampleId(g.id) ? t('people.sample') : '', g.archived ? t('people.archived') : ''].filter(Boolean).join(' · ')}
                       currency={currency}
                       selected={inGroup && selected === g.id}
                       to={`/students/group/${g.id}`}
@@ -201,18 +214,12 @@ function PersonRow({
   return (
     <ListRow
       title={title}
-      subtitle={subtitle}
+      subtitle={[subtitle, owed ? t('people.balance.owed', { amount: f.money(owed, currency) }) : ''].filter(Boolean).join(' · ')}
       leading={avatar}
       selected={selected}
       to={to}
       index={index}
-      trailing={
-        owed ? (
-          <Text variant="label" tabular tone="warning">
-            {t('people.balance.owed', { amount: f.money(owed, currency) })}
-          </Text>
-        ) : undefined
-      }
+      trailing={owed ? <Icon name="alert-circle" size={18} color="var(--warning)" /> : undefined}
     />
   );
 }

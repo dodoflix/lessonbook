@@ -1,6 +1,7 @@
 {
   "percent": "{{value}}%",
   "archived": "Archived",
+  "sample": "Sample",
   "guardian": "Guardian",
   "student": "Student",
   "actions": {
@@ -17,7 +18,8 @@
     "title": "Not found"
   },
   "pick": {
-    "title": "Pick a student"
+    "title": "Pick a student",
+    "groupTitle": "Pick a group"
   },
   "list": {
     "students": "Students",
@@ -135,6 +137,8 @@
     "copied": "Copied",
     "summary": "Summary",
     "noLessons": "No lessons recorded in this period.",
+    "held_one": "{{count}} lesson in this period.",
+    "held_other": "{{count}} lessons in this period.",
     "attended_one": "Attended {{attended}} of {{total}} lesson ({{pct}}).",
     "attended_other": "Attended {{attended}} of {{total}} lessons ({{pct}}).",
     "homework": "Homework completed: {{pct}}.",

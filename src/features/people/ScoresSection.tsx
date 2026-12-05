@@ -11,18 +11,15 @@ import { num, scorePct, scoreTrend } from './logic';
 import styles from './sections.module.css';
 
 const parse = (s: string) => Number(s.trim().replace(',', '.'));
-const BAR = 40;
 /** A score as typed in the active language ("7,5" tr), no grouping; `parse` reads it back. */
 const typed = (n: number) => n.toLocaleString(localeTag(), { useGrouping: false, maximumFractionDigits: 4 });
 
-/** Assessments (loaded by the screen) with inline add/edit, a percentage per score and a minimal bar trend. */
+/** Assessments (loaded by the screen) with inline add/edit, a percentage per score and a one-line trend. */
 export function ScoresSection({ studentId, rows }: { studentId: string; rows: Assessment[] }) {
   const t = useT();
   const f = useFormat();
   const [editing, setEditing] = useState<'new' | string | null>(null);
 
-  const chrono = [...rows].reverse().slice(-8);
-  const pcts = chrono.map(scorePct);
   const trend = scoreTrend(rows.slice().reverse().map(scorePct));
   const form = (a?: Assessment) => <ScoreForm key={a?.id ?? 'new'} studentId={studentId} initial={a} defaultMax={rows[0]?.max_score} onDone={() => setEditing(null)} />;
 
@@ -33,17 +30,10 @@ export function ScoresSection({ studentId, rows }: { studentId: string; rows: As
       tint="students"
       action={editing === null ? <Button kind="ghost" icon="plus" label={t('people.scores.add')} onClick={() => setEditing('new')} /> : undefined}>
       {editing === 'new' ? form() : null}
-      {pcts.length > 1 ? (
-        <div className={styles.trend} aria-hidden>
-          {pcts.map((p, i) => (
-            <span key={chrono[i].id} className={[styles.bar, i === pcts.length - 1 && styles.last].filter(Boolean).join(' ')} style={{ height: Math.max(3, (Math.min(p, 100) / 100) * BAR) }} />
-          ))}
-          {trend ? (
-            <Text variant="small" tone={trend === 'up' ? 'success' : trend === 'down' ? 'warning' : 'muted'} className={styles.trendNote}>
-              {t(`people.scores.trend.${trend}`)}
-            </Text>
-          ) : null}
-        </div>
+      {trend ? (
+        <Text variant="small" tone={trend === 'up' ? 'success' : trend === 'down' ? 'warning' : 'muted'} className={styles.trend}>
+          {t(`people.scores.trend.${trend}`)}
+        </Text>
       ) : null}
       <Capped items={rows} limit={5}>
         {(shown) =>

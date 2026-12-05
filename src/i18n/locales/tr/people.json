@@ -1,6 +1,7 @@
 {
   "percent": "%{{value}}",
   "archived": "Arşivlendi",
+  "sample": "Örnek",
   "guardian": "Veli",
   "student": "Öğrenci",
   "actions": {
@@ -17,7 +18,8 @@
     "title": "Kayıt bulunamadı"
   },
   "pick": {
-    "title": "Bir öğrenci seçin"
+    "title": "Bir öğrenci seçin",
+    "groupTitle": "Bir grup seçin"
   },
   "list": {
     "students": "Öğrenciler",
@@ -135,6 +137,8 @@
     "copied": "Kopyalandı",
     "summary": "Özet",
     "noLessons": "Bu dönemde kayıtlı ders yok.",
+    "held_one": "Bu dönemde {{count}} ders var.",
+    "held_other": "Bu dönemde {{count}} ders var.",
     "attended_one": "{{total}} dersin {{attended}} tanesine katıldı ({{pct}}).",
     "attended_other": "{{total}} dersin {{attended}} tanesine katıldı ({{pct}}).",
     "homework": "Ödevleri tamamlama oranı: {{pct}}.",

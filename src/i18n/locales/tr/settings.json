@@ -5,7 +5,7 @@
     "name": "Adınız"
   },
   "billing": {
-    "title": "Ücretlendirme"
+    "title": "Para"
   },
   "sync": {
     "title": "Eşitleme",
@@ -21,7 +21,9 @@
       "synced": "Eşitlendi: {{ago}} · Google Drive",
       "waiting": "Google Drive bağlı",
       "offline": "Çevrimdışı · sonra eşitlenecek",
-      "attention": "Eşitlemede sorun var"
+      "attention": "Eşitlemede sorun var",
+      "pending": "Yakında eşitlenecek",
+      "reconnect": "Google'ı yeniden bağla"
     },
     "ago": {
       "now": "az önce",
@@ -31,6 +33,10 @@
       "hours_other": "{{count}} sa önce",
       "days_one": "{{count}} gün önce",
       "days_other": "{{count}} gün önce"
+    },
+    "pending": {
+      "message": "Yakında eşitlenecek",
+      "hint": "Bu cihaza kaydedildi. Uygulamayı bir sonraki açışınızda eşitlenir."
     },
     "errors": {
       "offline": {
@@ -55,15 +61,18 @@
       }
     },
     "connect": "Google ile bağlan",
+    "opening": "Google açılıyor…",
     "connectFailed": "Bağlanılamadı. Tekrar deneyin.",
     "local": "Yalnızca bu cihaz",
     "advanced": "Gelişmiş",
-    "clientId": "İstemci kimliği",
+    "clientId": "Google uygulama kimliği",
     "clientIdRequired": "Bu sürümde bağlanmak için gerekli.",
     "howTo": "Nasıl alınır",
     "connected": "Google Drive",
     "signInAgain": "Yeniden giriş yap",
-    "disconnect": "Bağlantıyı kes"
+    "disconnect": "Bağlantıyı kes",
+    "advancedHelp": "Yalnızca kendi Lessonbook kopyasını çalıştıranlar içindir. Çoğu öğretmenin buna ihtiyacı olmaz.",
+    "clientIdHelp": "Kendi Google uygulamanızın kimliği. Aşağıdaki rehber nasıl alınacağını anlatır."
   },
   "backup": {
     "title": "Veri",
@@ -82,7 +91,9 @@
   },
   "sample": {
     "load": "Örnek veri ekle",
-    "done": "Örnek veriler eklendi",
+    "remove": "Örnek verileri kaldır",
+    "removeTitle": "Örnek veriler kaldırılsın mı?",
+    "removeBody": "Uydurma öğrenciler ve gruplar, onlar için eklediğiniz tüm ders, ödeme ve notlarla birlikte silinir. Kendi öğrencileriniz kalır.",
     "subjects": {
       "maths": "Matematik",
       "physics": "Fizik",
@@ -104,7 +115,9 @@
     "notes": "Bugün çabuk kavradı.|Problem sorularında biraz daha pratik gerekiyor.|Yarım saat sonra dikkati dağıldı; kısa molalar işe yarıyor.|Çok güzel sorular sordu.|Bir sonraki derse kadar geçen haftanın konusunu tekrar etmeli.|Kendinden emin, yeni konuya geçmeye hazır.",
     "homework": "Alıştırma soruları: {{topic}}",
     "methods": "Nakit|Havale",
-    "assessments": "Ünite sınavı|Kısa sınav|Deneme sınavı"
+    "assessments": "Ünite sınavı|Kısa sınav|Deneme sınavı",
+    "confirmTitle": "Örnek veri eklensin mi?",
+    "confirmBody": "Uydurma öğrenciler, dersler ve ödemeler gerçek kayıtlarınızın arasına karışacak."
   },
   "about": {
     "title": "Hakkında",
@@ -114,9 +127,6 @@
     "source": "Açık kaynak",
     "version": "Lessonbook {{version}}"
   },
-  "install": {
-    "title": "Uygulamayı yükle",
-    "action": "Yükle",
-    "ios": "Paylaş'a, ardından Ana Ekrana Ekle'ye dokun."
-  }
+  "subtitle": "Lessonbook'u size göre ayarlayın",
+  "back": "Geri"
 }

@@ -4,6 +4,7 @@ import { useT } from '@/i18n';
 
 import { Button } from './Button';
 import styles from './Misc.module.css';
+import { Spinner } from './Spinner';
 
 /** Hairline separator. */
 export function Divider() {
@@ -14,7 +15,17 @@ export function Divider() {
 export function Loading() {
   return (
     <div className={styles.loading} role="status" aria-busy="true">
-      <div className={styles.spinner} />
+      <Spinner size={28} />
+    </div>
+  );
+}
+
+/** Progress bar, `ratio` 0..1; `label` is its accessible name. */
+export function Progress({ ratio, label }: { ratio: number; label: string }) {
+  const r = Math.max(0, Math.min(1, ratio));
+  return (
+    <div role="progressbar" aria-label={label} aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(r * 100)} className={styles.progress}>
+      <span className={styles.bar} style={{ transform: `scaleX(${r})` }} />
     </div>
   );
 }

@@ -9,7 +9,7 @@ import { openModal } from '@/nav';
 import { Avatar, Card, Chip, Loading, Screen, Section, Text } from '@/ui/kit';
 
 import { useAssessments, useStudent, useStudentLessons, useSyllabus } from './data';
-import { Action, ActionRow, AvatarButton, BalanceSection, ContactLink, Contacts, DetailHeader, NotFound, StatPill } from './DetailBits';
+import { Action, ActionRow, AvatarButton, BalanceLine, ContactLink, Contacts, DetailHeader, NotFound, StatPill } from './DetailBits';
 import { LessonsSection } from './LessonsSection';
 import { attendanceStats, effectiveAttendance, homeworkRate } from './logic';
 import { ScheduleSection } from './ScheduleSection';
@@ -46,11 +46,12 @@ export function StudentDetail({ id }: { id: string }) {
       <DetailHeader
         avatar={
           <AvatarButton label={t('avatar.edit')} onClick={() => openModal(`/avatar?studentId=${id}`)}>
-            <Avatar name={student.name} avatar={student.avatar} seed={student.id} color={student.color} size={80} />
+            <Avatar name={student.name} avatar={student.avatar} seed={student.id} color={student.color} size={72} />
           </AvatarButton>
         }
         title={student.name}
-        subtitle={[student.subject, student.archived ? t('people.archived') : ''].filter(Boolean).join(' · ')}>
+        subtitle={[student.subject, student.archived ? t('people.archived') : ''].filter(Boolean).join(' · ')}
+        balance={<BalanceLine balance={balance} />}>
         <Contacts>
           <ContactLink label={student.guardian_name || t('people.guardian')} value={student.guardian_contact} />
           <ContactLink label={t('people.student')} value={student.contact} />
@@ -93,8 +94,6 @@ export function StudentDetail({ id }: { id: string }) {
       <SyllabusSection owner={{ studentId: id }} items={syllabus} />
       <LessonsSection lessons={lessons.filter((l) => l !== last)} />
       <ScoresSection studentId={id} rows={assessments} />
-
-      {balance && (balance.billedCents || balance.paidCents) ? <BalanceSection balance={balance} /> : null}
     </Screen>
   );
 }

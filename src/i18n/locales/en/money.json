@@ -15,19 +15,21 @@
   "summary": {
     "earned": "Earned",
     "received": "Received",
-    "outstanding": "Owed",
+    "outstanding": "Owed · all time",
     "hours": "Time",
     "lessons_one": "{{count}} lesson",
     "lessons_other": "{{count}} lessons"
   },
   "chart": {
     "bar": "{{label}}: {{amount}}",
+    "week": "Wk {{n}}",
     "empty": "No earnings"
   },
   "owes": {
     "title": "Unpaid",
     "none": "All settled",
-    "record": "Record payment"
+    "recordShort": "Record",
+    "recordFor": "Record payment from {{name}}"
   },
   "breakdown": {
     "title": "Breakdown",
@@ -72,15 +74,15 @@
   "statement": {
     "action": "Statement for {{name}}",
     "title": "Statement for {{name}}",
-    "broughtForward": "Brought forward",
     "balanceBefore": "Balance before this period",
+    "date": "Date",
+    "description": "Description",
+    "amount": "Amount",
     "lessons": "Lessons",
     "lesson": "Lesson",
     "noLessons": "No lessons in this period.",
     "payments": "Payments received",
     "payment": "Payment",
-    "total": "Total",
-    "balance": "Balance",
     "due": "Due at {{date}}",
     "balanceAt": "Balance at {{date}}"
   },

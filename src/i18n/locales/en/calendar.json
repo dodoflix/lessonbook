@@ -1,6 +1,5 @@
 {
   "title": "Calendar",
-  "schedule": "Schedule",
   "export": "Export to calendar app (.ics)",
   "prevWeek": "Previous week",
   "nextWeek": "Next week",
@@ -36,16 +35,11 @@
     "title": "Add a student first",
     "body": "You need a student or a group before you can schedule sessions."
   },
-  "new": {
-    "title": "Schedule session"
-  },
   "form": {
     "date": "Date",
     "startTime": "Time",
     "durationOther": "Other",
     "minutes": "Minutes",
-    "once": "Once",
-    "weekly": "Weekly",
     "endsOn": "End date"
   },
   "session": {
@@ -81,7 +75,10 @@
     "from": "From {{date}}"
   },
   "upNext": {
-    "title": "Up next"
+    "title": "Up next",
+    "now": "In progress",
+    "checkin": "Needs check-in",
+    "only": "That is the only session today."
   },
   "section": {
     "title": "Schedule",

@@ -1,7 +1,7 @@
 {
   "back": "Geri",
   "next": "Devam",
-  "skip": "Atla",
+  "skip": "Kurulumu atla",
   "progress": "Adım {{step}} / {{total}}",
   "welcome": {
     "title": "Lessonbook",
@@ -16,7 +16,9 @@
     "currencyOther": "Diğer",
     "randomize": "Karıştır",
     "customize": "Özelleştir",
-    "done": "Bitti"
+    "done": "Bitti",
+    "hint": "Karakterinizi seçin. İstediğiniz zaman Ayarlar'dan değiştirebilirsiniz.",
+    "customizeTitle": "Kendinize göre düzenleyin"
   },
   "billing": {
     "title": "Ücreti nasıl alıyorsunuz?",
@@ -29,7 +31,8 @@
     "length": "Ders süresi",
     "minutes": "{{m}} dk",
     "otherLength": "Diğer",
-    "customMinutes": "Dakika"
+    "customMinutes": "Dakika",
+    "hint": "Yeni dersler için varsayılan ücretiniz bu olacak."
   },
   "pay": {
     "title": "Ödemeyi nasıl alıyorsunuz?",
@@ -38,7 +41,8 @@
     "monthly": "Ayda bir",
     "monthlyHint": "Okul veya kurum",
     "payday": "Ödeme günü",
-    "lastDay": "Son gün"
+    "lastDay": "Son gün",
+    "hint": "Size uygun olanı seçin. Ayarlar'dan değiştirebilirsiniz."
   },
   "students": {
     "title": "Öğrencilerinizi ekleyin",
@@ -61,7 +65,8 @@
     "connectedNoAccount": "Google'a bağlandı",
     "failed": "Bağlanamadık. İnternetinizi kontrol edip tekrar deneyin.",
     "continueOffline": "Çevrimdışı devam et",
-    "changeAnytime": "Ayarlar'dan istediğiniz zaman değiştirin."
+    "changeAnytime": "Ayarlar'dan istediğiniz zaman değiştirin.",
+    "hint": "Derslerinizi güvende ve eşzamanlı tutun ya da tamamen çevrimdışı kalın."
   },
   "finish": {
     "title": "Her şey hazır!",
@@ -70,6 +75,20 @@
     "backTitle": "Tekrar hoş geldiniz!",
     "backSubtitle": "Dersleriniz burada.",
     "start": "Öğretmeye başla",
-    "sample": "Örnek verileri dene"
+    "sample": "Örnek verileri dene",
+    "subtitleDesktop": "İlk dersinizi kaydetmek için kenar çubuğundaki Ders kaydet'i kullanın (veya N tuşuna basın)."
+  },
+  "privacy": {
+    "title": "Kazançlar PIN ile gizlensin mi?",
+    "hint": "PIN girene kadar tüm tutarları gizler, böylece uygulamayı birine gösterebilirsiniz. Meraklı gözleri uzak tutar; şifreleme değildir.",
+    "off": "PIN yok",
+    "offHint": "Tutarlar hep görünür",
+    "on": "PIN kullan",
+    "onHint": "4 ile 6 rakam",
+    "done": "PIN açık. İstediğiniz zaman Ayarlar'dan değiştirin."
+  },
+  "reminders": {
+    "title": "Ders hatırlatmaları ister misiniz?",
+    "hint": "Derse önce bir hatırlatma, bitince bir yoklama. Lessonbook açıkken görünürler."
   }
 }

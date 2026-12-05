@@ -2,7 +2,8 @@ import { useFormat } from '@/domain/format';
 import { endTimeOf, type Occurrence, occurrenceState } from '@/features/calendar/occurrences';
 import { useT } from '@/i18n';
 import { openModal } from '@/nav';
-import { Avatar, Button, Icon, Section, Text, identity } from '@/ui/kit';
+import { OwnerAvatar } from '@/features/people/OwnerAvatar';
+import { Button, Icon, Section, Text, identity } from '@/ui/kit';
 
 import { countdown, type Now } from '@/features/calendar/ui';
 import type { Owner } from './data';
@@ -22,11 +23,11 @@ export function UpNext({ occ, owner, lastTopic, now }: { occ: Occurrence; owner:
   const session = new URLSearchParams({ key: occ.key, date: occ.date });
 
   return (
-    <Section title={t('calendar.upNext.title')} icon="clock" tint="calendar">
+    <Section title={t(state === 'upcoming' ? 'calendar.upNext.title' : `calendar.upNext.${state === 'checkin' ? 'checkin' : 'now'}`)} icon="clock" tint="today">
       <div className={styles.card} style={identity(owner.color)}>
         <button type="button" className={styles.who} onClick={() => openModal(`/session?${session}`)}>
           <span className={styles.deco} aria-hidden>
-            <Avatar name={owner.name} avatar={owner.avatar} seed={owner.id} color={owner.color} size={64} group={owner.kind === 'group'} />
+            <OwnerAvatar name={owner.name} avatar={owner.avatar} seed={owner.id} color={owner.color} size={64} group={owner.kind === 'group'} />
           </span>
           <span className={styles.text}>
             <Text variant="heading" as="span" lines={1}>
@@ -36,7 +37,7 @@ export function UpNext({ occ, owner, lastTopic, now }: { occ: Occurrence; owner:
               {when}
             </Text>
             {note ? (
-              <Text variant="bodyStrong" tabular className={state === 'checkin' ? styles.over : styles.fg}>
+              <Text variant="bodyStrong" tabular className={styles.fg}>
                 {note}
               </Text>
             ) : null}

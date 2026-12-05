@@ -10,10 +10,11 @@ import { useAccountBalance } from '@/features/money/balance';
 import { useT } from '@/i18n';
 import { compareNames } from '@/i18n/search';
 import { openModal } from '@/nav';
+import { OwnerAvatar } from './OwnerAvatar';
 import { Avatar, Button, Capped, IconButton, ListRow, Loading, Picker, Screen, Section, Text } from '@/ui/kit';
 
 import { useGroup, useGroupAttendance, useGroupLessons, useGroupMembers, useSyllabus } from './data';
-import { Action, ActionRow, BalanceSection, DetailHeader, NotFound } from './DetailBits';
+import { Action, ActionRow, BalanceLine, DetailHeader, NotFound, StatPill } from './DetailBits';
 import { LessonsSection } from './LessonsSection';
 import { attendanceStats } from './logic';
 import { ScheduleSection } from './ScheduleSection';
@@ -45,12 +46,11 @@ export function GroupDetail({ id }: { id: string }) {
   return (
     <Screen section="students">
       <DetailHeader
-        avatar={<Avatar name={group.name} color={group.color} size={56} group />}
+        avatar={<OwnerAvatar name={group.name} seed={group.id} color={group.color} size={72} group />}
         title={group.name}
-        subtitle={[group.subject, group.archived ? t('people.archived') : ''].filter(Boolean).join(' · ')}>
-        <Text variant="small" tone="muted" tabular>
-          {rateCents > 0 ? `${billing} · ${t('people.group.rate', { rate: f.money(rateCents, currency) })}` : billing}
-        </Text>
+        subtitle={[group.subject, group.archived ? t('people.archived') : ''].filter(Boolean).join(' · ')}
+        balance={group.billing === 'group' ? <BalanceLine balance={balance} /> : null}>
+        <StatPill>{rateCents > 0 ? `${billing} · ${t('people.group.rate', { rate: f.money(rateCents, currency) })}` : billing}</StatPill>
         <ActionRow>
           <Action primary icon="plus" label={t('common.logLesson')} onClick={() => openModal(`/log?groupId=${id}`)} />
           {group.billing === 'group' && payMode !== 'payday' ? <Action icon="credit-card" label={t('people.actions.payment')} onClick={() => openModal(`/payment?groupId=${id}`)} /> : null}
@@ -68,7 +68,7 @@ export function GroupDetail({ id }: { id: string }) {
                   <ListRow
                     title={m.name}
                     subtitle={s.rate !== null ? t('people.group.attendance', { attended: s.attended, total: s.total, pct: t('people.percent', { value: Math.round(s.rate * 100) }) }) : undefined}
-                    leading={<Avatar name={m.name} avatar={m.avatar} seed={m.id} color={m.color} />}
+                    leading={<Avatar name="" avatar={m.avatar} seed={m.id} color={m.color} />}
                     to={`/students/${m.id}`}
                   />
                   <IconButton icon="user-minus" label={t('people.group.remove', { name: m.name })} onClick={() => remove('group_members', `${id}:${m.id}`)} />
@@ -91,8 +91,6 @@ export function GroupDetail({ id }: { id: string }) {
       <ScheduleSection owner={{ groupId: id }} next={next} />
       <SyllabusSection owner={{ groupId: id }} items={syllabus} />
       <LessonsSection lessons={lessons} />
-
-      {group.billing === 'group' && balance && (balance.billedCents || balance.paidCents) ? <BalanceSection balance={balance} /> : null}
     </Screen>
   );
 }

@@ -12,11 +12,13 @@ import { typedAmount } from '@/features/money/amount';
 import { accountInfo, useLedger } from '@/features/money/balance';
 import styles from '@/features/money/earnings.module.css';
 import { METHODS, methodLabel } from '@/features/money/report';
+import { LockedState } from '@/features/privacy/Lock';
+import { useEarningsLock } from '@/features/privacy/lock';
 import { useT } from '@/i18n';
 import { compareNames } from '@/i18n/search';
 import { closeModal } from '@/nav';
-import { Avatar, Button, Chip, DateField, Field, Icon, Select, Sheet, Text } from '@/ui/kit';
-
+import { OwnerAvatar } from '@/features/people/OwnerAvatar';
+import { Avatar, Button, celebrate, Chip, closeSheet, DateField, Field, Icon, Select, Sheet, Text } from '@/ui/kit';
 
 interface Draft {
   account?: Account;
@@ -36,6 +38,7 @@ export function Payment() {
   const studentId = params.get('studentId');
   const groupId = params.get('groupId');
   const ledger = useLedger();
+  const { locked } = useEarningsLock();
   const [draft, setDraft] = useState<Draft>({});
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -44,6 +47,12 @@ export function Payment() {
 
   const title = t(id && isPaydayId(id) ? 'money.payday.editTitle' : id ? 'money.payment.editTitle' : 'money.payment.newTitle');
   if (!ledger) return null; // the sheet appears once, fully formed
+  if (locked)
+    return (
+      <Sheet title={title} section="money" onClose={closeModal}>
+        <LockedState />
+      </Sheet>
+    );
 
   const existing = id ? ledger.payments.find((p) => p.id === id) : undefined;
   const fromParams: Account | undefined = studentId ? { studentId } : groupId ? { groupId } : undefined;
@@ -64,7 +73,7 @@ export function Payment() {
 
   const accounts = [
     ...[...ledger.students.values()].filter((s) => !s.archived).map((s) => ({ account: { studentId: s.id } as Account, name: s.name, avatar: <Avatar name={s.name} avatar={s.avatar} seed={s.id} color={s.color} size={36} /> })),
-    ...[...ledger.groups.values()].filter((g) => !g.archived).map((g) => ({ account: { groupId: g.id } as Account, name: g.name, avatar: <Avatar name={g.name} color={g.color} size={36} group /> })),
+    ...[...ledger.groups.values()].filter((g) => !g.archived).map((g) => ({ account: { groupId: g.id } as Account, name: g.name, avatar: <OwnerAvatar name={g.name} seed={g.id} color={g.color} size={36} group /> })),
   ]
     .sort((a, b) => (balances.get(accountKey(b.account)) ?? 0) - (balances.get(accountKey(a.account)) ?? 0) || compareNames(a.name, b.name))
     .map((a) => {
@@ -88,7 +97,8 @@ export function Payment() {
         method: payday ? 'payday' : method, // saving an auto payday confirms it: the amount is now fixed
         note: note.trim(),
       });
-      closeModal();
+      if (!existing && info) celebrate({ kind: 'payment', name: info.name, amountCents: cents! });
+      closeSheet();
     } finally {
       setBusy(false);
     }
@@ -119,7 +129,7 @@ export function Payment() {
           </div>
         ) : info ? (
           <div className={styles.who}>
-            <Avatar name={info.name} avatar={info.avatar} seed={info.id} color={info.color} group={info.isGroup} />
+            <OwnerAvatar name={info.name} avatar={info.avatar} seed={info.id} color={info.color} group={info.isGroup} />
             <Text variant="bodyStrong">{info.name}</Text>
           </div>
         ) : null}
@@ -154,7 +164,7 @@ export function Payment() {
             onClick={async () => {
               if (!confirmDelete) return setConfirmDelete(true);
               await remove('payments', existing.id);
-              closeModal();
+              closeSheet();
             }}
           />
         ) : null}

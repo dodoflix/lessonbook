@@ -2,10 +2,10 @@
 .main {
   flex: 1; min-width: 0; display: flex; align-items: center; gap: var(--space-md);
   min-height: 72px; padding: var(--space-sm) 0 var(--space-sm) var(--space-md); border-radius: var(--radius-md);
-  text-align: left; transition: background-color 120ms, transform 160ms var(--ease);
+  text-align: left; transition: background-color var(--dur-1), transform var(--dur-2) var(--ease), box-shadow var(--dur-2) var(--ease);
 }
-.main:active { transform: scale(0.985); }
-@media (hover: hover) { .main:hover { background: var(--surface-alt); } }
+.main:active { transform: scale(var(--press-sm)); }
+@media (hover: hover) { .main:hover { background: var(--surface-alt); transform: translateY(-1px); box-shadow: var(--shadow-raised); } }
 .cancelled { opacity: 0.65; }
 .struck { text-decoration: line-through; }
 .text { flex: 1; min-width: 0; display: flex; flex-direction: column; }

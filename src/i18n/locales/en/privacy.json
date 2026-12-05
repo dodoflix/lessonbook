@@ -1,0 +1,37 @@
+{
+  "title": "Privacy",
+  "toggle": "Hide earnings behind a PIN",
+  "about": "Amounts show as ••• until the PIN is entered, so you can show the app to others. This keeps onlookers out; it is not encryption.",
+  "hidden": "Hidden",
+  "lockNow": "Lock now",
+  "pin": "PIN",
+  "current": "Current PIN",
+  "new": "New PIN",
+  "again": "Repeat the PIN",
+  "digits": "4 to 6 digits",
+  "mismatch": "The PINs don't match",
+  "wrong": "Wrong PIN. Try again.",
+  "waitSeconds_one": "Too many tries. Try again in {{count}} second.",
+  "waitSeconds_other": "Too many tries. Try again in {{count}} seconds.",
+  "waitMinutes_one": "Too many tries. Try again in {{count}} minute.",
+  "waitMinutes_other": "Too many tries. Try again in {{count}} minutes.",
+  "unlock": { "title": "Unlock earnings", "action": "Unlock" },
+  "setup": { "title": "Set a PIN", "action": "Turn on" },
+  "change": { "title": "Change PIN", "action": "Save PIN" },
+  "disable": { "title": "Turn off the PIN", "action": "Turn off" },
+  "locked": {
+    "title": "Earnings are hidden",
+    "body": "Enter your PIN to see amounts, statements and exports.",
+    "action": "Unlock"
+  },
+  "forgot": {
+    "link": "Forgot PIN?",
+    "title": "Forgot your PIN?",
+    "body": "Nobody can recover it for you, since the app has no accounts. You can turn the PIN off after a short wait and set a new one. The PIN only hides amounts from onlookers; it is not encryption.",
+    "back": "Back",
+    "wait": "Reset in {{seconds}} s",
+    "reset": "Reset PIN",
+    "confirmTitle": "Reset the PIN?",
+    "confirmBody": "Earnings will be visible to anyone using this device until you set a new PIN."
+  }
+}

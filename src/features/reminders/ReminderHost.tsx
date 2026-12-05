@@ -3,7 +3,7 @@ import { useEffect } from 'react';
 import { usePaydays } from '@/features/money/payday';
 import { useOnboarded } from '@/features/onboarding/state';
 import { useLanguage, useT } from '@/i18n';
-import { Button, Icon, IconButton, Text } from '@/ui/kit';
+import { Button, Icon, IconButton, Text, Toast } from '@/ui/kit';
 
 import { type Banner, dismissBanner, useBanners } from './banner';
 import styles from './ReminderHost.module.css';
@@ -66,12 +66,12 @@ export function ReminderHost() {
   const banners = useBanners();
   if (!banners.length) return null;
   return (
-    <div className={styles.host}>
-      <div className={styles.stack}>
+    <Toast>
+      <div className={styles.stack} data-section="today">
         {banners.map((b) => (
           <BannerCard key={b.id} b={b} />
         ))}
       </div>
-    </div>
+    </Toast>
   );
 }

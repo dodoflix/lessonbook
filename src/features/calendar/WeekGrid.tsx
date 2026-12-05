@@ -1,4 +1,4 @@
-import { type CSSProperties, useEffect, useRef } from 'react';
+import { type CSSProperties, Fragment, useEffect, useRef } from 'react';
 
 import { fromISODate, isoWeekday, today } from '@/domain/dates';
 import { useFormat } from '@/domain/format';
@@ -7,7 +7,7 @@ import { useT } from '@/i18n';
 import { Icon, identity, Text } from '@/ui/kit';
 
 import { layoutLanes } from './layout';
-import { openSchedule, openSession } from './open';
+import { openItem, openLogAt } from './open';
 import { endTimeOf, hhmm, minutes, type Occurrence, occurrenceState } from './occurrences';
 import type { Now } from './ui';
 import styles from './week.module.css';
@@ -42,22 +42,62 @@ export function WeekGrid({ days, items, conflicts, owners, now }: { days: string
   const f = useFormat();
   const scroller = useRef<HTMLDivElement>(null);
   const timed = items.filter((o) => o.startTime);
+  const untimed = items.filter((o) => !o.startTime);
   const startH = Math.min(8, ...timed.map((o) => Math.floor(minutes(o.startTime!) / 60)));
   const endH = Math.min(24, Math.max(18, ...timed.map((o) => Math.ceil((minutes(o.startTime!) + o.durationMin) / 60))));
   const top = (min: number) => ((min - startH * 60) / 60) * HOUR;
 
-  // Start near the current time (or the first session of the week) instead of midnight.
-  const focus = days.includes(now.date) ? minutes(now.time) : timed.length ? Math.min(...timed.map((o) => minutes(o.startTime!))) : 8 * 60;
+  // Start near the current time, or at the earliest of today's sessions still waiting for check-in (never clipped under the sticky head).
+  const waiting = timed.filter((o) => o.date === now.date && ['now', 'checkin'].includes(occurrenceState(o, now.date, now.time))).map((o) => minutes(o.startTime!));
+  const focus = days.includes(now.date) ? Math.min(minutes(now.time), ...waiting) : timed.length ? Math.min(...timed.map((o) => minutes(o.startTime!))) : 8 * 60;
   const week = days[0];
   useEffect(() => {
-    scroller.current!.scrollTop = Math.max(0, top(focus) - HOUR);
+    scroller.current!.scrollTop = Math.max(0, top(focus) - HOUR / 2);
     // Only when the week changes, not on every minute tick.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [week]);
 
   return (
     <div ref={scroller} className={styles.scroll}>
-      <WeekHead days={days} />
+      <div className={styles.top}>
+        <WeekHead days={days} />
+        {untimed.length ? (
+          <div className={styles.allDay}>
+            <span />
+            {days.map((d) => (
+              <div key={d} className={styles.allDayCol}>
+                {untimed
+                  .filter((o) => o.date === d)
+                  .map((o) => {
+                    const ow = owners.get((o.studentId ?? o.groupId)!)!;
+                    const state = occurrenceState(o, now.date, now.time);
+                    return (
+                      <Fragment key={o.key}>
+                        <span id={`d-${o.key}`} className="sr-only">
+                          {[f.duration(o.durationMin), t(`calendar.state.${state}`)].join(', ')}
+                        </span>
+                        <button
+                          type="button"
+                          className={`${styles.event} ${styles.chip}`}
+                          data-cancelled={state === 'cancelled'}
+                          style={identity(ow.color)}
+                          aria-describedby={`d-${o.key}`}
+                          onClick={() => openItem(o)}>
+                          <span className={styles.name}>
+                            {state === 'done' ? <Icon name="check" size={12} /> : <i className={styles.dot} />}
+                            <Text variant="caption" color="inherit" lines={1}>
+                              {ow.name}
+                            </Text>
+                          </span>
+                        </button>
+                      </Fragment>
+                    );
+                  })}
+              </div>
+            ))}
+          </div>
+        ) : null}
+      </div>
       <div className={styles.grid} style={{ '--hours': endH - startH } as CSSProperties}>
         <div className={styles.gutter} aria-hidden>
           {Array.from({ length: endH - startH }, (_, i) => (
@@ -79,10 +119,10 @@ export function WeekGrid({ days, items, conflicts, owners, now }: { days: string
                 aria-label={t('calendar.addOn', { date: f.relativeDay(d) })}
                 onClick={(e) => {
                   const y = Math.max(0, e.clientY - e.currentTarget.getBoundingClientRect().top);
-                  openSchedule(d, hhmm(startH * 60 + Math.floor(((y / HOUR) * 60) / 30) * 30));
+                  openLogAt(d, hhmm(startH * 60 + Math.floor(((y / HOUR) * 60) / 30) * 30));
                 }}
               />
-              {isToday && minutes(now.time) >= startH * 60 && minutes(now.time) <= endH * 60 ? <span className={styles.now} style={{ top: top(minutes(now.time)) }} /> : null}
+              {isToday && minutes(now.time) >= startH * 60 && minutes(now.time) <= endH * 60 ? <span key={now.time} className={styles.now} style={{ top: top(minutes(now.time)) }} /> : null}
               {mine.map((o, i) => {
                 const ow = owners.get((o.studentId ?? o.groupId)!)!;
                 const state = occurrenceState(o, now.date, now.time);
@@ -107,9 +147,9 @@ export function WeekGrid({ days, items, conflicts, owners, now }: { days: string
                       data-cancelled={cancelled}
                       style={identity(ow.color)}
                       aria-describedby={`d-${o.key}`}
-                      onClick={() => openSession(o)}>
+                      onClick={() => openItem(o)}>
                       <span className={styles.name}>
-                        {state === 'done' ? <Icon name="check" size={12} /> : null}
+                        {state === 'done' ? <Icon name="check" size={12} /> : <i className={styles.dot} />}
                         <Text variant="caption" color="inherit" lines={1}>
                           {ow.name}
                         </Text>

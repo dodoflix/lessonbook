@@ -1,17 +1,39 @@
-import { type CSSProperties, type ReactNode } from 'react';
+import { createContext, type CSSProperties, type ReactNode, useContext } from 'react';
+import { createPortal } from 'react-dom';
 
-import { Avatar, Icon, type IconName, Pop, type SectionKey, Text } from '@/ui/kit';
+import { Avatar, Icon, type IconName, identity, Pop, Text } from '@/ui/kit';
 
 import styles from './Onboarding.module.css';
 
-/** Big rounded tile with an icon in a section hue; pops in. */
-export function Hero({ icon, tint }: { icon: IconName; tint: SectionKey }) {
+/** Big rounded tile with an icon in an identity hue (`tone` 0..7). */
+export function Hero({ icon, tone }: { icon: IconName; tone: number }) {
   return (
-    <Pop className={styles.self}>
-      <span data-section={tint} className={styles.hero}>
-        <Icon name={icon} size={40} />
-      </span>
-    </Pop>
+    <span style={identity(tone)} className={styles.hero}>
+      <Icon name={icon} size={40} />
+    </span>
+  );
+}
+
+/**
+ * Where a step's art goes: the side pane (an element) on wide screens, inline above the title (`false`) on phones.
+ * `null` = wide but the pane is not mounted yet.
+ */
+export const ArtHost = createContext<HTMLElement | null | false>(false);
+
+/**
+ * The one frame every step uses: art (side pane or inline), title, a short helper line, then the step's controls.
+ * `keepArt`: art that is a control (not decoration) stays on short screens, where decorative art is hidden to save room.
+ * `still`: the art animates itself (no pop-in wrapper).
+ */
+export function Frame({ art, keepArt, still, title, hint, children }: { art?: ReactNode; keepArt?: boolean; still?: boolean; title: string; hint?: string; children?: ReactNode }) {
+  const host = useContext(ArtHost);
+  const node = still ? art : <Pop>{art}</Pop>;
+  return (
+    <>
+      {!art || host === null ? null : host ? createPortal(node, host) : <div className={[styles.art, keepArt && styles.keep].filter(Boolean).join(' ')}>{node}</div>}
+      <Heading title={title} subtitle={hint} />
+      {children}
+    </>
   );
 }
 
@@ -27,9 +49,9 @@ export function Heading({ title, subtitle }: { title: string; subtitle?: string 
 }
 
 /** One radio tile of a group (`name` ties them together); the native radio covers the tile, so keyboard and screen readers get a real radio group. */
-export function Choice({ name, value, checked, onSelect, tint, className, children }: { name: string; value: string; checked: boolean; onSelect: () => void; tint?: SectionKey; className?: string; children: ReactNode }) {
+export function Choice({ name, value, checked, onSelect, className, children }: { name: string; value: string; checked: boolean; onSelect: () => void; className?: string; children: ReactNode }) {
   return (
-    <label className={[styles.choice, className].filter(Boolean).join(' ')} data-section={tint}>
+    <label className={[styles.choice, className].filter(Boolean).join(' ')}>
       <input type="radio" name={name} value={value} checked={checked} onChange={onSelect} />
       {children}
       <span className={styles.tick} aria-hidden>
@@ -39,11 +61,11 @@ export function Choice({ name, value, checked, onSelect, tint, className, childr
   );
 }
 
-/** Icon, one-word title, tiny hint. Two of these side by side carry a whole decision. */
-export function ChoiceCard({ icon, title, hint, ...choice }: { icon: IconName; title: string; hint?: string; name: string; value: string; checked: boolean; onSelect: () => void; tint?: SectionKey }) {
+/** Icon (identity hue `tone` 0..7), one-word title, tiny hint. Two of these side by side carry a whole decision. */
+export function ChoiceCard({ icon, tone, title, hint, ...choice }: { icon: IconName; tone: number; title: string; hint?: string; name: string; value: string; checked: boolean; onSelect: () => void }) {
   return (
     <Choice {...choice}>
-      <span className={styles.tile}>
+      <span className={styles.tile} style={identity(tone)}>
         <Icon name={icon} size={28} />
       </span>
       <Text variant="bodyStrong">{title}</Text>
@@ -81,7 +103,7 @@ export function Crew() {
   );
 }
 
-const PIECES = 22;
+const PIECES = 56;
 
 /** One-shot, non-interactive burst from the centre (golden-angle fan, deterministic). Hidden under reduced motion. */
 export function Confetti() {
@@ -89,7 +111,7 @@ export function Confetti() {
     <span className={styles.confetti} aria-hidden>
       {Array.from({ length: PIECES }, (_, i) => {
         const angle = i * 2.399963;
-        const dist = 90 + ((i * 37) % 80);
+        const dist = 130 + ((i * 37) % 150);
         const round = i % 3 === 0;
         return (
           <span
@@ -100,12 +122,12 @@ export function Confetti() {
                 '--dx': `${Math.cos(angle) * dist}px`,
                 '--dy': `${Math.sin(angle) * dist}px`,
                 '--rot': `${i % 2 ? 260 : -260}deg`,
-                '--w': `${round ? 10 : 7}px`,
-                '--h': `${round ? 10 : 14}px`,
+                '--pw': `${round ? 12 : 8}px`,
+                '--ph': `${round ? 12 : 16}px`,
                 '--r': round ? '50%' : '2px',
                 '--c': `var(--rainbow-${i % 7})`,
-                '--dur': `${900 + (i % 5) * 80}ms`,
-                '--delay': `${(i % 6) * 25}ms`,
+                '--dur': `${1300 + (i % 5) * 120}ms`,
+                '--delay': `${(i % 8) * 30}ms`,
               } as CSSProperties
             }
           />

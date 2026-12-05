@@ -11,9 +11,14 @@ import { paydayDates } from '@/features/money/payday';
 import { buckets, type Period, periodLabel, rangeOf, shift } from '@/features/money/periods';
 import { lessonsCsv, methodLabel, paymentsCsv, statementHtml } from '@/features/money/report';
 import { printHtml, shareCsv } from '@/features/money/share';
+import { useLeaving } from '@/features/money/useLeaving';
+import { LockButton, LockedState } from '@/features/privacy/Lock';
+import { useEarningsLock } from '@/features/privacy/lock';
 import { useT } from '@/i18n';
 import { openModal } from '@/nav';
-import { Avatar, Button, Capped, Card, Divider, EmptyState, Icon, IconButton, ListRow, Loading, Money as Amount, Screen, Section, Segmented, Text } from '@/ui/kit';
+import { SettingsLink } from '@/shell/SettingsLink';
+import { OwnerAvatar } from '@/features/people/OwnerAvatar';
+import { Button, Capped, Card, Divider, EmptyState, Icon, IconButton, ListRow, Loading, Money as Amount, Screen, Section, Segmented, Text } from '@/ui/kit';
 
 const PERIODS = ['week', 'month', 'year'] as const;
 
@@ -25,19 +30,34 @@ export function Money() {
   const f = useFormat();
   const { currency, teacherName, payMode, paydayDay } = useSettings();
   const ledger = useLedger();
+  const { locked } = useEarningsLock();
   const [period, setPeriod] = useState<Period>('month');
   const [anchor, setAnchor] = useState(today);
+  const actions = (
+    <>
+      <LockButton variant="header" />
+      <SettingsLink />
+    </>
+  );
 
+  // Locked: nothing below renders, so totals, the chart, statements and CSV exports all stay out of reach.
+  if (locked) {
+    return (
+      <Screen title={t('common.tabs.earnings')} section="money" actions={actions}>
+        <LockedState />
+      </Screen>
+    );
+  }
   if (!ledger) {
     return (
-      <Screen title={t('common.tabs.earnings')} section="money">
+      <Screen title={t('common.tabs.earnings')} section="money" actions={actions}>
         <Loading />
       </Screen>
     );
   }
   if (!ledger.lessons.length && !ledger.payments.length) {
     return (
-      <Screen title={t('common.tabs.earnings')} section="money">
+      <Screen title={t('common.tabs.earnings')} section="money" actions={actions}>
         <EmptyState icon="bar-chart-2" tint="money" title={t('money.empty.title')} action={<Button kind="primary" icon="plus" label={t('common.logLesson')} onClick={() => openModal('/log')} />} />
       </Screen>
     );
@@ -47,7 +67,7 @@ export function Money() {
   const label = periodLabel(period, anchor, f);
   const periodName = t(`money.period.${period}`).toLowerCase();
   const summary = summarize(ledger.lessons, ledger.charges, ledger.payments, range);
-  const named = summary.accounts.map((a) => ({ ...a, ...accountInfo(ledger, a.account) }));
+  const named = summary.accounts.map((a) => ({ ...a, ...accountInfo(ledger, a.account), key: accountKey(a.account) }));
   const owing = named.filter((a) => a.balanceCents > 0).sort((a, b) => b.balanceCents - a.balanceCents);
   const active = named.filter((a) => a.billedCents || a.receivedCents).sort((a, b) => b.billedCents - a.billedCents);
   const payments = ledger.payments.filter((p) => p.date >= range.from && p.date <= range.to);
@@ -56,20 +76,26 @@ export function Money() {
   const soFar = earnedIn(ledger.lessons, ledger.charges, { from: open.from, to: today() });
   const paydays = ledger.payments.filter((p) => isPaydayId(p.id));
 
-  const bars = buckets(period, range, f).map((b) => ({
+  const bars = buckets(period, range, f).map((b, i) => ({
     ...b,
+    label: period === 'month' ? t('money.chart.week', { n: i + 1 }) : b.label,
     cents: ledger.lessons.reduce((sum, l) => (l.date >= b.from && l.date <= b.to ? sum + ledger.charges[l.id].reduce((s, x) => s + x.cents, 0) : sum), 0),
   }));
   const top = Math.max(1, ...bars.map((b) => b.cents));
 
-  const statement = (a: Account) => printHtml(statementHtml(ledger, a, range, { teacherName, currency }));
-  const avatarOf = (a: ReturnType<typeof accountInfo>) => <Avatar name={a.name} avatar={a.avatar} seed={a.id} color={a.color} group={a.isGroup} />;
+  const statement = (a: Account) => void printHtml(statementHtml(ledger, a, range, { teacherName, currency }));
+  const avatarOf = (a: ReturnType<typeof accountInfo>) => <OwnerAvatar name="" avatar={a.avatar} seed={a.id} color={a.color} group={a.isGroup} /> /* decorative: the row title names it */;
   const accountLine = (a: (typeof named)[number], trailing: ReactNode, subtitle?: string, pay?: boolean) => (
-    <div key={accountKey(a.account)} className={styles.line}>
+    <div key={a.key} className={styles.line}>
       <ListRow title={a.name} subtitle={subtitle} leading={avatarOf(a)} trailing={trailing} to={detailPath(a.account)} />
-      {pay ? <IconButton icon="plus-circle" color="var(--accent)" label={t('money.owes.record')} onClick={() => openModal(payPath(a.account))} /> : <IconButton icon="file-text" label={t('money.statement.action', { name: a.name })} onClick={() => statement(a.account)} />}
+      {pay ? (
+        <Button kind="ghost" icon="plus-circle" label={t('money.owes.recordShort')} aria-label={t('money.owes.recordFor', { name: a.name })} onClick={() => openModal(payPath(a.account))} />
+      ) : (
+        <IconButton icon="file-text" label={t('money.statement.action', { name: a.name })} onClick={() => statement(a.account)} />
+      )}
     </div>
   );
+  const settled = new Set(named.filter((a) => a.balanceCents <= 0).map((a) => a.key));
 
   const stat = (title: string, value: ReactNode, sub?: string) => (
     <div className={styles.stat}>
@@ -100,7 +126,7 @@ export function Money() {
   };
 
   return (
-    <Screen title={t('common.tabs.earnings')} section="money">
+    <Screen title={t('common.tabs.earnings')} section="money" actions={actions}>
       {paydayMode ? (
         <Card className={styles.payday}>
           <Icon name="calendar" size={22} />
@@ -112,6 +138,17 @@ export function Money() {
           </div>
         </Card>
       ) : null}
+      {paydayMode ? null : (
+        <Card className={styles.owed}>
+          <div>
+            <Text variant="label" tone={summary.outstandingCents ? 'warning' : 'muted'}>
+              {t('money.summary.outstanding')}
+            </Text>
+            <Amount cents={summary.outstandingCents} currency={currency} variant="statLg" as="p" countUp />
+          </div>
+          {summary.outstandingCents ? null : <Icon name="check-circle" size={28} color="var(--success)" />}
+        </Card>
+      )}
       <div className={styles.stack}>
         <Segmented
           aria-label={t('common.tabs.earnings')}
@@ -136,12 +173,11 @@ export function Money() {
           <Text variant="label" tone="muted">
             {t('money.summary.earned')}
           </Text>
-          <Amount cents={summary.billedCents} currency={currency} variant="display" as="p" />
+          <Amount cents={summary.billedCents} currency={currency} variant="statLg" as="p" countUp />
         </div>
         <Divider />
         <div className={styles.stats}>
-          {stat(t('money.summary.received'), <Amount cents={summary.receivedCents} currency={currency} variant="bodyStrong" />)}
-          {paydayMode ? null : stat(t('money.summary.outstanding'), <Amount cents={summary.outstandingCents} currency={currency} variant="bodyStrong" tone={summary.outstandingCents ? 'warning' : undefined} />)}
+          {stat(t('money.summary.received'), <Amount cents={summary.receivedCents} currency={currency} variant="bodyStrong" countUp />)}
           {stat(
             t('money.summary.hours'),
             <Text variant="bodyStrong" tabular>
@@ -154,11 +190,11 @@ export function Money() {
 
       <Card className={styles.card}>
         {summary.billedCents > 0 ? (
-          <div className={styles.bars} data-period={period}>
-            {bars.map((b) => (
+          <div className={styles.bars} data-period={period} key={`${period}${anchor}`}>
+            {bars.map((b, i) => (
               <div key={b.from} className={styles.bar} role="img" aria-label={t('money.chart.bar', { label: b.label, amount: f.money(b.cents, currency) })}>
                 <div className={styles.area}>
-                  <div className={styles.fill} data-empty={b.cents ? undefined : ''} style={{ '--h': (b.cents / top) * 100 } as React.CSSProperties} />
+                  <div className={styles.fill} data-empty={b.cents ? undefined : ''} style={{ '--bar': (b.cents / top) * 100, '--i': i } as React.CSSProperties} />
                 </div>
                 <Text variant="caption" tone="muted" className={styles.barLabel}>
                   {b.label}
@@ -173,16 +209,19 @@ export function Money() {
 
       {paydayMode ? null : (
         <Section title={t('money.owes.title')} icon="alert-circle" tint="money">
-          {owing.length ? (
-            <Capped items={owing} limit={5}>
-              {(shown) => shown.map((a) => accountLine(a, <Amount cents={a.balanceCents} currency={currency} variant="bodyStrong" tone="warning" />, undefined, true))}
-            </Capped>
-          ) : (
-            <div className={styles.settled}>
-              <Icon name="check-circle" size={20} />
-              <Text tone="muted">{t('money.owes.none')}</Text>
-            </div>
-          )}
+          <Owing
+            rows={owing}
+            settled={settled}
+            render={(a, leaving) =>
+              leaving ? (
+                <div key={a.key} className={styles.leaving}>
+                  <div>{accountLine(a, <Icon name="check-circle" size={24} color="var(--success)" />)}</div>
+                </div>
+              ) : (
+                accountLine(a, <Amount cents={a.balanceCents} currency={currency} variant="bodyStrong" tone="warning" />, undefined, true)
+              )
+            }
+          />
         </Section>
       )}
 
@@ -248,4 +287,18 @@ export function Money() {
       </Section>
     </Screen>
   );
+}
+
+/** The unpaid list: an account that pays up shows a check, then collapses out. */
+function Owing<T extends { key: string }>({ rows, settled, render }: { rows: T[]; settled: Set<string>; render: (row: T, leaving: boolean) => ReactNode }) {
+  const t = useT();
+  const view = useLeaving(rows, (k) => settled.has(k));
+  if (!view.length)
+    return (
+      <div className={styles.settled}>
+        <Icon name="check-circle" size={20} />
+        <Text tone="muted">{t('money.owes.none')}</Text>
+      </div>
+    );
+  return <Capped items={view} limit={5}>{(shown) => shown.map((v) => render(v.row, v.leaving))}</Capped>;
 }

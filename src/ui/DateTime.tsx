@@ -4,6 +4,7 @@ import { localeTag, useT } from '@/i18n';
 
 import styles from './DateTime.module.css';
 import { IconButton } from './Button';
+import { isCoarse } from './layout';
 
 export interface DateFieldProps {
   label?: string;
@@ -34,7 +35,8 @@ export interface TimeFieldProps {
 function useInput(autoOpen?: boolean) {
   const ref = useRef<HTMLInputElement>(null);
   useEffect(() => {
-    if (!autoOpen) return;
+    // Touch screens: focusing opens the keyboard / wheel unprompted over the sheet, so only pointer devices auto-open.
+    if (!autoOpen || isCoarse()) return;
     ref.current?.focus(); // the activating control may be gone (a chip that turned into this field): keep focus inside the dialog
     try {
       ref.current?.showPicker();

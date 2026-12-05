@@ -49,6 +49,9 @@
   "log": {
     "titleNew": "Ders kaydet",
     "titleEdit": "Dersi düzenle",
+    "titlePlan": "Ders planla",
+    "plan": "Planla",
+    "repeat": "Her hafta tekrarla",
     "notFound": "Bu ders artık mevcut değil.",
     "topic": "Konu",
     "date": "Tarih",

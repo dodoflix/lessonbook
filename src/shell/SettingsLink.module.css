@@ -1,3 +1,5 @@
-.gear { width: 44px; height: 44px; border-radius: var(--radius-pill); display: inline-flex; align-items: center; justify-content: center; color: var(--muted); transition: background-color 120ms; }
-@media (hover: hover) { .gear:hover { background: var(--surface-alt); } }
-@media (min-width: 768px) { .gear { display: none; } }
+.link { width: 44px; height: 44px; border-radius: var(--radius-pill); display: inline-flex; align-items: center; justify-content: center; color: var(--muted); transition: background-color var(--dur-1), color var(--dur-1), transform var(--dur-2) var(--ease-out); }
+.link:active { transform: scale(var(--press-lg)); }
+.link[aria-current='page'] { background: var(--accent-soft); color: var(--accent); }
+@media (hover: hover) { .link:hover { background: var(--surface-alt); } .link[aria-current='page']:hover { background: var(--accent-soft); } }
+@media (min-width: 768px) and (min-height: 480px) { .link { display: none; } }

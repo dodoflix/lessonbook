@@ -1,3 +1,4 @@
+import { addDays, today } from '@/domain/dates';
 import { useFormat } from '@/domain/format';
 import { endTimeOf, type Occurrence } from '@/features/calendar/occurrences';
 import { useT } from '@/i18n';
@@ -8,9 +9,9 @@ import { Button, ListRow, Section } from '@/ui/kit';
 export function ScheduleSection({ owner, next }: { owner: { studentId: string } | { groupId: string }; next: Occurrence[] }) {
   const t = useT();
   const f = useFormat();
-  const q = new URLSearchParams({ new: '1', ...owner });
+  const q = new URLSearchParams({ ...owner, date: addDays(today(), 1) }); // tomorrow: a future date plans instead of logging
   return (
-    <Section title={t('calendar.section.title')} icon="calendar" tint="calendar" action={<Button kind="ghost" icon="plus" label={t('calendar.section.add')} onClick={() => openModal(`/session?${q}`)} />}>
+    <Section title={t('calendar.section.title')} icon="calendar" action={<Button kind="ghost" icon="plus" label={t('calendar.section.add')} onClick={() => openModal(`/log?${q}`)} />}>
       {next.map((o) => (
         <ListRow
           key={o.key}

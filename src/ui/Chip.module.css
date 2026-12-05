@@ -1,15 +1,17 @@
+/* 44px target (the AGENTS.md floor) at the same visual weight as before: the pill itself is the target. */
 .chip {
-  display: inline-flex; align-items: center; justify-content: center; gap: 6px;
-  min-height: 38px; padding: 0 16px; border-radius: var(--radius-pill);
+  display: inline-flex; align-items: center; justify-content: center; gap: var(--space-xs2);
+  min-height: var(--control-h); padding: 0 var(--space-lg); border-radius: var(--radius-pill);
   border: 1.5px solid transparent; background: var(--surface-alt);
-  font-weight: 700; font-size: 14px; line-height: 19px; white-space: nowrap;
+  font-weight: 600; font-size: 14px; line-height: 19px; white-space: nowrap;
   font-variant-numeric: tabular-nums;
-  transition: transform 160ms var(--ease), border-color 120ms, background-color 120ms, color 120ms;
+  transition: transform var(--dur-2) var(--ease), border-color var(--dur-1), background-color var(--dur-1), color var(--dur-1);
 }
-.chip:active { transform: scale(0.93); }
+:is(.chip:active:not(:disabled), [data-force='active'] .chip:not(:disabled)) { transform: scale(var(--press-lg)); }
 .selected { background: var(--accent-soft); border-color: var(--accent); color: var(--accent); }
-@media (hover: hover) { .chip:not(.selected):hover { border-color: var(--border-strong); } }
+@media (hover: hover) { :is(.chip:not(.selected):not(:disabled):hover, [data-force='hover'] .chip:not(.selected):not(:disabled)) { border-color: var(--border-strong); } }
 .tinted:not(.selected) { color: var(--chip-color); }
+.chip:disabled { background: var(--disabled-bg); color: var(--disabled-fg); border-color: transparent; }
 
 .row { position: relative; min-width: 0; max-width: 100%; }
 .scroller {

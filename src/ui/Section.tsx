@@ -53,10 +53,11 @@ export function Section({
   );
 }
 
-/** A single soft card. Do not nest cards. */
+/** A single soft card. Do not nest cards. A card with `onClick` (or rendered `as` a link/button) lifts on hover. */
 export function Card({ children, className, padded = true, as: El = 'div', ...rest }: { children: ReactNode; padded?: boolean; as?: ElementType } & HTMLAttributes<HTMLElement>) {
+  const interactive = !!rest.onClick || El === 'a' || El === 'button';
   return (
-    <El className={[styles.card, padded && styles.pad, className].filter(Boolean).join(' ')} {...rest}>
+    <El className={[styles.card, padded && styles.pad, interactive && styles.interactive, className].filter(Boolean).join(' ')} {...rest}>
       {children}
     </El>
   );

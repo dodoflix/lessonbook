@@ -36,5 +36,14 @@
     "h": "{{h}}h",
     "m": "{{m}}m",
     "hm": "{{h}}h {{m}}m"
-  }
+  },
+  "install": {
+    "title": "Install app",
+    "action": "Install",
+    "why": "Open Lessonbook from your desktop or home screen, even offline.",
+    "ios": "Tap Share, then Add to Home Screen.",
+    "safariMac": "In Safari, choose File, then Add to Dock.",
+    "later": "Not now"
+  },
+  "greetingShort": "Hi, {{name}}"
 }

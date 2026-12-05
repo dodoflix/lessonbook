@@ -15,19 +15,21 @@
   "summary": {
     "earned": "Kazanç",
     "received": "Tahsil edilen",
-    "outstanding": "Alacak",
+    "outstanding": "Alacak · tüm zamanlar",
     "hours": "Süre",
     "lessons_one": "{{count}} ders",
     "lessons_other": "{{count}} ders"
   },
   "chart": {
     "bar": "{{label}}: {{amount}}",
+    "week": "Hf {{n}}",
     "empty": "Kazanç yok"
   },
   "owes": {
     "title": "Ödenmemiş",
     "none": "Hepsi tamam",
-    "record": "Ödeme kaydet"
+    "recordShort": "Kaydet",
+    "recordFor": "{{name}} ödemesini kaydet"
   },
   "breakdown": {
     "title": "Dağılım",
@@ -72,15 +74,15 @@
   "statement": {
     "action": "{{name}} hesap özeti",
     "title": "{{name}} hesap özeti",
-    "broughtForward": "Devreden",
     "balanceBefore": "Bu dönemden önceki bakiye",
+    "date": "Tarih",
+    "description": "Açıklama",
+    "amount": "Tutar",
     "lessons": "Dersler",
     "lesson": "Ders",
     "noLessons": "Bu dönemde ders yok.",
     "payments": "Alınan ödemeler",
     "payment": "Ödeme",
-    "total": "Toplam",
-    "balance": "Bakiye",
     "due": "{{date}} itibarıyla ödenecek",
     "balanceAt": "{{date}} itibarıyla bakiye"
   },

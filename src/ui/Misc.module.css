@@ -1,4 +1,6 @@
 .divider { border: 0; height: 1px; background: var(--border); margin: var(--space-xs) var(--space-md); }
-.loading { flex: 1; min-height: 160px; display: flex; align-items: center; justify-content: center; padding: var(--space-xxl); }
-.spinner { width: 28px; height: 28px; border: 3px solid var(--accent-soft); border-top-color: var(--accent); border-radius: 50%; animation: spin 700ms linear infinite; }
-@keyframes spin { to { transform: rotate(360deg); } }
+.loading { flex: 1; min-height: 160px; display: flex; align-items: center; justify-content: center; padding: var(--space-xxl); color: var(--accent); }
+/* The one progress bar: the fill is scaled (transform only), so it grows from zero on entry and tweens on change. */
+.progress { height: 8px; border-radius: var(--radius-pill); background: var(--surface-alt); overflow: hidden; }
+.bar { display: block; height: 100%; border-radius: inherit; background: var(--accent-solid); transform-origin: left; transition: transform var(--dur-4) var(--ease); animation: grow var(--dur-4) var(--ease) backwards; }
+@keyframes grow { from { transform: scaleX(0); } }

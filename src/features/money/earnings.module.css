@@ -1,5 +1,6 @@
 .stack { display: flex; flex-direction: column; gap: var(--space-md); margin-top: var(--space-md); }
 .card { margin-top: var(--space-lg); display: flex; flex-direction: column; gap: var(--space-md); }
+.owed { margin-top: var(--space-md); display: flex; align-items: center; justify-content: space-between; gap: var(--space-md); }
 .payday { margin-top: var(--space-md); display: flex; align-items: center; gap: var(--space-md); color: var(--accent); }
 .payday > div { flex: 1; min-width: 0; display: flex; flex-direction: column; color: var(--text); }
 .nav { display: flex; align-items: center; gap: var(--space-xs); }
@@ -10,8 +11,11 @@
 .bars[data-period='month'] { gap: var(--space-md); }
 .bar { flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: center; gap: var(--space-xs); }
 .area { height: 88px; width: 100%; display: flex; align-items: flex-end; }
-.fill { width: 100%; height: max(2px, calc(var(--h) * 1%)); border-radius: var(--radius-md); background: var(--accent-solid); }
-.fill[data-empty] { background: var(--border); }
+/* Wash at the top, solid at the base; grows from zero, staggered left to right. Empty = dotted outline. */
+.fill { width: 100%; height: max(2px, calc(var(--bar) * 1%)); border-radius: var(--radius-md); background: linear-gradient(to top, var(--accent-solid), var(--accent-soft)); transform-origin: bottom; animation: grow var(--dur-4) var(--ease-out) both; animation-delay: calc(var(--i, 0) * 40ms); }
+.fill[data-empty] { height: 8px; background: none; border: 1.5px dotted var(--border-strong); }
+@keyframes grow { from { transform: scaleY(0); } }
+@media (prefers-reduced-motion: reduce) { .fill { animation: none; } }
 .barLabel { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .line { display: flex; align-items: center; }
 .line > :first-child { flex: 1; min-width: 0; }
@@ -24,3 +28,8 @@
 .sheet { display: flex; flex-direction: column; gap: var(--space-lg); }
 .dates { display: flex; flex-direction: column; gap: var(--space-sm); }
 .start { align-self: flex-start; }
+/* Paid up: the check shows, then the row collapses. */
+.leaving { display: grid; grid-template-rows: 1fr; animation: collapse var(--dur-3) var(--ease-out) 700ms forwards; }
+.leaving > div { min-height: 0; overflow: hidden; }
+@keyframes collapse { to { grid-template-rows: 0fr; opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .leaving { animation-duration: 1ms; } }

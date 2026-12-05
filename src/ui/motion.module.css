@@ -1,10 +1,8 @@
-.reveal { animation: reveal 280ms var(--ease) backwards; animation-delay: calc(var(--i, 0) * 32ms); }
-.slide { animation: slide 320ms var(--ease) backwards; }
-.pop { animation: popin 520ms cubic-bezier(0.3, 1.6, 0.5, 1) backwards; animation-delay: var(--delay, 0ms); }
+.reveal { animation: reveal var(--dur-3) var(--ease) backwards; animation-delay: calc(var(--i, 0) * 32ms); }
+.slide { animation: slide var(--dur-3) var(--ease) backwards; }
+.pop { animation: popin var(--dur-4) var(--ease-spring) backwards; animation-delay: var(--delay, 0ms); }
 @keyframes reveal { from { opacity: 0; transform: translateY(12px); } }
 @keyframes slide { from { opacity: 0; transform: translateX(var(--from, 48px)); } }
 @keyframes popin { from { opacity: 0; transform: scale(0.6); } }
-@media (prefers-reduced-motion: reduce) {
-  .reveal, .slide, .pop { animation-name: fade; }
-  @keyframes fade { from { opacity: 0; } }
-}
+/* Reduced motion: the global rule makes the keyframes instant; just don't hold elements hidden for the stagger. */
+@media (prefers-reduced-motion: reduce) { .reveal, .pop { animation-delay: 0s; } }

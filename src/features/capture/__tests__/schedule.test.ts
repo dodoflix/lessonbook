@@ -2,7 +2,7 @@ import type { Lesson, Slot } from '@/db/schema';
 import { type Charge, lessonCharges, summarize } from '@/domain/charges';
 import { expandOccurrences } from '@/features/calendar/occurrences';
 
-import { agendaFor, dateParam, isValidDate, nextAttendance, weekSummary } from '../schedule';
+import { agendaFor, dateParam, isValidDate, nextAttendance, saveKind, seriesSessionKey, weekSummary } from '../schedule';
 
 const base = { updated_at: '', deleted: 0 as const };
 const slot = (o: Partial<Slot>): Slot => ({ ...base, id: 's', weekday: 4, start_time: '16:00', duration_min: 60, student_id: 'a', group_id: null, starts_on: '2026-01-01', ends_on: null, ...o });
@@ -73,4 +73,35 @@ describe('weekSummary', () => {
 it('cycles attendance present → late → absent → excused → present', () => {
   expect(nextAttendance('present')).toBe('late');
   expect(nextAttendance('excused')).toBe('present');
+});
+
+describe('what the Log sheet saves', () => {
+  const now = { date: '2026-12-04', time: '10:00' };
+  const kind = (date: string, time: string, repeat = false, editing = false) => saveKind({ editing, date, time, repeat }, now);
+
+  it('past and untimed-today dates log a lesson', () => {
+    expect(kind('2026-12-03', '')).toBe('lesson');
+    expect(kind('2026-12-04', '')).toBe('lesson');
+    expect(kind('2026-12-04', '09:30')).toBe('lesson');
+  });
+
+  it('a later time today or a future date plans a one-off session', () => {
+    expect(kind('2026-12-04', '10:30')).toBe('event');
+    expect(kind('2026-12-05', '09:00')).toBe('event');
+  });
+
+  it('repeat plans a series when future, and logs the lesson that starts it when not', () => {
+    expect(kind('2026-12-05', '09:00', true)).toBe('series');
+    expect(kind('2026-12-03', '09:00', true)).toBe('lesson+series');
+  });
+
+  it('editing a lesson or completing a session never plans', () => {
+    expect(kind('2026-12-09', '09:00', false, true)).toBe('lesson');
+  });
+
+  it('the lesson that starts a series completes its session on that date', () => {
+    const ids = new Map([[4, 'slot-thu'], [2, 'slot-tue']]);
+    expect(seriesSessionKey(ids, '2026-12-03')).toBe('slot-thu:2026-12-03'); // a Thursday
+    expect(seriesSessionKey(ids, '2026-12-05')).toBeUndefined(); // a Saturday: no slot meets it
+  });
 });

@@ -1,2 +1,18 @@
 .avatar { display: inline-flex; align-items: center; justify-content: center; overflow: hidden; flex: none; background: var(--id-bg); color: var(--id-fg); }
 .person { border-radius: 50%; }
+
+/* Group: members' figures (no backgrounds) side by side on one identity-colour tile, same footprint as the generic group badge. */
+.cluster { position: relative; display: inline-block; flex: none; color: var(--id-fg); }
+.stage { position: absolute; inset: 0; overflow: hidden; background: light-dark(var(--id-bg), color-mix(in oklab, var(--id-fg) 40%, white)); } /* figures are drawn for pastel: dark mode keeps the pastel, in the group's hue */
+.figure { position: absolute; left: 0; top: 0; transform-origin: 0 0; transition: transform 700ms var(--ease), opacity 700ms var(--ease); }
+.figure svg { display: block; }
+.enter { animation: figure-in 700ms var(--ease) backwards; }
+.gone { opacity: 0; }
+.badge {
+  position: absolute; right: 0; top: 0; z-index: 4; display: inline-flex; align-items: center; justify-content: center;
+  padding: 0 0.12em; box-sizing: border-box; border-radius: 999px; background: var(--id-fg); color: var(--surface);
+  box-shadow: 0 0 0 var(--ring) var(--surface); font-weight: 700; line-height: 1; font-variant-numeric: tabular-nums;
+}
+
+@keyframes figure-in { from { opacity: 0; transform: var(--from); } }
+@media (prefers-reduced-motion: reduce) { .figure { transition: none; } .enter { animation: none; } }

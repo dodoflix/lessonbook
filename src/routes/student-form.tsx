@@ -5,14 +5,14 @@ import { save, useFirst, useQuery } from '@/db/db';
 import type { Student } from '@/db/schema';
 import { parseMoney } from '@/domain/money';
 import { typedAmount } from '@/features/money/amount';
-import { AvatarCreator } from '@/features/avatar';
-import { avatarFromSeed, parseAvatar, randomAvatar, serializeAvatar } from '@/features/avatar/spec';
+import { AvatarCreator, randomAvatar } from '@/features/avatar';
+import { avatarFromSeed, parseAvatar, serializeAvatar } from '@/features/avatar/spec';
 import { deleteStudent } from '@/features/people/data';
 import { ColorField, ConfirmDelete, FormBody, RateField, SubjectField } from '@/features/people/ui';
 import styles from '@/features/people/ui.module.css';
 import { useT } from '@/i18n';
 import { closeModal, navigate } from '@/nav';
-import { Avatar, Button, Field, IconButton, Sheet } from '@/ui/kit';
+import { Avatar, Button, closeSheet, Field, IconButton, Sheet } from '@/ui/kit';
 
 export function StudentForm() {
   const t = useT();
@@ -36,7 +36,7 @@ function Body({ initial, nextColor }: { initial: Student | null; nextColor: numb
   const [notes, setNotes] = useState(initial?.notes ?? '');
   const [more, setMore] = useState(false);
   const [busy, setBusy] = useState(false);
-  const [spec, setSpec] = useState(() => parseAvatar(initial?.avatar) ?? (initial ? avatarFromSeed(initial.id) : randomAvatar()));
+  const [spec, setSpec] = useState(() => parseAvatar(initial?.avatar) ?? (initial ? avatarFromSeed(initial.id) : randomAvatar(Math.random, color)));
   const [custom, setCustom] = useState(false);
 
   const rateCents = parseMoney(rate);
@@ -59,13 +59,13 @@ function Body({ initial, nextColor }: { initial: Student | null; nextColor: numb
       notes: notes.trim(),
       ...(initial ? {} : { archived: 0 as const }),
     });
-    if (initial) closeModal();
+    if (initial) closeSheet();
     else navigate(`/students/${id}`, { replace: true });
   };
 
   return (
     <Sheet
-      stable
+      stable="phone"
       title={initial ? t('people.form.editStudent') : t('people.form.newStudent')}
       onClose={closeModal}
       primary={{ label: t('common.actions.save'), onPress: submit, disabled: !canSave, loading: busy }}>
@@ -75,11 +75,11 @@ function Body({ initial, nextColor }: { initial: Student | null; nextColor: numb
             <Avatar name={name || t('people.form.name')} avatar={serializeAvatar(spec)} size={56} />
           </button>
           <Field placeholder={t('people.form.name')} aria-label={t('people.form.name')} value={name} onChangeText={setName} autoFocus autoCapitalize="words" enterKeyHint="done" />
-          <IconButton icon="shuffle" label={t('avatar.randomize')} onClick={() => setSpec(randomAvatar())} />
+          <IconButton icon="shuffle" label={t('avatar.randomize')} onClick={() => setSpec(randomAvatar(Math.random, color))} />
         </div>
         {custom ? (
           <>
-            <AvatarCreator value={spec} onChange={setSpec} />
+            <AvatarCreator value={spec} onChange={setSpec} identity={color} />
             <Button kind="ghost" icon="check" label={t('common.actions.done')} onClick={() => setCustom(false)} className={styles.center} />
           </>
         ) : null}
@@ -99,7 +99,7 @@ function Body({ initial, nextColor }: { initial: Student | null; nextColor: numb
                   label={initial.archived ? t('people.form.restoreStudent') : t('people.form.archiveStudent')}
                   onClick={async () => {
                     await save('students', { id: initial.id, archived: initial.archived ? 0 : 1 });
-                    closeModal();
+                    closeSheet();
                   }}
                 />
                 <ConfirmDelete

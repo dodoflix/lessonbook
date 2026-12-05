@@ -1,8 +1,8 @@
 .trigger {
   display: flex; align-items: center; gap: var(--space-md); width: 100%;
-  min-height: 48px; padding: 0 var(--space-lg); border-radius: var(--radius-md);
-  background: var(--surface-alt); border: 2px solid transparent; text-align: left;
-  transition: background-color 120ms, border-color 120ms;
+  min-height: var(--field-h); padding: 0 var(--space-lg); border-radius: var(--radius-md);
+  background: var(--surface-alt); border: 2px solid var(--border-strong); text-align: left;
+  transition: background-color var(--dur-1), border-color var(--dur-1);
 }
 .trigger[aria-expanded='true'], .trigger:focus-visible { background: var(--surface); border-color: var(--accent); outline: none; }
 .triggerText { flex: 1; min-width: 0; display: flex; flex-direction: column; }

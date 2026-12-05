@@ -10,6 +10,8 @@
  * - Overrides of deleted slots and deleted rows are ignored; one-offs (slot_id null) show on their date.
  * - A lesson completes a session when its `event_key` equals the session key. Lessons logged without a
  *   key (quick log, imported/sample history) complete an unlinked session of the same owner and date.
+ * - A lesson no session claims (ad hoc: logged from the Log FAB on a day without a matching session) is
+ *   shown by `adHocOccurrences` as a session-shaped item that carries its lesson.
  */
 import { query, useQuery } from '@/db/db';
 import type { CalendarEvent, Lesson, Slot } from '@/db/schema';
@@ -98,6 +100,17 @@ export function expandOccurrences(slots: Slot[], events: CalendarEvent[], lesson
   return out.sort(byTime);
 }
 
+/** A session-shaped item for a lesson that completes no session; it has no slot and no event row. */
+export const isAdHoc = (o: Occurrence) => !o.slotId && !o.eventId;
+
+/** Live lessons dated in [from, to] that none of `occs` claimed. `occs` must be expanded from the same `lessons` window. */
+export function adHocOccurrences(occs: Occurrence[], lessons: Lesson[], from: string, to: string): Occurrence[] {
+  const claimed = new Set(occs.map((o) => o.lessonId));
+  return lessons
+    .filter((l) => !l.deleted && l.date >= from && l.date <= to && !claimed.has(l.id))
+    .map((l): Occurrence => ({ key: l.id, slotId: null, eventId: null, date: l.date, startTime: l.start_time, durationMin: l.duration_min, studentId: l.student_id, groupId: l.group_id, status: 'scheduled', lessonId: l.id, lesson: l }));
+}
+
 /** Keys of scheduled sessions whose time ranges overlap another scheduled session on the same date. */
 export function findConflicts(occs: Occurrence[]): Set<string> {
   const hits = new Set<string>();
@@ -145,13 +158,19 @@ const EVENTS_SQL = `SELECT * FROM events WHERE deleted = 0 AND ${OWNER_OK} AND (
 const LESSONS_SQL = `SELECT * FROM lessons WHERE deleted = 0 AND (date BETWEEN ?1 AND ?2 OR substr(event_key, -10) BETWEEN ?1 AND ?2
   OR event_key IN (SELECT id FROM events WHERE deleted = 0 AND date BETWEEN ?1 AND ?2))`;
 
+const loadRows = (from: string, to: string) =>
+  Promise.all([query<Slot>(SLOTS_SQL), query<CalendarEvent>(EVENTS_SQL, [from, to]), query<Lesson>(LESSONS_SQL, [from, to])]);
+
 export async function loadOccurrences(from: string, to: string): Promise<Occurrence[]> {
-  const [slots, events, lessons] = await Promise.all([
-    query<Slot>(SLOTS_SQL),
-    query<CalendarEvent>(EVENTS_SQL, [from, to]),
-    query<Lesson>(LESSONS_SQL, [from, to]),
-  ]);
+  const [slots, events, lessons] = await loadRows(from, to);
   return expandOccurrences(slots, events, lessons, from, to);
+}
+
+/** What the Calendar shows: `occs` are the scheduled sessions, `items` those plus ad hoc lessons, by date and time. */
+export async function loadCalendar(from: string, to: string): Promise<{ occs: Occurrence[]; items: Occurrence[] }> {
+  const [slots, events, lessons] = await loadRows(from, to);
+  const occs = expandOccurrences(slots, events, lessons, from, to);
+  return { occs, items: [...occs, ...adHocOccurrences(occs, lessons, from, to)].sort(byTime) };
 }
 
 /** Live occurrences of [from, to]; undefined while loading. */

@@ -1,9 +1,8 @@
-import type { CSSProperties } from 'react';
-
 import { useFormat } from '@/domain/format';
 import type { Owner } from '@/features/capture/data';
 import { type t as translate, useT } from '@/i18n';
-import { Avatar, Button, Icon, Reveal, Text, identity } from '@/ui/kit';
+import { OwnerAvatar } from '@/features/people/OwnerAvatar';
+import { Button, Icon, Progress, Reveal, Text, identity } from '@/ui/kit';
 
 import { endTimeOf, minutes, type Occurrence, type OccurrenceState, occurrenceState } from './occurrences';
 import styles from './ui.module.css';
@@ -92,7 +91,7 @@ export function OccurrenceCard({
         </span>
         <button type="button" className={styles.main} aria-describedby={`d-${occ.key}`} onClick={onOpen}>
           <span aria-hidden>
-            <Avatar name={owner.name} avatar={owner.avatar} seed={owner.id} color={owner.color} size={48} group={owner.kind === 'group'} />
+            <OwnerAvatar name={owner.name} avatar={owner.avatar} seed={owner.id} color={owner.color} size={48} group={owner.kind === 'group'} />
           </span>
           <span className={styles.info}>
             <Text variant="bodyStrong" lines={1} className={cancelled ? styles.struck : undefined}>
@@ -115,13 +114,9 @@ export function OccurrenceCard({
             ) : null}
           </span>
         </button>
-        {state === 'now' ? (
-          <div role="progressbar" aria-label={t('calendar.state.now')} aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(pct)} className={styles.progress}>
-            <div style={{ '--pct': `${pct}%` } as CSSProperties} />
-          </div>
-        ) : null}
+        {state === 'now' ? <Progress ratio={pct / 100} label={t('calendar.state.now')} /> : null}
         {state === 'now' || state === 'checkin' ? (
-          <Button kind="primary" icon="check" label={t('calendar.complete')} onClick={onComplete} />
+          <Button kind="primary" icon="check" label={t('calendar.complete')} onClick={onComplete} className={styles.complete} />
         ) : cancelled && !occ.lesson ? (
           <Button kind="ghost" icon="rotate-ccw" label={t('calendar.restore')} onClick={onRestore} className={styles.restore} />
         ) : null}

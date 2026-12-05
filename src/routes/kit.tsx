@@ -3,10 +3,15 @@ import { useState } from 'react';
 
 import { useT } from '@/i18n';
 import {
-  Avatar, Button, Capped, Card, celebrate, Chip, ChipGrid, ChipRow, DateField, Divider, EmptyState, Field, Icon, IconBadge, IconButton, ListRow, Loading,
-  Money, MultiSelect, RainbowRing, Screen, Section, SECTION_KEYS, type SectionKey, Segmented, Select, Sheet, Text, TimeField, Toggle,
+  Avatar, Button, closeSheet, confirm, Capped, Card, celebrate, Chip, ChipGrid, ChipRow, DateField, Divider, EmptyState, Field, Icon, IconBadge, IconButton, ListRow, Loading,
+  Money, MultiSelect, Progress, RainbowRing, Screen, Section, SECTION_KEYS, type SectionKey, Segmented, Select, Sheet, Text, TimeField, Toggle,
 } from '@/ui/kit';
 import { ICONS } from '@/ui/icons';
+
+import { StateMatrix } from './kit-matrix';
+import styles from './kit.module.css';
+
+const FACES = ['a', 'b', 'c', 'd', 'e', 'f'].map((id) => ({ seed: id, name: id }));
 
 const OPTIONS = [
   { value: 'a', label: 'Ada Lovelace', subtitle: 'Math', leading: <Avatar name="Ada Lovelace" seed="a" size={32} /> },
@@ -31,17 +36,23 @@ export default function Kit() {
   const [multi, setMulti] = useState<string[]>(['a']);
   const [sheet, setSheet] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [cents, setCents] = useState(125000);
+  const [answer, setAnswer] = useState('');
 
   document.documentElement.style.colorScheme = scheme;
 
   return (
-    <Screen title="Kit" subtitle={t('common.appName')} section={section} maxWidth={900} actions={<Segmented aria-label="scheme" value={scheme} onChange={setScheme} options={[{ value: 'light dark', label: 'Auto' }, { value: 'light', label: 'Light' }, { value: 'dark', label: 'Dark' }]} />}>
+    <Screen title="Kit" subtitle={t('common.appName')} section={section} width="dashboard" actions={<Segmented aria-label="scheme" value={scheme} onChange={setScheme} options={[{ value: 'light dark', label: 'Auto' }, { value: 'light', label: 'Light' }, { value: 'dark', label: 'Dark' }]} />}>
       <Section title="Section">
         <ChipRow>
           {SECTION_KEYS.map((k) => (
             <Chip key={k} label={k} selected={k === section} onClick={() => setSection(k)} />
           ))}
         </ChipRow>
+      </Section>
+
+      <Section title="State matrix (light and dark)">
+        <StateMatrix section={section} />
       </Section>
 
       <Section title="Type">
@@ -54,7 +65,10 @@ export default function Kit() {
           <Text variant="label" as="p">Label</Text>
           <Text variant="small" tone="muted" as="p">Small muted</Text>
           <Text variant="caption" tone="faint" as="p">Caption faint</Text>
-          <Money cents={123456} currency="TRY" variant="heading" />
+          <div className={styles.demo}>
+            <Money cents={cents} currency="TRY" variant="statLg" countUp />
+            <Button label="Change amount" onClick={() => setCents(Math.round(Math.random() * 900000))} />
+          </div>
         </Card>
       </Section>
 
@@ -127,6 +141,7 @@ export default function Kit() {
           <div style={{ display: 'flex', gap: 12, alignItems: 'center', flexWrap: 'wrap' }}>
             {['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h'].map((s) => <Avatar key={s} name={s} seed={s} size={48} />)}
             {[0, 1, 2, 3, 4, 5, 6, 7].map((c) => <Avatar key={c} name="g" group color={c} size={44} />)}
+            {[1, 2, 3, 6].map((n) => <Avatar key={n} name="Group" group color={n} size={56} members={FACES.slice(0, n)} />)}
           </div>
           <div style={{ display: 'flex', gap: 12, marginTop: 12 }}>
             {SECTION_KEYS.map((k) => <IconBadge key={k} icon="book-open" tint={k} />)}
@@ -146,6 +161,7 @@ export default function Kit() {
       <Section title="States">
         <Card><EmptyState icon="calendar" title="Nothing scheduled" body="Add a session to see it here." action={<Button kind="primary" icon="plus" label="Add" />} tint="calendar" /></Card>
         <Card><Loading /></Card>
+        <Card><Progress ratio={0.6} label="Progress" /></Card>
       </Section>
 
       <Section title="Overlays">
@@ -155,13 +171,16 @@ export default function Kit() {
             <Button label="Celebrate lesson" onClick={() => celebrate({ kind: 'lesson', name: 'Ada' })} />
             <Button label="Celebrate milestone" onClick={() => celebrate({ kind: 'milestone', count: 50 })} />
             <Button label="Celebrate syllabus" onClick={() => celebrate({ kind: 'syllabus', name: 'Ada' })} />
+            <Button label="Celebrate payment" onClick={() => celebrate({ kind: 'payment', name: 'Ada', amountCents: 45000 })} />
+            <Button kind="danger" label="Confirm" onClick={async () => setAnswer(String(await confirm({ title: 'Delete lesson?', body: 'This cannot be undone.', confirmLabel: 'Delete', danger: true })))} />
+            {answer ? <Text variant="small" tone="muted">confirm → {answer}</Text> : null}
           </div>
         </Card>
       </Section>
 
       {sheet ? (
-        <Sheet title="Sheet title" onClose={() => setSheet(false)} primary={{ label: 'Save', onPress: () => setSheet(false) }}>
-          <Field label="First field" autoFocus />
+        <Sheet title="Sheet title" onClose={() => setSheet(false)} primary={{ label: 'Save', onPress: () => closeSheet(), disabled: !text, hint: 'Enter a name to save' }}>
+          <Field label="First field" autoFocus value={text} onChangeText={setText} />
           <Select label="Student" value={pick} onChange={setPick} sections={SECTIONS} />
           <Field label="Notes" multiline />
         </Sheet>

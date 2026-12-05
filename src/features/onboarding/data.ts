@@ -50,7 +50,7 @@ export async function addStudent(name: string) {
   const n = name.trim();
   if (!n) return;
   const [{ c }] = await query<{ c: number }>('SELECT COUNT(*) AS c FROM students WHERE deleted = 0');
-  await save('students', { name: n, avatar: randomAvatarJson(), color: c % 8 });
+  await save('students', { name: n, avatar: randomAvatarJson(c % 8), color: c % 8 });
 }
 
 export const removeStudent = (id: string) => remove('students', id);

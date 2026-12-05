@@ -19,4 +19,9 @@ export type Result =
 export interface OpenInfo {
   /** true when OPFS was unavailable and the database lives in memory only. */
   memory: boolean;
+  /** true when another page or window still holds the OPFS files: no database was opened, retry later. Never "memory". */
+  busy?: boolean;
 }
+
+/** The error of an opfs-sahpool open that failed because another page or window holds the exclusive access handles. */
+export const isContended = (e: unknown) => e instanceof Error && (e.name === 'NoModificationAllowedError' || /access handle/i.test(e.message));

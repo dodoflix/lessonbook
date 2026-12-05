@@ -2,6 +2,7 @@
 @import '@fontsource/baloo-2/700.css';
 @import '@fontsource/nunito/500.css';
 @import '@fontsource/nunito/500-italic.css';
+@import '@fontsource/nunito/600.css';
 @import '@fontsource/nunito/700.css';
 @import './tokens.css';
 
@@ -20,10 +21,13 @@ body {
 }
 
 h1, h2, h3, h4, p, figure, blockquote { margin: 0; }
+h1, h2, h3, h4 { text-wrap: balance; }
 ul, ol { margin: 0; padding: 0; list-style: none; }
 button, input, select, textarea { font: inherit; color: inherit; }
 button { background: none; border: 0; padding: 0; cursor: pointer; text-align: inherit; }
 button:disabled { cursor: default; }
+/* No 300ms double-tap-zoom delay and no accidental zoom on rapid taps. */
+button, a, label, [role='option'], input { touch-action: manipulation; }
 a { color: inherit; text-decoration: none; }
 img, svg { display: block; max-width: 100%; }
 dialog { color: inherit; }
@@ -31,7 +35,7 @@ dialog { color: inherit; }
 
 ::selection { background: var(--accent-soft); color: var(--text); }
 :focus { outline: none; }
-:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: var(--radius-sm); }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 input, textarea { caret-color: var(--accent); }
 * { scrollbar-width: thin; scrollbar-color: var(--border-strong) transparent; }
 
@@ -41,6 +45,7 @@ input, textarea { caret-color: var(--accent); }
 }
 .num { font-variant-numeric: tabular-nums; }
 
+/* Reduced motion: everything settles at once; spinners (`data-spinner`) keep a slow opacity pulse so loading stays readable. */
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after {
     animation-duration: 0.01ms !important;
@@ -48,4 +53,6 @@ input, textarea { caret-color: var(--accent); }
     transition-duration: 0.01ms !important;
     scroll-behavior: auto !important;
   }
+  [data-spinner] { animation: spinner-pulse 1.6s ease-in-out infinite !important; }
+  @keyframes spinner-pulse { 50% { opacity: 0.35; } }
 }

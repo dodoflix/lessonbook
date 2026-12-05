@@ -1,38 +1,42 @@
+/* Each kind sets its rest fill in --b; hover mixes 6% of the text colour into it (ghost gets the accent wash instead). */
 .button {
   position: relative;
   display: inline-flex; align-items: center; justify-content: center; gap: var(--space-sm);
-  min-height: 44px; padding: 0 var(--space-lg);
+  min-height: var(--control-h); padding: 0 var(--space-lg);
   border-radius: var(--radius-pill);
-  font-weight: 700; font-size: 14px; line-height: 19px; white-space: nowrap;
+  background: var(--b); box-shadow: var(--shadow-card);
+  font-weight: 600; font-size: 14px; line-height: 19px; white-space: nowrap;
   text-align: center;
-  transition: transform 160ms var(--ease), background-color 120ms, opacity 120ms;
+  transition: transform var(--dur-2) var(--ease), background-color var(--dur-1), box-shadow var(--dur-1);
   user-select: none;
 }
-.button:active:not(:disabled) { transform: scale(0.96); }
-.lg { min-height: 54px; padding: 0 var(--space-xl); font-size: 16px; line-height: 23px; }
-.primary { background: var(--accent); color: var(--accent-text); box-shadow: var(--shadow-card); }
-.secondary { background: var(--surface-alt); color: var(--text); }
-.ghost { background: transparent; color: var(--accent); }
-.danger { background: var(--danger-soft); color: var(--danger); }
-.button:disabled { opacity: 0.45; box-shadow: none; }
+.lg { min-height: var(--control-lg); padding: 0 var(--space-xl); font-size: 16px; line-height: 23px; }
+.primary { --b: var(--accent); color: var(--accent-text); }
+.secondary { --b: var(--surface-alt); color: var(--text); box-shadow: none; }
+.ghost { --b: transparent; color: var(--accent); box-shadow: none; }
+.danger { --b: var(--danger-soft); color: var(--danger); box-shadow: none; }
+.button:disabled:not(.loading) { background: var(--disabled-bg); color: var(--disabled-fg); box-shadow: none; }
+
+/* `[data-force]` is the /__kit state matrix pinning a state; real use only ever hits :hover / :active. */
 @media (hover: hover) {
-  .ghost:hover:not(:disabled) { background: var(--accent-soft); }
-  .button:not(.ghost):hover:not(:disabled) { opacity: 0.92; }
+  :is(.button:not(.ghost):not(:disabled):hover, [data-force='hover'] .button:not(.ghost):not(:disabled)) {
+    background: color-mix(in oklab, var(--b), currentColor 6%); transform: translateY(-1px);
+  }
+  :is(.ghost:not(:disabled):hover, [data-force='hover'] .ghost:not(:disabled)) { background: var(--accent-soft); }
 }
+:is(.button:active:not(:disabled), [data-force='active'] .button:not(:disabled)) { transform: scale(var(--press-sm)); }
+
 .content { display: inline-flex; align-items: center; justify-content: center; gap: var(--space-sm); }
 /* Loading keeps the content's box (hidden) so the button never changes size. */
 .loading .content { visibility: hidden; }
-.spinner {
-  position: absolute; inset: 0; margin: auto; width: 18px; height: 18px;
-  border: 2px solid currentColor; border-right-color: transparent; border-radius: 50%;
-  animation: spin 700ms linear infinite;
-}
-@keyframes spin { to { transform: rotate(360deg); } }
+.spinner { position: absolute; inset: 0; margin: auto; }
+
 .icon {
-  width: 44px; height: 44px; padding: 0; border-radius: var(--radius-pill);
+  width: var(--control-h); height: var(--control-h); padding: 0; border-radius: var(--radius-pill);
   display: inline-flex; align-items: center; justify-content: center;
-  color: var(--muted); transition: background-color 120ms, transform 160ms var(--ease);
+  color: var(--muted); transition: background-color var(--dur-1), transform var(--dur-2) var(--ease);
   flex: none;
 }
-.icon:active { transform: scale(0.88); }
-@media (hover: hover) { .icon:hover { background: var(--surface-alt); } }
+.icon:disabled { color: var(--disabled-fg); }
+@media (hover: hover) { :is(.icon:hover:not(:disabled), [data-force='hover'] .icon:not(:disabled)) { background: var(--surface-alt); } }
+:is(.icon:active:not(:disabled), [data-force='active'] .icon:not(:disabled)) { transform: scale(var(--press-lg)); }

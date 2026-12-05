@@ -2,6 +2,8 @@ import { query } from '@/db/db';
 import type { CalendarEvent, Slot } from '@/db/schema';
 import { today } from '@/domain/dates';
 
+import { downloadBlob } from '@/features/money/share';
+
 import { buildIcs } from './ics';
 
 /** Current and future schedule as an .ics file download. */
@@ -15,9 +17,5 @@ export async function exportIcs() {
   ]);
   const names = new Map(owners.map((o) => [o.id, o.subject ? `${o.name} – ${o.subject}` : o.name]));
   const text = buildIcs({ slots, events: events.filter((e) => e.slot_id || e.date >= today()), names });
-  const a = document.createElement('a');
-  a.href = URL.createObjectURL(new Blob([text], { type: 'text/calendar;charset=utf-8' }));
-  a.download = 'lessonbook-schedule.ics';
-  a.click();
-  URL.revokeObjectURL(a.href);
+  downloadBlob(new Blob([text], { type: 'text/calendar;charset=utf-8' }), 'lessonbook-schedule.ics');
 }

@@ -1,4 +1,4 @@
-import type { CSSProperties, ReactNode } from 'react';
+import { type ReactNode, useEffect, useRef } from 'react';
 
 import styles from './Screen.module.css';
 import { Text } from './Text';
@@ -11,7 +11,8 @@ export function HeaderGlow({ section }: { section?: SectionKey }) {
 
 /**
  * Page scaffold: scrolls, centres content to a readable width, pads for the phone tab bar.
- * `title` renders the display heading (h1); `actions` sit at its right; `section` sets that section's colours.
+ * `title` renders the display heading (h1) with an optional `subtitle` line under it; `leading` sits before it (back button),
+ * `actions` at its right; `section` sets that section's colours; `width` picks reading (720) or dashboard (1080) content width.
  * `scroll={false}` = fixed-height container for pages that manage their own scrolling (split views).
  */
 export function Screen({
@@ -22,30 +23,40 @@ export function Screen({
   scroll = true,
   padded = true,
   section,
-  maxWidth,
+  width,
+  leading,
 }: {
   title?: string;
-  subtitle?: string;
+  /** A line (or badge row) under the title, in the accent colour. */
+  subtitle?: ReactNode;
+  leading?: ReactNode;
   actions?: ReactNode;
   children: ReactNode;
   scroll?: boolean;
   padded?: boolean;
   section?: SectionKey;
-  /** Content width cap in px (default: readable column); wider for dashboards. */
-  maxWidth?: number;
+  /** Content width: `reading` (default, 720) for forms and lists, `dashboard` (1080) for overviews. */
+  width?: 'reading' | 'dashboard';
 }) {
+  const ref = useRef<HTMLElement>(null);
+  // Focus the scroller on mount so PageDown/Space/arrows scroll it right after navigating, unless focus is already inside.
+  useEffect(() => {
+    const el = ref.current;
+    if (el && !el.contains(document.activeElement)) el.focus({ preventScroll: true });
+  }, []);
   return (
-    <main className={[styles.screen, !scroll && styles.fixed].filter(Boolean).join(' ')} data-section={section} style={maxWidth ? ({ '--page-max': `${maxWidth}px` } as CSSProperties) : undefined}>
+    <main ref={ref} tabIndex={-1} className={[styles.screen, !scroll && styles.fixed].filter(Boolean).join(' ')} data-section={section}>
       {section ? <HeaderGlow /> : null}
-      <div className={[styles.page, padded && styles.padded].filter(Boolean).join(' ')}>
+      <div className={[styles.page, padded && styles.padded, width === 'dashboard' && styles.dashboard].filter(Boolean).join(' ')}>
         {title ? (
           <header className={styles.header}>
+            {leading ? <div className={styles.leading}>{leading}</div> : null}
             <div className={styles.titles}>
               <Text as="h1" variant="title" className={styles.title}>
                 {title}
               </Text>
               {subtitle ? (
-                <Text variant="small" className={styles.subtitle}>
+                <Text as="div" variant="small" className={styles.subtitle}>
                   {subtitle}
                 </Text>
               ) : null}

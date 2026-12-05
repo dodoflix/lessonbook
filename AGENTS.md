@@ -18,7 +18,7 @@ Run typecheck and tests before declaring any task done.
 
 ## Lessonbook conventions
 
-Overview: `README.md`, design: `docs/architecture.md`, sync: `docs/sync.md`.
+Overview: `README.md`, usage: `docs/usage.md`, hosting: `docs/deploying.md`, design: `docs/architecture.md`, sync: `docs/sync.md`.
 
 - Offline-first, zero backend, no accounts, no telemetry. All data is local SQLite (`src/db`, worker + opfs-sahpool).
 - Data: money = integer cents, dates `YYYY-MM-DD`, times `HH:MM`, weekdays ISO 1..7. Every read filters `deleted = 0`. Write with `save` / `remove` / `transaction` (never raw `DELETE`).
@@ -28,5 +28,6 @@ Overview: `README.md`, design: `docs/architecture.md`, sync: `docs/sync.md`.
 - Sync is Google Drive only (`src/sync`, `docs/sync.md`); don't add other targets without discussion.
 - Calendar sessions are computed, not stored: `slots` + `events` expand in `src/features/calendar/occurrences.ts`; a lesson completes a session through `lessons.event_key`.
 - User-facing text goes through `t()` / `useT()` (`src/i18n`); add every key to all languages in `src/i18n/locales/`; in components format dates/times/numbers/money with `useFormat()` (never `localeTag()` directly, React Compiler would cache stale strings).
+- Optional earnings PIN (`src/features/privacy`, device-local meta, not encryption): while locked, `useFormat().money` and `<Money>` return a mask, and the Money tab and payment sheet show `LockedState`. Any new place that shows an amount must use them, never `formatMoney` directly; `useFormat()` returns a new object per language and lock state, so cached strings refresh on (un)lock.
 - Motion is CSS and must honor `prefers-reduced-motion`.
 - Tests only for real logic, in `__tests__/*.test.ts` next to the code (Vitest, `vi` instead of `jest`).

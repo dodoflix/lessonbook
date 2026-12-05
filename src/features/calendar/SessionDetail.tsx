@@ -9,7 +9,8 @@ import { useFormat } from '@/domain/format';
 import { type Owner, ownerCols, useOwners } from '@/features/capture/data';
 import { useT } from '@/i18n';
 import { closeModal, navigate } from '@/nav';
-import { Avatar, Button, Sheet, Text } from '@/ui/kit';
+import { OwnerAvatar } from '@/features/people/OwnerAvatar';
+import { Button, closeSheet, confirm, Sheet, Text } from '@/ui/kit';
 
 import { cancelOccurrence, deleteOneOff, editSeriesFrom, endSeriesFrom, rescheduleOccurrence, restoreOccurrence } from './actions';
 import { ConflictNote, OwnerSelect, useDraftConflict, WeekdayPills, WhenFields, type WhenDraft } from './forms';
@@ -20,8 +21,6 @@ import { StateBadge } from './ui';
 import { useNow } from './useNow';
 
 export type SessionMode = 'view' | 'reschedule' | 'cancel' | 'series';
-
-const confirm = (title: string, body: string) => window.confirm(`${title}\n${body}`);
 
 /** One session: details, completion, and everything you can change about it. */
 export function SessionDetail({ occKey, date, mode: first = 'view' }: { occKey: string; date?: string; mode?: SessionMode }) {
@@ -67,7 +66,7 @@ export function SessionDetail({ occKey, date, mode: first = 'view' }: { occKey: 
             label={t('calendar.cancel.plain')}
             onClick={async () => {
               await cancelOccurrence(occ);
-              closeModal();
+              closeSheet(closeModal);
             }}
           />
           <Text variant="small" tone="muted" center>
@@ -91,27 +90,27 @@ export function SessionDetail({ occKey, date, mode: first = 'view' }: { occKey: 
   const primary = occ.lesson
     ? { label: t('calendar.session.openLesson'), onPress: () => log({ lessonId: occ.lesson!.id }) }
     : cancelledPlain
-      ? { label: t('calendar.restore'), onPress: async () => { await restoreOccurrence(occ); closeModal(); } }
+      ? { label: t('calendar.restore'), onPress: async () => { await restoreOccurrence(occ); closeSheet(); } }
       : { label: t('calendar.complete'), onPress: () => log({ eventKey: occ.key, date: occ.date }) };
 
   async function end() {
-    if (confirm(t('calendar.end.title'), t('calendar.end.body', { date: f.date(endFrom, 'long') }))) {
+    if (await confirm({ title: t('calendar.end.title'), body: t('calendar.end.body', { date: f.date(endFrom, 'long') }), confirmLabel: t('calendar.end.action'), danger: true })) {
       await endSeriesFrom(occ!.slotId!, endFrom);
-      closeModal();
+      closeSheet();
     }
   }
 
   async function del() {
-    if (confirm(t('calendar.delete.title'), t('calendar.delete.body'))) {
+    if (await confirm({ title: t('calendar.delete.title'), body: t('calendar.delete.body'), confirmLabel: t('common.actions.delete'), danger: true })) {
       await deleteOneOff(occ!);
-      closeModal();
+      closeSheet();
     }
   }
 
   return (
     <Sheet key="view" title={t('calendar.session.title')} onClose={closeModal} primary={primary}>
       <div className={styles.who}>
-        <Avatar name={owner.name} avatar={owner.avatar} seed={owner.id} color={owner.color} size={56} group={owner.kind === 'group'} />
+        <OwnerAvatar name={owner.name} avatar={owner.avatar} seed={owner.id} color={owner.color} size={56} group={owner.kind === 'group'} />
         <div className={styles.whoText}>
           <Text variant="heading" lines={2}>
             {owner.name}
@@ -184,7 +183,7 @@ function Reschedule({ occ, owners, onClose }: { occ: Occurrence; owners: Owner[]
         disabled: !valid,
         onPress: async () => {
           await rescheduleOccurrence(occ, { date: when.date, startTime: when.time, durationMin: dur });
-          closeModal();
+          closeSheet(closeModal);
         },
       }}>
       <WhenFields value={when} onChange={setWhen} />
@@ -218,7 +217,7 @@ function EditSeries({ occ, owner, owners, series, from, onClose }: { occ: Occurr
         disabled: !valid,
         onPress: async () => {
           await editSeriesFrom(series[0].id, from, { ...ownerCols(who), weekdays, startTime: time, durationMin: dur });
-          closeModal();
+          closeSheet(closeModal);
         },
       }}>
       <Text tone="muted">{t('calendar.series.from', { date: f.date(from, 'long') })}</Text>

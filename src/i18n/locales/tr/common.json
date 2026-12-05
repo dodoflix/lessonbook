@@ -36,5 +36,14 @@
     "h": "{{h}} sa",
     "m": "{{m}} dk",
     "hm": "{{h}} sa {{m}} dk"
-  }
+  },
+  "install": {
+    "title": "Uygulamayı yükle",
+    "action": "Yükle",
+    "why": "Lessonbook'u masaüstünden veya ana ekrandan, çevrimdışıyken bile aç.",
+    "ios": "Paylaş'a, ardından Ana Ekrana Ekle'ye dokun.",
+    "safariMac": "Safari'de Dosya, ardından Dock'a Ekle'yi seç.",
+    "later": "Şimdi değil"
+  },
+  "greetingShort": "Merhaba, {{name}}"
 }

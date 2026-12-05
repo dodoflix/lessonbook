@@ -46,7 +46,24 @@ describe('buildReport', () => {
     expect(reportHtml(r, 'en')).toContain('Maya &lt;Chen&gt;');
     expect(reportHtml(r, 'en')).not.toContain('<Chen>');
   });
+  it('keeps a hostile name inside the page footer string from closing the style element', () => {
+    const html = reportHtml({ ...r, title: '</style><script>x</script>"' }, 'en');
+    expect(html.match(/<\/style>/g)).toHaveLength(1);
+    expect(html).not.toContain('<script>');
+  });
   it('handles an empty period', () => {
     expect(buildReport({ ...input, lessons: [], assessments: [], syllabus: [], note: '' }, ctx).sections).toEqual([{ heading: 'Summary', lines: ['No lessons recorded in this period.'] }]);
+  });
+});
+
+describe('buildReport summary without an attendance rate', () => {
+  const only = (lessons: ReportInput['lessons']) => buildReport({ ...input, lessons, assessments: [], syllabus: [], note: '' }, ctx).sections;
+  it('counts excused lessons instead of claiming there are none, matching "What we covered"', () => {
+    const sections = only([{ date: '2026-03-10', topic: 'Fractions', status: 'done', att: 'excused', homework_status: null }]);
+    expect(sections[0].lines).toEqual(['1 lesson in this period.']);
+    expect(sections[1].lines).toHaveLength(1);
+  });
+  it('still says nothing was recorded when every lesson was cancelled', () => {
+    expect(only([{ date: '2026-03-10', topic: '', status: 'cancelled', att: null, homework_status: null }])[0].lines).toEqual(['No lessons recorded in this period.']);
   });
 });

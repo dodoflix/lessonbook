@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 
 import { useQuery } from '@/db/db';
-import { loadSampleData } from '@/db/sample';
+import { loadSampleData, useHasSampleData } from '@/db/sample';
 import type { Lesson } from '@/db/schema';
 import { useSettings } from '@/db/settings';
 import { addDays, isoWeekday, startOfWeek, today } from '@/domain/dates';
@@ -16,19 +16,20 @@ import { openLog } from '@/features/capture/util';
 import { useLedger } from '@/features/money/balance';
 import { useT } from '@/i18n';
 import { navigate, openModal } from '@/nav';
-import { InstallHint } from '@/pwa/Install';
+import { InstallButton, InstallHint } from '@/pwa/Install';
 import { SettingsLink } from '@/shell/SettingsLink';
 import { Button, Capped, Card, Divider, EmptyState, Icon, IconBadge, Loading, Reveal, Screen, Section, Text, useLayout } from '@/ui/kit';
 
 import styles from './today.module.css';
 
-/** Today: greeting, up next, today's agenda, recent lessons. Keep <SettingsLink/> in the header actions (phone-only gear). */
+/** Today: greeting, up next, today's agenda, recent lessons. Keep <SettingsLink/> in the header actions (phone-only teacher avatar). */
 export function Today() {
   const t = useT();
   const f = useFormat();
-  const { desktop } = useLayout();
+  const { wide } = useLayout();
   const settings = useSettings();
   const owners = useOwners();
+  const hasSample = useHasSampleData();
   const clock = useNow();
   const now = today();
   const since = [startOfWeek(now), addDays(now, -6)].sort()[0];
@@ -50,10 +51,16 @@ export function Today() {
   const hour = new Date().getHours();
   const greeting = t(hour < 12 ? 'capture.greeting.morning' : hour < 18 ? 'capture.greeting.afternoon' : 'capture.greeting.evening');
   const name = settings.teacherName.trim();
-  const title = name ? t('capture.greeting.withName', { greeting, name }) : greeting;
+  // Phone: a short greeting so the title never wraps under the header buttons.
+  const title = name ? (wide ? t('capture.greeting.withName', { greeting, name }) : t('common.greetingShort', { name })) : greeting;
   const subtitle = `${f.weekday(isoWeekday(now))}, ${f.date(now, 'long')}`;
   const page = (body: ReactNode) => (
-    <Screen title={title} subtitle={subtitle} section="today" actions={<SettingsLink />} maxWidth={desktop ? 1080 : undefined}>
+    <Screen title={title} subtitle={subtitle} section="today" actions={
+        <>
+          <InstallButton variant="header" />
+          <SettingsLink />
+        </>
+      } width="dashboard">
       {body}
     </Screen>
   );
@@ -69,7 +76,7 @@ export function Today() {
         action={
           <div className={styles.actions}>
             <Button kind="primary" size="lg" icon="user-plus" label={t('capture.today.addStudent')} onClick={() => openModal('/student-form')} />
-            <Button kind="ghost" label={t('capture.today.trySample')} onClick={() => void loadSampleData()} />
+            {hasSample ? null : <Button kind="ghost" label={t('capture.today.trySample')} onClick={() => void loadSampleData()} />}
           </div>
         }
       />,
@@ -85,6 +92,8 @@ export function Today() {
   );
   const upNext = pickUpNext(occs, clock.date, clock.time);
   const upOwner = upNext && byId.get((upNext.studentId ?? upNext.groupId)!);
+  // The Up next card shows its session, so the list below leaves it out.
+  const rest = upNext && upOwner ? agenda.filter((item) => item.key !== upNext.key) : agenda;
   const weekEnd = addDays(startOfWeek(now), 6);
   const week = weekSummary(lessons.filter((l) => l.date >= startOfWeek(now) && l.date <= weekEnd && byId.has(ownerId(l))), ledger.charges);
   const earlier = lessons.filter((l) => l.date < now && l.date >= addDays(now, -6) && byId.has(ownerId(l)));
@@ -92,9 +101,9 @@ export function Today() {
 
   const schedule = (
     <Section className={styles.sec} title={t('capture.today.scheduled')} icon="sun" tint="today" action={<Button kind="ghost" icon="calendar" label={t('calendar.open')} onClick={() => navigate('/calendar')} />}>
-      {agenda.length ? (
+      {rest.length ? (
         <Card padded={false}>
-          {agenda.map((item, i) => (
+          {rest.map((item, i) => (
             <Reveal key={item.key} index={i}>
               {i ? <Divider /> : null}
               <AgendaRow
@@ -110,7 +119,7 @@ export function Today() {
       ) : (
         <Card className={styles.nothing}>
           <IconBadge icon="coffee" tint="today" size={44} />
-          <Text>{t('capture.today.nothing')}</Text>
+          <Text>{t(upNext && upOwner ? 'calendar.upNext.only' : 'capture.today.nothing')}</Text>
           <Button icon="plus" label={t('capture.today.logLesson')} onClick={() => openLog()} />
         </Card>
       )}
@@ -118,7 +127,7 @@ export function Today() {
   );
 
   const recent = earlier.length ? (
-    <Section className={styles.sec} title={t('capture.today.recent')} icon="clock" tint="calendar">
+    <Section className={styles.sec} title={t('capture.today.recent')} icon="clock">
       <Capped items={earlier} limit={8}>
         {(shown) =>
           [...new Set(shown.map((l) => l.date))].map((day) => (

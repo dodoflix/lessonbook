@@ -2,11 +2,48 @@ import { addDays, isoWeekday, startOfWeek, today } from '@/domain/dates';
 import { type Account, lessonCharges } from '@/domain/charges';
 import { t } from '@/i18n';
 
-import { save, transaction } from './db';
-import type { AttendanceStatus, HomeworkStatus, LessonStatus } from './schema';
+import { first, query, remove, save, transaction, useFirst } from './db';
+import type { AttendanceStatus, HomeworkStatus, LessonStatus, TableName } from './schema';
 
 /** Pipe-separated list from the language files (topics, notes). */
 const list = (key: string) => t(key).split('|');
+
+// Sample rows are told apart by id: every row `loadSampleData` writes has a `sample-` id (so it survives sync and backups), and rows
+// the teacher adds later for a sample student or group point at one through these columns.
+const PREFIX = 'sample-';
+export const isSampleId = (id: string) => id.startsWith(PREFIX);
+const sampleId = (...parts: (string | number | undefined)[]) => ['sample', ...parts].join('-');
+const OWNED: Partial<Record<TableName, string[]>> = {
+  students: [],
+  groups: [],
+  group_members: ['group_id', 'student_id'],
+  lessons: ['student_id', 'group_id'],
+  attendance: ['lesson_id', 'student_id'],
+  syllabus_items: ['student_id', 'group_id'],
+  assessments: ['student_id'],
+  payments: ['student_id', 'group_id'],
+  slots: ['student_id', 'group_id'],
+  events: ['student_id', 'group_id', 'slot_id'],
+};
+const tables = Object.keys(OWNED) as TableName[];
+const ownedBySample = (table: TableName) => ['id', ...OWNED[table]!].map((c) => `${c} LIKE '${PREFIX}%'`).join(' OR ');
+const HAS_SAMPLE = tables.map((table) => `SELECT 1 AS x FROM ${table} WHERE deleted = 0 AND (${ownedBySample(table)})`).join(' UNION ALL ') + ' LIMIT 1';
+
+export const hasSampleData = async () => !!(await first(HAS_SAMPLE));
+
+/** Reactive; `undefined` while loading. */
+export function useHasSampleData(): boolean | undefined {
+  const row = useFirst(HAS_SAMPLE);
+  return row === undefined ? undefined : row !== null;
+}
+
+/** Soft-delete the sample rows and everything the teacher attached to them. Real students and groups stay (a real student in a sample group only loses the membership). */
+export const removeSampleData = () =>
+  transaction(async () => {
+    for (const table of tables) {
+      for (const { id } of await query<{ id: string }>(`SELECT id FROM ${table} WHERE deleted = 0 AND (${ownedBySample(table)})`)) await remove(table, id);
+    }
+  });
 
 const STUDENTS = [
   { name: 'Mia Chen', subject: 'maths', color: 0, rate: 3500, guardian: 'Linda Chen' },
@@ -35,16 +72,18 @@ const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
 
 /** A realistic tutor's month: students, groups, timetable, lessons, syllabus, payments, assessments. Dates are relative to today. */
 export async function loadSampleData(): Promise<void> {
-  seed = 7;
   const now = today();
   const from = addDays(now, -35);
   const notes = list('settings.sample.notes');
 
   await transaction(async () => {
+    if (await hasSampleData()) return; // double tap, or another device already added it
+    seed = 7;
     const studentIds: string[] = [];
-    for (const s of STUDENTS) {
+    for (const [i, s] of STUDENTS.entries()) {
       studentIds.push(
         await save('students', {
+          id: sampleId('student', i),
           name: s.name,
           subject: t(`settings.sample.subjects.${s.subject}`),
           color: s.color,
@@ -61,7 +100,7 @@ export async function loadSampleData(): Promise<void> {
     ];
     const groupIds: string[] = [];
     for (const g of GROUPS) {
-      const id = await save('groups', { name: g.name, subject: t(`settings.sample.subjects.${g.subject}`), color: g.color, rate_cents: g.rate, billing: g.billing });
+      const id = await save('groups', { id: sampleId('group', groupIds.length), name: g.name, subject: t(`settings.sample.subjects.${g.subject}`), color: g.color, rate_cents: g.rate, billing: g.billing });
       groupIds.push(id);
       for (const m of g.members) await save('group_members', { id: `${id}:${studentIds[m]}`, group_id: id, student_id: studentIds[m] });
     }
@@ -69,6 +108,7 @@ export async function loadSampleData(): Promise<void> {
     const slotsStart = startOfWeek(from);
     for (const w of WEEK) {
       await save('slots', {
+        id: sampleId('slot', WEEK.indexOf(w)),
         weekday: w.weekday,
         start_time: w.time,
         duration_min: w.min,
@@ -113,7 +153,7 @@ export async function loadSampleData(): Promise<void> {
         };
         // Homework set last time gets its verdict at this lesson.
         const prev = entry.lessons.at(-1);
-        const id = await save('lessons', lesson);
+        const id = await save('lessons', { id: sampleId('lesson', d, WEEK.indexOf(w)), ...lesson });
         if (prev && prev.hasHomework && status === 'done') {
           const r = rnd();
           await save('lessons', { id: prev.id, homework_status: r < 0.6 ? 'done' : r < 0.85 ? 'partial' : 'missed' });
@@ -124,7 +164,9 @@ export async function loadSampleData(): Promise<void> {
         if (w.group !== undefined) {
           for (const m of GROUPS[w.group].members) {
             const r = rnd();
-            const s: AttendanceStatus = status !== 'done' ? 'absent' : r < 0.78 ? 'present' : r < 0.9 ? 'late' : 'absent';
+            // Done: mostly present, sometimes late, sometimes excused (not billed, and not counted against the student, so a report never shows "0 of 1" for a held lesson).
+            // A no-show is an absence; a cancelled lesson excuses everybody.
+            const s: AttendanceStatus = status === 'no_show' ? 'absent' : status === 'cancelled' ? 'excused' : r < 0.78 ? 'present' : r < 0.9 ? 'late' : 'excused';
             attendance.push({ student_id: studentIds[m], status: s });
             await save('attendance', { id: `${id}:${studentIds[m]}`, lesson_id: id, student_id: studentIds[m], status: s });
           }
@@ -144,6 +186,7 @@ export async function loadSampleData(): Promise<void> {
       for (let i = 0; i < topics.length; i++) {
         const l = lessons[i];
         await save('syllabus_items', {
+          id: sampleId('syllabus', account.studentId ?? account.groupId, i),
           student_id: account.studentId ?? null,
           group_id: account.groupId ?? null,
           title: topics[i],
@@ -168,6 +211,7 @@ export async function loadSampleData(): Promise<void> {
       for (const [k, cents, day] of [[0, half, -24], [1, total - half, -9]] as const) {
         if (cents <= 0) continue;
         await save('payments', {
+          id: sampleId('payment', i, k),
           student_id: b.account.studentId ?? null,
           group_id: b.account.groupId ?? null,
           date: addDays(now, day),
@@ -179,10 +223,10 @@ export async function loadSampleData(): Promise<void> {
 
     // A few assessments.
     const titles = list('settings.sample.assessments');
-    for (const [s, title, score, max, ago] of [
+    for (const [i, [s, title, score, max, ago]] of ([
       [0, 0, 78, 100, 21], [0, 1, 17, 20, 7], [1, 0, 64, 100, 18], [2, 2, 6.5, 9, 14], [3, 1, 14, 20, 10], [4, 0, 91, 100, 12], [4, 1, 18, 20, 3],
-    ] as const) {
-      await save('assessments', { student_id: studentIds[s], date: addDays(now, -ago), title: titles[title], score, max_score: max });
+    ] as const).entries()) {
+      await save('assessments', { id: sampleId('assessment', i), student_id: studentIds[s], date: addDays(now, -ago), title: titles[title], score, max_score: max });
     }
   });
 }

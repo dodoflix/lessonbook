@@ -25,7 +25,7 @@ function ExternalRow({ href, icon, title, subtitle }: { href: string; icon: Icon
 export function AboutSection() {
   const t = useT();
   return (
-    <Section title={t('settings.about.title')}>
+    <Section title={t('settings.about.title')} icon="info">
       <Card className={styles.rows}>
         <ExternalRow href={PRIVACY_URL} icon="lock" title={t('settings.about.policy')} subtitle={t('settings.about.privacy')} />
         <ExternalRow href={TERMS_URL} icon="file-text" title={t('settings.about.terms')} />
