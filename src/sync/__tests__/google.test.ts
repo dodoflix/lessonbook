@@ -98,11 +98,34 @@ test('a silent renewal that Drive still rejects does not redirect again', async 
   expect(await google.authHealth()).toBe('pending');
 });
 
-test('an iOS home-screen app never redirects by itself: quiet "sign in again" instead', async () => {
+test('an installed app (standalone, iOS included) renews at launch exactly like a browser tab', async () => {
   env.standalone = true;
-  for (const trigger of ['boot', 'resume', 'manual'] as const) expect(await google.renewIfDue(trigger, true, 60 * MIN)).toBe(false);
-  expect(assign).not.toHaveBeenCalled();
-  expect(await google.authHealth()).toBe('sign-in');
+  expect(await google.renewIfDue('boot', true)).toBe(true);
+  expect(redirectQuery().get('prompt')).toBe('none');
+  expect(await google.authHealth()).toBe('pending'); // not "sign in": nothing refused
+});
+
+test('Google refusing for each refusal code means Reconnect; a hiccup is retried at the next launch instead', async () => {
+  for (const code of ['login_required', 'interaction_required', 'consent_required']) {
+    meta.delete('google_silent');
+    await google.renewIfDue('boot', true);
+    expect(await google.finishWebSignIn(`#error=${code}&state=${session.get('google_oauth_state')}`)).toBe('silent-refused');
+    expect(await google.authHealth()).toBe('sign-in');
+  }
+  meta.delete('google_silent');
+  await google.renewIfDue('boot', true, 0, Date.now() - 11 * MIN);
+  expect(await google.finishWebSignIn(`#error=temporarily_unavailable&state=${session.get('google_oauth_state')}`)).toBe('failed');
+  expect(await google.authHealth()).toBe('pending');
+  expect(await google.renewIfDue('boot', true)).toBe(true); // the next launch simply tries again
+});
+
+test('offline at launch: pending, nothing stamped, tried again when back', async () => {
+  env.online = false;
+  expect(await google.renewIfDue('boot', true)).toBe(false);
+  expect(meta.has('google_silent')).toBe(false);
+  expect(await google.authHealth()).toBe('pending');
+  env.online = true;
+  expect(await google.renewIfDue('boot', true)).toBe(true);
 });
 
 test('an interactive refusal or a foreign redirect is just a failure, not a silent refusal', async () => {

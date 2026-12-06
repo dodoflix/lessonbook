@@ -1,0 +1,43 @@
+/*
+ * Full-screen print preview. Screen: header (always visible) over a grey scroller holding the page, an A4-wide frame scaled to fit.
+ * Print (window path, iOS): only this dialog prints, as a normal-flow block with the frame at full width and height; the header is hidden.
+ */
+:global(html):has(.preview[open]) { overflow: hidden; }
+.preview {
+  position: fixed; inset: 0; width: 100%; height: 100%; max-width: none; max-height: none; margin: 0; padding: 0; border: 0;
+  background: var(--surface-alt); color: var(--text); overflow: hidden;
+}
+.preview:focus { outline: none; }
+.preview[open] { display: flex; flex-direction: column; animation: rise var(--dur-3) var(--ease); }
+
+.header {
+  flex: none; display: grid; grid-template-columns: minmax(max-content, 1fr) minmax(0, auto) minmax(max-content, 1fr); align-items: center; gap: var(--space-sm);
+  min-height: 60px; background: var(--surface); border-bottom: 1px solid var(--border);
+  padding: calc(var(--safe-top) + var(--space-sm)) max(var(--space-md), env(safe-area-inset-right)) var(--space-sm) max(var(--space-md), env(safe-area-inset-left));
+}
+.header > :first-child { justify-self: start; }
+.header > :last-child { justify-self: end; }
+
+.scroller {
+  flex: 1; min-height: 0; overflow: auto; overscroll-behavior: contain; display: flex; justify-content: center; align-items: flex-start;
+  padding: var(--space-lg) max(var(--space-lg), env(safe-area-inset-right)) calc(var(--space-xl) + var(--safe-bottom)) max(var(--space-lg), env(safe-area-inset-left));
+}
+.paper { flex: none; width: calc(var(--page-w) * var(--page-s)); height: calc(var(--page-h) * var(--page-s)); box-shadow: var(--shadow-card); }
+.page { display: block; border: 0; width: var(--page-w); height: var(--page-h); transform: scale(var(--page-s)); transform-origin: 0 0; }
+
+@keyframes rise { from { opacity: 0; transform: translateY(16px); } }
+@media (prefers-reduced-motion: reduce) { .preview[open] { animation-name: fade; } }
+@keyframes fade { from { opacity: 0; } }
+
+@media print {
+  /* The document rebuilds its own page margins (see printDocument), so the page itself has none. */
+  @page { margin: 0; }
+  html:has(.preview[data-via='window']) body > :not(.preview) { display: none; }
+  .preview[data-via='window'] { position: absolute; inset: 0 auto auto 0; height: auto; overflow: visible; background: none; animation: none; }
+  .preview[data-via='window']::backdrop { display: none; }
+  .preview[data-via='window'] .header { display: none; }
+  .preview[data-via='window'] .scroller { display: block; overflow: visible; padding: 0; }
+  /* The document's closing 22mm (.pad-bottom) repeats at the foot of every page in a frame; here it would only spill a blank last page. */
+  .preview[data-via='window'] .paper { width: 100%; height: calc(var(--page-h) - 22mm); overflow: hidden; box-shadow: none; }
+  .preview[data-via='window'] .page { width: 100%; transform: none; }
+}

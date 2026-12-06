@@ -35,6 +35,24 @@
       "days_one": "{{count}} gün önce",
       "days_other": "{{count}} gün önce"
     },
+    "indicator": {
+      "reconnect": "Google Drive'ın yeniden bağlanması gerekiyor",
+      "paused": "Google Drive eşitlemesi duraklatıldı",
+      "error": "Google Drive eşitlemesi ilgi bekliyor"
+    },
+    "reconnectPrompt": {
+      "title": "Google Drive'ı yeniden bağla",
+      "body": "Yeniden bağlanana kadar değişiklikleriniz bu cihazda kalır.",
+      "confirm": "Google ile devam et",
+      "later": "Şimdi değil"
+    },
+    "notice": {
+      "reconnectText": "Google Drive'ın yeniden bağlanması gerekiyor. Yeniden bağlanana kadar değişiklikleriniz bu cihazda kalır.",
+      "pausedText": "Eşitleme duraklatıldı. Ne olacağını seçmek için Ayarlar'ı açın.",
+      "reconnect": "Yeniden bağla",
+      "settings": "Ayarlar'ı aç",
+      "dismiss": "Kapat"
+    },
     "pending": {
       "message": "Yakında eşitlenecek",
       "hint": "Bu cihaza kaydedildi. Uygulamayı bir sonraki açışınızda eşitlenir."
@@ -186,6 +204,41 @@
       "keep": "Bu cihazdaki verileri koru ve yeniden yükle",
       "keepFailed": "Google Drive'a ulaşılamadı. Hiçbir şey değişmedi. Tekrar deneyin.",
       "after": "Google Drive'daki veriler zaten silindi. Bu işlem yalnızca bu cihazdaki verileri siler."
+    }
+  },
+  "sound": {
+    "title": "Ses",
+    "toggle": "Sesler",
+    "hint": "Ders kaydettiğinizde, ödeme girdiğinizde veya bir dönüm noktasına ulaştığınızda hafif çan sesleri çalar. Lessonbook arka plandayken çalmaz, telefonunuzun sessiz anahtarı da onları kapatır. Yalnızca bu cihazda saklanır.",
+    "volume": "Ses düzeyi",
+    "low": "Kısık",
+    "medium": "Normal",
+    "play": "{{name}} çal",
+    "cues": {
+      "lesson": {
+        "title": "Ders kaydedildi",
+        "hint": "Sıcak, iki notalı bir marimba tıngısı"
+      },
+      "payment": {
+        "title": "Ödeme kaydedildi",
+        "hint": "Parlak, küçük bir bozuk para sesi"
+      },
+      "milestone": {
+        "title": "Dönüm noktası",
+        "hint": "Neşeli, yükselen bir arpej"
+      },
+      "syllabus": {
+        "title": "Müfredat tamamlandı",
+        "hint": "Yumuşak, yükselen bir çift nota"
+      },
+      "delete": {
+        "title": "Silindi",
+        "hint": "Alçak, boğuk bir tok ses"
+      },
+      "error": {
+        "title": "Yanlış PIN",
+        "hint": "İki hafif tahta tıkırtısı"
+      }
     }
   }
 }

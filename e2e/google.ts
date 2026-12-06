@@ -32,8 +32,8 @@ export class FakeGoogle {
   consents = 0;
   /** Number of silent (`prompt=none`) renewals served. */
   silents = 0;
-  /** While set, silent renewals fail like an ended Google session (`login_required`). */
-  refuseSilent = false;
+  /** While set, silent renewals fail like an ended Google session (`login_required`, or the given error code). */
+  refuseSilent: boolean | string = false;
   private seq = 0;
   private clock = 0;
 
@@ -62,7 +62,7 @@ export class FakeGoogle {
       const state = url.searchParams.get('state') ?? '';
       const frag =
         silent && this.refuseSilent
-          ? new URLSearchParams({ error: 'login_required', state })
+          ? new URLSearchParams({ error: typeof this.refuseSilent === 'string' ? this.refuseSilent : 'login_required', state })
           : new URLSearchParams({ access_token: `fake-token-${this.consents + this.silents}`, token_type: 'Bearer', expires_in: '3600', scope: url.searchParams.get('scope') ?? '', state });
       // Not a 302: Playwright's WebKit cannot fulfill redirects. A page that bounces straight back behaves the same.
       return route.fulfill({ contentType: 'text/html', body: `<!doctype html><script>location.replace(${JSON.stringify(`${redirect}#${frag}`)})</script>` });

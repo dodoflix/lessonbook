@@ -18,6 +18,7 @@ import { useT } from '@/i18n';
 import { navigate, openModal } from '@/nav';
 import { InstallButton, InstallHint } from '@/pwa/Install';
 import { SettingsLink } from '@/shell/SettingsLink';
+import { ReconnectNotice } from '@/sync/ReconnectPrompt';
 import { Button, Capped, Card, Divider, EmptyState, Grid, Icon, IconBadge, Loading, Reveal, Row, Screen, Section, Stack, Text, useLayout } from '@/ui/kit';
 
 /** Today: greeting, up next, today's agenda, recent lessons. Keep <SettingsLink/> in the header actions (phone-only teacher avatar). */
@@ -59,6 +60,7 @@ export function Today() {
           <SettingsLink />
         </>
       } width="dashboard">
+      <ReconnectNotice />
       {body}
     </Screen>
   );

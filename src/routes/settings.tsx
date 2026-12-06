@@ -12,6 +12,7 @@ import { PrivacySection } from '@/features/privacy/PrivacySection';
 import { ReminderSettings } from '@/features/reminders';
 import { AboutSection } from '@/features/settings/AboutSection';
 import { ProfileSection } from '@/features/settings/ProfileSection';
+import { SoundSection } from '@/features/settings/SoundSection';
 import { useT } from '@/i18n';
 import { openModal } from '@/nav';
 import { InstallRow } from '@/pwa/Install';
@@ -63,6 +64,7 @@ export function Settings() {
       <PrivacySection />
 
       <ReminderSettings />
+      <SoundSection />
       <WipedNotice />
       <SyncSection />
       <BackupSection

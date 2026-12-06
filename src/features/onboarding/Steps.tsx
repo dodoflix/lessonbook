@@ -16,7 +16,7 @@ import { useFormat } from '@/domain/format';
 import { install, useInstallKind } from '@/pwa/install';
 import { connectGoogle, syncNow, useSyncStatus } from '@/sync';
 import { CurrencySelect } from '@/ui/currency';
-import { Avatar, Button, Card, ChipGrid, Chip, ChoiceTile, Confetti, Crew, Field, Fill, Grid, Icon, IconTile, Notice, OptionCard, PersonPill, Portrait, Row, Segmented, Spinner, Stack, StepHero, StepPage, Text, Toggle, useLayout } from '@/ui/kit';
+import { Avatar, Button, Card, ChipGrid, Chip, ChoiceTile, Confetti, Crew, Field, Fill, Grid, Icon, IconTile, Notice, OptionCard, PersonPill, play, Portrait, Row, Segmented, Spinner, Stack, StepHero, StepPage, Text, Toggle, useLayout } from '@/ui/kit';
 
 import { addStudent, type Draft, localCounts, removeStudent } from './data';
 import { isRestored, syncSettled } from './decide';
@@ -381,6 +381,7 @@ export function FinishStep({ restored, busy, onSample }: { restored: boolean; bu
   const saved = useSettings();
   const { wide, split } = useLayout(); // the sidebar has Log lesson; phones have the + button
   const shown = saved.teacherName.trim();
+  useEffect(() => play('milestone'), []); // the confetti has a chime
   const title = restored ? t('onboarding.finish.backTitle') : shown ? t('onboarding.finish.titleNamed', { name: shown }) : t('onboarding.finish.title');
   const art = (
     <Confetti>

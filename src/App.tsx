@@ -4,6 +4,7 @@ import { Navigate, Route, Routes, useLocation } from 'react-router';
 import { useOnboarded } from '@/features/onboarding/state';
 import { WipedHost } from '@/features/erase/Wiped';
 import { PinHost } from '@/features/privacy/PinSheet';
+import { ReconnectPrompt } from '@/sync/ReconnectPrompt';
 import { ReminderHost } from '@/features/reminders';
 import { Onboarding } from '@/routes/onboarding';
 import { OAuthReturn } from '@/routes/oauth';
@@ -12,7 +13,7 @@ import { modalRoutes, pageRoutes } from '@/routes';
 import { sectionOf, Shell } from '@/shell/Shell';
 import { useBoot } from '@/shell/boot';
 import { DbErrorScreen, LoadingScreen, OtherTabScreen } from '@/shell/Gate';
-import { CelebrationHost, ConfirmHost } from '@/ui/kit';
+import { CelebrationHost, ConfirmHost, PrintHost } from '@/ui/kit';
 import { UpdateToast } from '@/pwa/UpdateToast';
 
 // Component showcase: development builds only.
@@ -57,7 +58,9 @@ export function App() {
       {gate === 'ready' ? <Pages /> : gate === 'locked' ? <OtherTabScreen /> : gate === 'error' ? <DbErrorScreen /> : <LoadingScreen />}
       <CelebrationHost />
       <ConfirmHost />
+      {gate === 'ready' ? <ReconnectPrompt /> : null}
       <PinHost />
+      <PrintHost />
       {gate === 'ready' ? <WipedHost /> : null}
       <UpdateToast />
     </>

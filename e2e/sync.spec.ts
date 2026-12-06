@@ -338,33 +338,121 @@ for (const [lang, locale] of LOCALES) {
         await expect(student(page, 'Defne Arslan')).toBeVisible();
         expect(google.consents).toBe(1); // no interactive consent
 
+        await expect(page.getByRole('alertdialog')).toHaveCount(0); // no Reconnect sheet either: Google had a session
         await app.go('settings');
         await expect(status(page, ago(t))).toBeVisible();
         await expect(status(page, t('settings.sync.pending.message'))).toHaveCount(0);
+        await expect(page.getByRole('button', { name: exact(t('settings.sync.signInAgain')) })).toHaveCount(0);
       });
 
-      test('the Google session ended: one calm "Sign in again", asked once, nothing is lost', async ({ page, app, t, google }) => {
+      const prompt = (page: Page, t: T) => page.getByRole('alertdialog', { name: t('settings.sync.reconnectPrompt.title') });
+      const notNow = (page: Page, t: T) => prompt(page, t).getByRole('button', { name: exact(t('settings.sync.reconnectPrompt.later')) });
+      const continueWithGoogle = (page: Page, t: T) => prompt(page, t).getByRole('button', { name: exact(t('settings.sync.reconnectPrompt.confirm')) });
+
+      for (const code of [true, 'consent_required', 'interaction_required']) {
+        test(`Google refuses the silent renewal (${code === true ? 'login_required' : code}): the Reconnect sheet at launch, Not now keeps working locally, Continue resumes sync`, async ({ page, app, t, google, isPhone }) => {
+          await app.seedSample();
+          requirePersistence(page);
+          await connect({ page, context: page.context(), app }, t);
+
+          await expireMidUse({ page, context: page.context(), app }, t, google);
+          google.refuseSilent = code;
+          await page.goto('students');
+          await expect.poll(() => google.silents).toBe(1); // asked quietly at launch, Google said no
+          await expect(prompt(page, t)).toBeVisible(); // so the teacher is asked right away, calmly
+          await expect(page.getByRole('alert')).toHaveCount(0);
+          expect(google.consents).toBe(1);
+
+          await notNow(page, t).click(); // keep working on this device
+          await expect(prompt(page, t)).toHaveCount(0);
+          await expect(student(page, 'Defne Arslan')).toBeVisible();
+          await app.go('today');
+          await app.go('students');
+          await expect(prompt(page, t)).toHaveCount(0); // not again this launch
+          if (isPhone) await expect(page.getByRole('link', { name: has(t('settings.sync.indicator.reconnect')) }).first()).toBeVisible(); // the indicator stays
+
+          await app.go('settings');
+          await expect(page.getByText(t('settings.sync.errors.auth.message'))).toBeVisible();
+          await expect(page.getByText(t('settings.sync.errors.auth.hint'))).toBeVisible();
+          await expect(page.getByRole('alert')).toHaveCount(0); // calm styling, no alarm
+          expect(google.silents).toBe(1); // and Google was not asked again
+
+          google.refuseSilent = false;
+          await page.reload(); // the next launch within the hour does not retry silently, but offers once more
+          await expect(continueWithGoogle(page, t)).toBeVisible();
+          expect(google.silents).toBe(1);
+          await continueWithGoogle(page, t).click(); // the normal sign-in
+          await expect(syncNowButton(page, t)).toBeVisible({ timeout: 20_000 });
+          await expect(page.getByText(t('settings.sync.errors.auth.message'))).toHaveCount(0);
+          expect(google.consents).toBe(2);
+          await app.go('students');
+          await expect(student(page, 'Defne Arslan')).toBeVisible();
+        });
+      }
+
+      test('phone: Drive needing a reconnect is visible without the sidebar (header dot, Today notice); desktop shows neither', async ({ page, app, t, google, isPhone }) => {
         await app.seedSample();
         requirePersistence(page);
         await connect({ page, context: page.context(), app }, t);
-
         await expireMidUse({ page, context: page.context(), app }, t, google);
         google.refuseSilent = true;
-        await page.goto('settings');
-        await expect.poll(() => google.silents).toBe(1); // asked quietly at launch, Google said no
-        await expect(page.getByText(t('settings.sync.errors.auth.message'))).toBeVisible();
-        await expect(page.getByText(t('settings.sync.errors.auth.hint'))).toBeVisible();
-        await expect(page.getByRole('alert')).toHaveCount(0); // calm styling, no alarm
-        await page.reload(); // reopening within a day does not nag Google again
-        await expect(page.getByRole('button', { name: exact(t('settings.sync.signInAgain')) })).toBeVisible();
-        expect(google.silents).toBe(1);
+        await page.goto('');
+        await notNow(page, t).click();
+
+        const notice = page.getByText(t('settings.sync.notice.reconnectText'));
+        const dotLink = page.getByRole('link', { name: `${t('ui.nav.settings')}, ${t('settings.sync.indicator.reconnect')}` });
+        if (!isPhone) {
+          await expect(notice).toHaveCount(0);
+          await expect(dotLink).toBeHidden();
+          await expect(page.getByRole('link', { name: has(t('settings.sync.badge.reconnect')) })).toBeVisible(); // the sidebar says it
+          return;
+        }
+        await expect(dotLink).toBeVisible();
+        await expect(notice).toBeVisible();
+        await page.getByRole('button', { name: exact(t('settings.sync.notice.dismiss')) }).click();
+        await expect(notice).toHaveCount(0);
+        await expect(dotLink).toBeVisible(); // the dot stays
+        await page.reload();
+        await notNow(page, t).click();
+        await expect(notice).toHaveCount(0); // dismissed for the session
+        await app.go('settings');
+        await page.goto(''); // a fresh page load keeps the session's dismissal too
+        await notNow(page, t).click();
+        await expect(notice).toHaveCount(0);
 
         google.refuseSilent = false;
-        await page.getByRole('button', { name: exact(t('settings.sync.signInAgain')) }).click();
-        await expect(syncNowButton(page, t)).toBeVisible({ timeout: 20_000 });
-        await expect(page.getByText(t('settings.sync.errors.auth.message'))).toHaveCount(0);
-        await app.go('students');
+        await page.evaluate(() => sessionStorage.removeItem('sync_notice_dismissed'));
+        await page.reload();
+        await notNow(page, t).click();
+        await page.getByRole('button', { name: exact(t('settings.sync.notice.reconnect')) }).click(); // same path as Settings
+        await expect(dotLink).toHaveCount(0, { timeout: 20_000 });
+        await expect(notice).toHaveCount(0);
+        expect(google.consents).toBe(2);
+      });
+
+      test('an installed app (standalone, iOS flag included) renews at launch with no prompt and no Reconnect', async ({ page, app, t, google }) => {
+        await page.addInitScript(() => {
+          Object.defineProperty(navigator, 'standalone', { value: true });
+          const mm = window.matchMedia.bind(window);
+          window.matchMedia = (q: string) => {
+            const list = mm(q);
+            return q.includes('display-mode: standalone') ? new Proxy(list, { get: (t, k) => (k === 'matches' ? true : typeof t[k as keyof MediaQueryList] === 'function' ? (t[k as keyof MediaQueryList] as () => void).bind(t) : t[k as keyof MediaQueryList]) }) : list;
+          };
+        });
+        await app.seedSample();
+        requirePersistence(page);
+        await connect({ page, context: page.context(), app }, t);
+        await expireMidUse({ page, context: page.context(), app }, t, google);
+
+        await page.goto('students?probe=2');
+        await expect.poll(() => google.silents).toBe(1);
+        await expect(page).toHaveURL(/students\?probe=2$/);
         await expect(student(page, 'Defne Arslan')).toBeVisible();
+        await expect(prompt(page, t)).toHaveCount(0);
+        await app.go('settings');
+        await expect(status(page, ago(t))).toBeVisible();
+        await expect(page.getByRole('button', { name: exact(t('settings.sync.signInAgain')) })).toHaveCount(0);
+        expect(google.consents).toBe(1);
       });
 
       test('Sync now on a pending token renews on that tap', async ({ page, app, t, google }) => {

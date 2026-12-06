@@ -12,6 +12,7 @@ import { useT } from '@/i18n';
 import styles from './celebrate.module.css';
 import { Avatar } from './Avatar';
 import { Icon, type IconName } from './Icon';
+import { play } from './sound';
 import { Text } from './Text';
 import { Toast as TopLayer } from './Toast';
 
@@ -24,8 +25,9 @@ export type Celebration =
 type Listener = (c: Celebration) => void;
 let listener: Listener | null = null;
 
-/** Show a celebration (replaces any one still on screen). No-op until the host is mounted. */
+/** Show a celebration (replaces any one still on screen) and play its chime. No-op until the host is mounted. */
 export function celebrate(c: Celebration) {
+  play(c.kind);
   listener?.(c);
 }
 

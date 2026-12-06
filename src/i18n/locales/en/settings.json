@@ -35,6 +35,24 @@
       "days_one": "{{count}} day ago",
       "days_other": "{{count}} days ago"
     },
+    "indicator": {
+      "reconnect": "Google Drive needs reconnecting",
+      "paused": "Google Drive sync is paused",
+      "error": "Google Drive sync needs attention"
+    },
+    "reconnectPrompt": {
+      "title": "Reconnect Google Drive",
+      "body": "Your changes stay on this device until you reconnect.",
+      "confirm": "Continue with Google",
+      "later": "Not now"
+    },
+    "notice": {
+      "reconnectText": "Google Drive needs reconnecting. Your changes stay on this device until you do.",
+      "pausedText": "Sync is paused. Open Settings to choose what happens next.",
+      "reconnect": "Reconnect",
+      "settings": "Open Settings",
+      "dismiss": "Dismiss"
+    },
     "pending": {
       "message": "Will sync soon",
       "hint": "Saved on this device. It syncs the next time you open the app."
@@ -186,6 +204,41 @@
       "keep": "Keep this device's data and upload it again",
       "keepFailed": "Couldn't reach Google Drive. Nothing changed. Try again.",
       "after": "The data in Google Drive is already gone. This only erases the data on this device."
+    }
+  },
+  "sound": {
+    "title": "Sound",
+    "toggle": "Sounds",
+    "hint": "Soft chimes when you log a lesson, record a payment or reach a milestone. They stay silent while Lessonbook is in the background, and your phone's silent switch mutes them. Saved on this device only.",
+    "volume": "Volume",
+    "low": "Quiet",
+    "medium": "Normal",
+    "play": "Play {{name}}",
+    "cues": {
+      "lesson": {
+        "title": "Lesson logged",
+        "hint": "A warm two-note pluck"
+      },
+      "payment": {
+        "title": "Payment recorded",
+        "hint": "A bright little coin"
+      },
+      "milestone": {
+        "title": "Milestone",
+        "hint": "A happy rising arpeggio"
+      },
+      "syllabus": {
+        "title": "Syllabus complete",
+        "hint": "A soft rising pair"
+      },
+      "delete": {
+        "title": "Deleted",
+        "hint": "A low, muffled thump"
+      },
+      "error": {
+        "title": "Wrong PIN",
+        "hint": "Two quiet wood ticks"
+      }
     }
   }
 }

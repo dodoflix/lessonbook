@@ -36,7 +36,9 @@ export class App {
   tab(name: 'today' | 'calendar' | 'students' | 'money' | 'settings'): Locator {
     const label = { today: 'common.tabs.today', calendar: 'ui.nav.calendar', students: 'common.tabs.students', money: 'common.tabs.earnings', settings: 'common.tabs.settings' }[name];
     // The sidebar and the bottom bar are both in the DOM; only the one for this viewport is visible (and so exposed).
-    return this.page.getByRole('link', { name: exact(this.t(label)) }).first();
+    // The phone's Settings link also names a Drive state when there is one ("Settings, Google Drive needs reconnecting").
+    const text = this.t(label);
+    return this.page.getByRole('link', { name: name === 'settings' ? new RegExp(`^${esc(text)}(, .+)?$`, 'i') : exact(text) }).first();
   }
 
   async go(name: Parameters<App['tab']>[0]) {

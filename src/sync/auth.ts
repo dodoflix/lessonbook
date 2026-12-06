@@ -32,13 +32,18 @@ const RESUME_AHEAD_MS = 15 * 60_000;
 const RESUME_AWAY_MS = 5 * 60_000;
 /** One attempt per window: a redirect that never came back (offline, Google down) is not repeated sooner. */
 const ATTEMPT_MS = 10 * 60_000;
-/** After Google refused (its session ended), the teacher is asked, and silent renewal is not retried for a day. */
-const REFUSED_MS = 24 * 60 * 60_000;
+/** After Google refused, the teacher is asked; the next launch an hour later tries silently again (the Google session may be back). */
+const REFUSED_MS = 60 * 60_000;
 
 export const isFresh = (t: Tokens | null, now: number): t is Tokens => !!t && t.expiresAt - now > SKEW_MS;
 
-/** iOS home-screen apps expose `navigator.standalone`; a top-level redirect there can bounce out to Safari. */
-export const isIosStandalone = (n: object) => (n as { standalone?: boolean }).standalone === true;
+/**
+ * Google answers a `prompt=none` request it cannot serve silently with one of these (in the URL fragment): the Google
+ * session ended, or it needs the teacher on screen. Anything else (`temporarily_unavailable`, `server_error`, no
+ * error at all) is a hiccup: not a refusal, so the teacher is not asked and the next launch simply tries again.
+ */
+const REFUSALS = ['login_required', 'account_selection_required', 'interaction_required', 'consent_required'];
+export const isRefusal = (code: string | null) => !!code && REFUSALS.includes(code);
 
 export interface RenewContext {
   trigger: Trigger;
@@ -47,7 +52,6 @@ export interface RenewContext {
   online: boolean;
   tokens: Tokens | null;
   silent: SilentTry | null;
-  iosStandalone: boolean;
   /** A sheet is open or a field is focused: leaving would drop what is being typed. */
   busy: boolean;
   /** How long the page was hidden before this resume. */
@@ -56,7 +60,7 @@ export interface RenewContext {
 
 /** May the app leave for Google now to renew the token without asking? */
 export function shouldRenew(c: RenewContext): boolean {
-  if (!c.connected || !c.online || c.iosStandalone) return false;
+  if (!c.connected || !c.online) return false;
   if (c.silent?.failed && c.now - c.silent.at < REFUSED_MS) return false; // the Google session ended: the teacher is asked instead
   if (c.trigger === 'manual') return !isFresh(c.tokens, c.now); // a tap on Sync now is the teacher's own moment
   if (c.silent && c.now - c.silent.at < ATTEMPT_MS) return false; // never loop
@@ -66,10 +70,10 @@ export function shouldRenew(c: RenewContext): boolean {
 
 /**
  * What an unusable token means for the teacher: `pending` (changes stay local, renewal happens at the next launch or
- * resume, nothing is shown but a quiet "will sync soon"), or `sign-in` (Google refused, or this platform cannot
- * renew by redirect): a calm "sign in again" in Settings.
+ * resume, nothing is shown but a quiet "will sync soon"), or `sign-in` (Google refused the silent renewal): the
+ * reconnect prompt and a calm "Reconnect" in Settings.
  */
-export const expiryOutcome = (silent: SilentTry | null, iosStandalone: boolean): 'pending' | 'sign-in' => (iosStandalone || silent?.failed ? 'sign-in' : 'pending');
+export const expiryOutcome = (silent: SilentTry | null): 'pending' | 'sign-in' => (silent?.failed ? 'sign-in' : 'pending');
 
 export const parseTokens = (raw: string | null): Tokens | null => {
   try {

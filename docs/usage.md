@@ -85,6 +85,10 @@ To use several devices, connect Google in Settings → Sync (or during the welco
 
 Settings → Data → **Delete data** has two choices. **Erase this device** removes everything Lessonbook keeps on this device (students, lessons, payments, settings, the earnings PIN and the Google sign-in) and returns to the welcome; your Google Drive copy stays, and connecting Google again brings it back. **Erase everything** (only when Google is connected) also deletes every Lessonbook file in your Google Drive, from all your devices. Neither can be undone, so Lessonbook says exactly what goes, offers **Export a backup first**, asks you to type a confirmation word (DELETE; SİL in Turkish, capitals don't matter) and, if you use the earnings PIN, the PIN. If Google Drive can't be reached nothing is deleted, here or there. Other devices of yours keep their data: the next time they sync they stop and ask whether to erase themselves too or to keep their data and upload it again.
 
+## Sounds
+
+Short, soft chimes mark a logged lesson, a recorded payment, a milestone or a finished syllabus, the end of setup, a confirmed delete and a wrong PIN. They are synthesized on the device (nothing is downloaded), stay silent while Lessonbook is in the background, and on iPhone the silent switch mutes them. Turn them off or pick **Quiet** or **Normal** volume in Settings → Sound, where **Play a sample** lets you hear the level. The choice is saved on this device only (it is not synced), and is separate from reduced motion.
+
 ## Languages and look
 
 English and Turkish. The device language is picked on first launch (English if unsupported) and you can switch instantly in Settings. Dates, numbers and currencies follow it. The app has light and dark themes that follow your system. To add a language, see [translations.md](translations.md).

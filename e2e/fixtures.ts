@@ -92,16 +92,40 @@ export const test = base.extend<Options & Fixtures>({
  */
 async function openContext(browser: Browser, options: BrowserContextOptions): Promise<BrowserContext> {
   const type = browser.browserType();
-  if (type.name() !== 'webkit') return browser.newContext(options);
+  if (type.name() !== 'webkit') return muted(await browser.newContext(options));
   const dir = await mkdtemp(join(tmpdir(), 'lessonbook-webkit-'));
   try {
     const context = await type.launchPersistentContext(dir, options);
     profiles.set(context, dir);
-    return context;
+    return muted(context);
   } catch (e) {
     await rm(dir, { recursive: true, force: true });
     throw e;
   }
+}
+
+/** Silence the app's cues in every engine (the suite plays real Web Audio otherwise): `destination` becomes a 0-gain node in front of the real one. */
+async function muted(context: BrowserContext) {
+  await context.addInitScript(() => {
+    if (typeof BaseAudioContext === 'undefined') return;
+    const real = Object.getOwnPropertyDescriptor(BaseAudioContext.prototype, 'destination')?.get;
+    if (!real) return;
+    const silent = new WeakMap<BaseAudioContext, GainNode>();
+    Object.defineProperty(BaseAudioContext.prototype, 'destination', {
+      configurable: true,
+      get(this: BaseAudioContext) {
+        let g = silent.get(this);
+        if (!g) {
+          g = this.createGain();
+          g.gain.value = 0;
+          g.connect(real.call(this) as AudioNode);
+          silent.set(this, g);
+        }
+        return g;
+      },
+    });
+  });
+  return context;
 }
 
 const profiles = new WeakMap<BrowserContext, string>();

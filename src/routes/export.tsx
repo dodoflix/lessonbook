@@ -64,7 +64,8 @@ export function Export() {
   const run = async () => {
     const exp = buildExport(ledger, { what, range, owner, balances: payMode !== 'payday' });
     if (format === 'pdf') {
-      await printHtml(exportHtml(exp, { currency, teacherName, period: `${f.date(range.from)} – ${f.date(range.to)}`, who: info?.name }));
+      // The in-app preview opens over this sheet: stay put, so closing the preview returns to the same choices.
+      if (await printHtml(exportHtml(exp, { currency, teacherName, period: `${f.date(range.from)} – ${f.date(range.to)}`, who: info?.name }))) return;
     } else {
       const file = renderFile(exp, format, {
         currency,

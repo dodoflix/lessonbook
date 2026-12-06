@@ -9,6 +9,7 @@ import { useT } from '@/i18n';
 import { Button } from './Button';
 import styles from './confirm.module.css';
 import { Dialog } from './Dialog';
+import { play } from './sound';
 import type { SectionKey } from './sections';
 import { Text } from './Text';
 
@@ -16,6 +17,8 @@ export interface ConfirmOptions {
   title: string;
   body?: string;
   confirmLabel: string;
+  /** Label of the dismissing button (default: Cancel), e.g. "Not now". */
+  cancelLabel?: string;
   /** Destructive action: the confirm button is red. */
   danger?: boolean;
 }
@@ -68,12 +71,13 @@ export function ConfirmHost() {
             </Text>
           ) : null}
           <div className={styles.actions}>
-            <Button label={t('common.actions.cancel')} onClick={close} />
+            <Button label={pending.cancelLabel ?? t('common.actions.cancel')} onClick={close} />
             <Button
               kind={pending.danger ? 'danger' : 'primary'}
               label={pending.confirmLabel}
               onClick={() => {
                 answer.current = true;
+                if (pending.danger) play('delete');
                 close();
               }}
             />

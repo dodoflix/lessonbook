@@ -57,7 +57,7 @@ window.addEventListener('appinstalled', () => {
   emit();
 });
 
-const standalone = () => matchMedia('(display-mode: standalone)').matches || (navigator as { standalone?: boolean }).standalone === true;
+export const standalone = () => matchMedia('(display-mode: standalone)').matches || (navigator as { standalone?: boolean }).standalone === true;
 
 const snapshot = (): InstallKind => {
   if (installed || standalone()) return null;

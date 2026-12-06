@@ -99,8 +99,8 @@ Without any client ID Settings shows the **Advanced** field expanded and the con
   - **Sync now:** a tap on the button renews on the spot if the token is gone.
   - **Never mid-use.** If the token runs out or Drive answers 401 while you work, nothing is interrupted: the data stays on the device (it is the source of truth), the sync badge says **Will sync soon** (no warning colour), and the renewal happens at the next launch or return.
   - It never loops: at most one attempt per 10 minutes, and none while offline.
-- **Sign in again** appears only when Google answers the silent attempt with `login_required`, `interaction_required` or `consent_required` (your Google session truly ended, or access was revoked). It is calm (a quiet "Reconnect Google" in the sync badge and Settings, no alert), and the silent attempt is not repeated for a day unless you act.
-- **iOS home-screen app:** a top-level redirect from an installed iOS web app can bounce out to Safari, so there the app never redirects by itself. Changes stay on the device, the badge offers **Reconnect Google**, and one tap in Settings signs in again (about once an hour of use). Safari tabs and Android/desktop installs renew automatically.
+- **When Google refuses** the silent attempt (`login_required`, `interaction_required`, `consent_required`: its session ended or it needs you on screen), the app does not leave you working without sync: right after it opens, a calm sheet **Reconnect Google Drive** offers **Continue with Google** (the normal sign-in, which skips the account chooser) or **Not now**. Not now keeps working on this device and the sheet does not return until the next launch. It is never shown offline, during onboarding, over another sheet, or after you disconnected Drive yourself. Until you reconnect, phones show a small dot on the header's settings button (its name says "Google Drive needs reconnecting") and a one-line notice at the top of Today you can dismiss for the session; tablets and desktops have the sidebar badge ("Reconnect Google"). Anything that is not a refusal (offline, Google briefly unavailable) is not counted as one: changes wait ("Will sync soon") and the next launch tries again. After a refusal the next launch tries silently again after an hour.
+- **Installed apps (including iOS home-screen apps) renew the same way as a browser tab**: the automatic renewal is the same redirect that **Reconnect** performs, so there is no platform exception.
 
 ## Web storage persistence
 
@@ -117,6 +117,6 @@ Avoid `Cross-Origin-Opener-Policy: same-origin` on your host: it is unnecessary 
 - **The erase marker compares clocks.** Whether a device synced before an erase is decided by its own clock against the erasing device's clock (2 minutes of slack); a device whose clock is far off may be stopped needlessly (one tap resumes it) or not stopped.
 - **Row-level last-writer-wins**, no field-level merge (see above).
 - **Free-tier Google quotas** are far above what this app uses (a handful of small requests per sync).
-- **Web access tokens last about an hour** (no refresh token). They are renewed at launch and on return (see above); in an installed iOS app, or when the Google session has ended, one tap on **Sign in again** is needed.
+- **Web access tokens last about an hour** (no refresh token). They are renewed at launch and on return (see above); only when Google has no session for you any more is one tap on **Continue with Google** needed.
 - **Testing-mode Google projects** expire refresh tokens after 7 days (see setup, step 4).
 - Sign-in is the web flow only; it, the merge engine and the Drive client (against a fake) are covered by tests and browser checks.

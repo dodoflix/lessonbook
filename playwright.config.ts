@@ -10,9 +10,9 @@ const mobile = { ...phone, isMobile: true };
 const touch = { reducedMotion: 'no-preference' } as const;
 // Each family of specs runs only in its own projects.
 const functional = { testIgnore: ['touch/**', 'scroll.spec.ts'] };
-const touchSpecs = { testMatch: 'touch/*.spec.ts' };
+const touchSpecs = { testMatch: ['touch/*.spec.ts', 'print.spec.ts'] };
 const landscapeSpecs = { testMatch: ['touch/layout.spec.ts', 'touch/shell.spec.ts'] };
-const ipadSpecs = { testMatch: ['touch/sheets.spec.ts', 'touch/layout.spec.ts'] };
+const ipadSpecs = { testMatch: ['touch/sheets.spec.ts', 'touch/layout.spec.ts', 'print.spec.ts'] };
 const scrollSpecs = { testMatch: 'scroll.spec.ts' };
 
 // The suite runs against the production build under /lessonbook/ (`npm run build:e2e`), exactly as Pages serves it.

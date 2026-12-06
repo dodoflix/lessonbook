@@ -1,6 +1,6 @@
 import { getMeta, setMeta } from '@/db/db';
 
-import { expiryOutcome, isFresh, isIosStandalone, parseSilent, parseTokens, shouldRenew, type SilentTry, type Tokens, type Trigger } from './auth';
+import { expiryOutcome, isFresh, isRefusal, parseSilent, parseTokens, shouldRenew, type SilentTry, type Tokens, type Trigger } from './auth';
 import { getSecret, setSecret } from './secrets';
 import { setSyncStatus } from './status';
 import { SyncError } from './types';
@@ -81,7 +81,6 @@ export async function renewIfDue(trigger: Trigger, connected: boolean, awayMs = 
     online: navigator.onLine,
     tokens: await loadTokens(),
     silent: await readSilent(),
-    iosStandalone: isIosStandalone(navigator),
     busy: isBusy(),
     awayMs,
   });
@@ -94,7 +93,7 @@ export async function renewIfDue(trigger: Trigger, connected: boolean, awayMs = 
 /** 'ok': a usable token. Otherwise why not: 'pending' (renewed quietly at the next launch or resume) or 'sign-in' (the teacher must act). */
 export async function authHealth(): Promise<'ok' | 'pending' | 'sign-in'> {
   if (isFresh(await loadTokens(), Date.now())) return 'ok';
-  return expiryOutcome(await readSilent(), isIosStandalone(navigator));
+  return expiryOutcome(await readSilent());
 }
 
 /** Best effort: the signed-in email, shown in Settings. */
@@ -135,8 +134,8 @@ export async function finishWebSignIn(hash: string): Promise<SignInResult> {
   if (!state || p.get('state') !== state) return 'failed';
   const access = p.get('access_token');
   if (!access) {
-    if (!silent) return 'failed';
-    await setSilent({ at: Date.now(), failed: true }); // login_required / interaction_required: the Google session ended
+    if (!silent || !isRefusal(p.get('error'))) return 'failed'; // an interactive no, or a hiccup on Google's side: not a refusal
+    await setSilent({ at: Date.now(), failed: true }); // login_required / interaction_required / consent_required: only the teacher can continue
     return 'silent-refused';
   }
   await saveTokens({ access, expiresAt: Date.now() + (Number(p.get('expires_in')) || 3600) * 1000 });
