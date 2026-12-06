@@ -1,5 +1,18 @@
 # Changelog
 
+## [2.4.0](https://github.com/dodoflix/lessonbook/compare/v2.3.0...v2.4.0) (2026-12-06)
+
+
+### Features
+
+* sounds, in-app print preview, automatic Drive reconnect ([13321d9](https://github.com/dodoflix/lessonbook/commit/13321d932690c64ad767df8099499e4739fc592c))
+
+
+### Bug Fixes
+
+* **print:** installed app and iOS print from an in-app preview with ([13321d9](https://github.com/dodoflix/lessonbook/commit/13321d932690c64ad767df8099499e4739fc592c))
+* **sync:** reconnect Drive automatically at launch and on return, ([13321d9](https://github.com/dodoflix/lessonbook/commit/13321d932690c64ad767df8099499e4739fc592c))
+
 ## [2.3.0](https://github.com/dodoflix/lessonbook/compare/v2.2.0...v2.3.0) (2026-12-05)
 
 
