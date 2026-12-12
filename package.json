@@ -20,10 +20,10 @@
     "test:e2e:scroll": "npm run build:e2e && playwright test --project='scroll-desktop-*'"
   },
   "dependencies": {
-    "@fontsource/baloo-2": "^5.3.0",
-    "@fontsource/nunito": "^5.3.0",
+    "@fontsource/baloo-2": "^5.3.1",
+    "@fontsource/nunito": "^5.3.1",
     "@sqlite.org/sqlite-wasm": "^3.54.1-build1",
-    "lucide-react": "^1.88.0",
+    "lucide-react": "^1.89.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "react-router": "^8.5.3"
@@ -42,7 +42,7 @@
     "babel-plugin-react-compiler": "^1.0.0",
     "jsdom": "^31.0.1",
     "typescript": "^7.0.2",
-    "vite": "^8.4.1",
+    "vite": "^8.4.2",
     "vite-plugin-pwa": "^2.0.0",
     "vitest": "^5.1.2",
     "workbox-window": "^7.4.1"
